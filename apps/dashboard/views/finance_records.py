@@ -20,7 +20,7 @@ from apps.engagement.models import InboxMessage
 from apps.finance import ledger
 from apps.finance.models import AuditEntry, FinanceSettings, VerifiedBalance
 from apps.finance.services import audit, money, require
-from apps.users.ids import user_q
+from apps.users.ids import author_id, user_q
 from apps.users.models import User
 from apps.wallet.models import AuthorEarning, Payout, PayoutEvent, PayoutMethod, Transaction
 
@@ -32,14 +32,17 @@ CATEGORIES = [('top_up', 'Coin purchase'), ('subscription', 'Subscription'), ('u
 
 
 def reader_code(u):
-    return f'RD-{100000 + u.pk}'
+    from apps.users.ids import reader_id
+    return reader_id(u)
 
 
-def _person_id(code, prefix):
-    code = (code or '').upper()
-    if code.startswith(prefix) and code[len(prefix):].isdigit():
-        return int(code[len(prefix):])
-    raise Http404
+def _person(code, prefix, **filters):
+    """The account behind an ID such as RD-7K3M9QX2, or 404."""
+    from apps.users.ids import find
+    u = find(code, prefix)
+    if not u or (filters and not User.objects.filter(pk=u.pk, **filters).exists()):
+        raise Http404
+    return u
 
 
 def _range(request):
@@ -194,7 +197,7 @@ def readers(request):
 
 @finance_area
 def reader_detail(request, code):
-    u = get_object_or_404(User, pk=_person_id(code, 'RD-') - 100000)
+    u = _person(code, 'RD')
     txs = Transaction.objects.filter(user=u)
     succeeded = txs.filter(status=Transaction.STATUS_SUCCEEDED)
     paid = ledger._sum(succeeded.filter(kind__in=(Transaction.KIND_TOP_UP, Transaction.KIND_SUBSCRIPTION)),
@@ -258,12 +261,12 @@ def _requests(user):
 
 @finance_area
 def author_detail(request, code):
-    u = get_object_or_404(User, pk=_person_id(code, 'AUT-'))
+    u = _person(code, 'AUT')
     book, gifts_ = _author_revenue(u)
     totals = _payment_totals(u)
     stories = Story.objects.filter(author=u, is_removed=False).select_related('editor')
     return _tx_page(request, Transaction.objects.filter(story__author=u).order_by('-created_at'),
-                    template='dashboard/finance/author_detail.html', filename=f'AUT-{u.pk}',
+                    template='dashboard/finance/author_detail.html', filename=author_id(u),
                     ctx={'a': u, 'book': book, 'gifts': gifts_, 'totals': totals, 'stories': stories,
                          'requests': _requests(u), 'method': PayoutMethod.objects.filter(author=u).first()})
 
@@ -293,7 +296,7 @@ def staff(request):
 
 @finance_area
 def staff_detail(request, code):
-    u = get_object_or_404(User, pk=_person_id(code, 'STF-'), role__in=ledger.STAFF_ROLES)
+    u = _person(code, 'STF', role__in=ledger.STAFF_ROLES)
     dept, pos = STAFF_LABELS[u.role]
     return render(request, 'dashboard/finance/staff_detail.html', {
         's': u, 'dept': dept, 'pos': pos, 'arrangement': _arrangement(u), 'totals': _payment_totals(u),

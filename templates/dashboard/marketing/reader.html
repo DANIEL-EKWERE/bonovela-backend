@@ -1,8 +1,8 @@
 {% extends 'dashboard/marketing/layout.html' %}{% load bv %}
-{% block title %}RD-{{ r.pk|add:100000 }}{% endblock %}
+{% block title %}{{ r|rd }}{% endblock %}
 {% block content %}
 {% with p=r.reader_profile %}
-<div class="f-head"><div><div class="f-eyebrow"><a href="{% url 'dashboard:marketing_readers' %}">Reader Analytics</a> · RD-{{ r.pk|add:100000 }}</div><h1>{{ r.username|default:r.email|mask_email }}</h1><p>Registered {{ r.date_joined|date:'d M Y' }} · {% for l, name in member_of %}<span class="f-chip" style="margin-right:4px">{{ l }}. {{ name }}</span>{% endfor %}</p></div></div>
+<div class="f-head"><div><div class="f-eyebrow"><a href="{% url 'dashboard:marketing_readers' %}">Reader Analytics</a> · {{ r|rd }}</div><h1>{{ r.username|default:r.email|mask_email }}</h1><p>Registered {{ r.date_joined|date:'d M Y' }} · {% for l, name in member_of %}<span class="f-chip" style="margin-right:4px">{{ l }}. {{ name }}</span>{% endfor %}</p></div></div>
 <div class="f-stats">
   <div class="f-stat"><div class="l">Spent</div><div class="v">{{ r.spent|default:0|money }}</div></div>
   <div class="f-stat"><div class="l">Books opened</div><div class="v">{{ r.books|default:0 }}</div></div>

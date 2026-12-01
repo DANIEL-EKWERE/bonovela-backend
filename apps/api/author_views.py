@@ -131,20 +131,26 @@ class ChapterDetail(generics.RetrieveUpdateDestroyAPIView):
 
     def update(self, request, *args, **kwargs):
         """Under contract review: no changes. Signed book, published chapter:
-        the edit goes to the editor (202) and the live text stays."""
+        the live text stays; the edit is kept unsent, and goes to the editor
+        (202) only with "submit_for_review": true (the app's Release)."""
         chapter = self.get_object()
         story = chapter.story
         if story.under_review or (story.is_signed and chapter.status == Chapter.STATUS_PUBLISHED):
             try:
                 result = submit_chapter_edit(chapter, request.data.get('title', chapter.title),
                                              request.data.get('content', chapter.content),
-                                             request.data.get('note', chapter.note))
+                                             request.data.get('note', chapter.note),
+                                             publish=str(request.data.get('submit_for_review', '')).lower()
+                                             in ('1', 'true', 'yes', 'on'))
             except ValidationError as e:
                 return Response({'detail': e.messages[0], 'code': 'locked'}, status=400)
+            data = s.AuthorChapterSerializer(chapter).data
             if result == 'review':
-                return Response({**s.AuthorChapterSerializer(chapter).data, 'pending_review': True,
+                return Response({**data, 'pending_review': True,
                                  'detail': 'Your edit was sent to your editor. It goes live once approved.'},
                                 status=202)
+            if result in ('draft', 'unchanged'):
+                return Response({**data, 'unsent_edit': result == 'draft'})
         return super().update(request, *args, **kwargs)
 
     def destroy(self, request, *args, **kwargs):

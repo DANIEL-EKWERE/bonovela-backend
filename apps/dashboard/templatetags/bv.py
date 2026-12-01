@@ -92,27 +92,41 @@ def mask_email(email):
     return f'{name[:2]}•••@{domain}' if domain else (email or '—')
 
 
-def _pk(value):
-    return getattr(value, 'pk', value)
+def _user(value):
+    """A user, or the user with this account number."""
+    if hasattr(value, 'public_id'):
+        return value
+    from apps.users.models import User
+    return User.objects.filter(pk=value).first()
 
 
 @register.filter
 def rd(user):
-    """Reader ID, shared by Finance and Marketing: RD-100042."""
-    return f'RD-{100000 + _pk(user)}'
+    """Reader ID, shared by Finance and Marketing: RD-7K3M9QX2."""
+    from apps.users.ids import reader_id
+    u = _user(user)
+    return reader_id(u) if u else ''
 
 
 @register.filter
 def aut(user):
-    return f'AUT-{_pk(user)}'
+    from apps.users.ids import author_id
+    u = _user(user)
+    return author_id(u) if u else ''
 
 
 @register.filter
 def stf(user):
-    return f'STF-{_pk(user)}'
+    from apps.users.ids import staff_id
+    u = _user(user)
+    return staff_id(u) if u else ''
 
 
 @register.filter
 def payee(user):
     """AUT- for authors, STF- for staff."""
-    return f"{'STF' if getattr(user, 'role', '') in ('se', 'ce', 'marketing', 'finance') else 'AUT'}-{_pk(user)}"
+    from apps.users.ids import code_of
+    u = _user(user)
+    if not u:
+        return ''
+    return f"{'STF' if u.role in ('se', 'ce', 'marketing', 'finance') else 'AUT'}-{code_of(u)}"

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#251235">
+  {% include 'dashboard/_theme.html' %}
   <title>{% block title %}Finance{% endblock %} — Bonovela Finance</title>
   <link rel="icon" href="{% static 'img/app_icon.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,11 +29,12 @@
     <div class="f-who">
       <i class="ph ph-shield-check"></i>
       <div class="f-grow"><div style="overflow:hidden;text-overflow:ellipsis">{{ user.email }}</div><div class="r">{{ finance_member.get_role_display|default:'Finance' }}</div></div>
+      <button type="button" data-theme-toggle title="Theme"><i class="ph ph-circle-half"></i></button>
       <form method="post" action="{% url 'dashboard:logout' %}">{% csrf_token %}<button title="Log out"><i class="ph ph-sign-out"></i></button></form>
     </div>
   </aside>
   <div>
-    <div class="f-top"><button type="button" onclick="document.getElementById('fShell').classList.toggle('nav-open')" aria-label="Menu"><i class="ph ph-list"></i></button><b>B</b><span style="font:600 17px Fraunces,serif">Bonovela Finance</span></div>
+    <div class="f-top"><button type="button" onclick="document.getElementById('fShell').classList.toggle('nav-open')" aria-label="Menu"><i class="ph ph-list"></i></button><b>B</b><span style="font:600 17px Fraunces,serif;flex:1">Bonovela Finance</span><button type="button" data-theme-toggle title="Theme"><i class="ph ph-circle-half"></i></button></div>
     <main class="f-main">{% block content %}{% endblock %}</main>
   </div>
 </div>

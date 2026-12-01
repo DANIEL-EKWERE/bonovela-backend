@@ -6,8 +6,8 @@
     </form></div>
   <div class="f-scroll"><table class="f-table">
     <thead><tr><th>Reader</th><th>Source · campaign</th><th>Country</th><th>Device</th><th>Registered</th><th>Last active</th><th class="num">Books</th><th class="num">Chapters</th><th class="num">Spent</th><th>Subscription</th><th>Consent</th></tr></thead>
-    <tbody>{% for u in page %}{% with p=u.reader_profile %}<tr style="cursor:pointer" onclick="location='{% url 'dashboard:marketing_readers' %}?reader=RD-{{ u.pk|add:100000 }}'">
-      <td><div style="font-weight:500">{{ u.username|default:u.email|mask_email|truncatechars:24 }}</div><div class="m">RD-{{ u.pk|add:100000 }}</div></td>
+    <tbody>{% for u in page %}{% with p=u.reader_profile %}<tr style="cursor:pointer" onclick="location='{% url 'dashboard:marketing_readers' %}?reader={{ u|rd }}'">
+      <td><div style="font-weight:500">{{ u.username|default:u.email|mask_email|truncatechars:24 }}</div><div class="m">{{ u|rd }}</div></td>
       <td><span class="m-src">{{ p.source|default:'organic' }}</span><div class="m">{{ p.campaign|default:'—' }}</div></td>
       <td>{{ p.country|default:'—' }}</td>
       <td>{% if p.platform %}{{ p.get_platform_display }}{% if p.app_version %} · {{ p.app_version }}{% endif %}{% else %}—{% endif %}</td>

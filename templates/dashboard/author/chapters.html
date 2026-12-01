@@ -38,7 +38,7 @@
           {% if c.status == 'scheduled' %}<span class="chip gold">Scheduled {{ c.scheduled_for|date:"M d, H:i" }}</span>{% endif %}
           {% if c.status == 'revision' %}<span class="chip pink">Needs revision</span>{% endif %}
           {% if c.integrity %}<span class="chip red">Duplicate · not published</span>{% endif %}
-          {% if c.pending_edit %}<span class="chip gold">Edit in review</span>{% endif %}
+          {% if c.pending_edit %}<span class="chip gold">Edit in review</span>{% elif c.unsent_edit %}<span class="chip grey">Edit not sent</span>{% endif %}
         </div>
         <div class="small muted">Words: {{ c.word_count|compact }} · {{ c.updated_at|date:"M d, Y H:i" }}</div>
       </a>

@@ -132,8 +132,13 @@ def stories(request):
             'app_view': app.author_view() if app else None,
             'reapply_at': s.contract_cooldown_until,
             'ptr_pending': s.pay_to_read_applications.filter(status='pending').exists(),
+            'subscribers': s.shelved_by.count(),
+            'locked': sum(1 for c in pub if s.paid_from_chapter and c.number >= s.paid_from_chapter),
         })
-    return render(request, 'dashboard/author/stories.html', {'cards': cards})
+    # One book at a time, picked from the cover row (?book=<id>).
+    wanted = request.GET.get('book', '')
+    selected = next((c for c in cards if str(c['story'].pk) == wanted), cards[0] if cards else None)
+    return render(request, 'dashboard/author/stories.html', {'cards': cards, 'sel': selected})
 
 
 @author_area
@@ -284,7 +289,9 @@ def chapters(request, pk):
     from apps.catalog.models import ChapterRevision
     from django.db.models import Exists, OuterRef
     pending = ChapterRevision.objects.filter(chapter=OuterRef('pk'), status=ChapterRevision.STATUS_PENDING)
-    qs = story.chapters.filter(status__in=groups[tab]).annotate(pending_edit=Exists(pending)).order_by('-number')
+    unsent = ChapterRevision.objects.filter(chapter=OuterRef('pk'), status=ChapterRevision.STATUS_DRAFT)
+    qs = (story.chapters.filter(status__in=groups[tab])
+          .annotate(pending_edit=Exists(pending), unsent_edit=Exists(unsent)).order_by('-number'))
     flagged = [c for c in story.chapters.exclude(status__in=[Chapter.STATUS_PUBLISHED, Chapter.STATUS_TRASH])
                .order_by('number') if c.integrity]
     return render(request, 'dashboard/author/chapters.html', {
@@ -351,17 +358,23 @@ def chapter_editor(request, pk, chapter_id=None):
             action = request.POST.get('action', 'save')
             is_empty = not chapter.title.strip() and not chapter.content.strip()
             if chapter.pk and (story.under_review or (story.is_signed and chapter.status == Chapter.STATUS_PUBLISHED)):
-                # Existing chapters of a book under review can't change; a
-                # published chapter of a signed book goes to the editor.
+                # Existing chapters of a book under review can't change. A
+                # published chapter of a signed book: Save & Exit keeps the
+                # change unsent; only Release sends it to the editor.
                 original = Chapter.objects.get(pk=chapter.pk)
                 try:
-                    result = submit_chapter_edit(original, chapter.title, chapter.content, chapter.note)
+                    result = submit_chapter_edit(original, chapter.title, chapter.content, chapter.note,
+                                                 publish=action == 'release')
                 except ValidationError as e:
                     messages.error(request, e.messages[0])
                     return redirect('dashboard:author_chapters', story.pk)
-                messages.success(request, 'Your edit was sent to your editor. It goes live once approved.'
-                                 if result == 'review' else 'Chapter updated.')
-                return redirect('dashboard:author_chapters', story.pk)
+                note = {'review': 'Your edit was sent to your editor. It goes live once approved.',
+                        'draft': 'Your edit is saved but not sent. Open the chapter and press Release to send it '
+                                 'to your editor.',
+                        'saved': 'Chapter updated.'}.get(result)
+                if note:
+                    messages.success(request, note)
+                return redirect(f"{_url('dashboard:author_chapters', story.pk)}?tab=published")
             if action == 'save':
                 if not is_empty:
                     chapter.save()
@@ -398,6 +411,10 @@ def chapter_editor(request, pk, chapter_id=None):
                     return redirect('dashboard:author_chapters', story.pk)
     else:
         form = ChapterForm(instance=chapter)
+        unsent = chapter.pk and chapter.revisions.filter(status='draft').first()
+        if unsent:  # continue the edit the author hasn't released yet
+            form = ChapterForm(instance=chapter, initial={'title': unsent.title, 'content': unsent.content,
+                                                          'note': unsent.note})
     return render(request, 'dashboard/author/editor.html', {
         'story': story, 'chapter': chapter, 'form': form, 'chapter_words': settings.BONOVELA['CHAPTER_WORDS'],
     })

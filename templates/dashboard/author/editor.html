@@ -8,6 +8,7 @@
 {% endblock %}
 {% block content_class %}narrow{% endblock %}
 {% block content %}
+{% if story.is_signed and chapter.status == 'published' %}<div class="notice" style="margin-bottom:12px">This chapter is live. Your changes are only sent to your Senior Editor when you press <b>Release</b>; Save &amp; Exit keeps them unsent.</div>{% endif %}
 <form id="ed" method="post">{% csrf_token %}
   <div class="card flush">
     <input class="editor-title" type="text" name="title" maxlength="120" value="{{ form.title.value|default:'' }}" placeholder="Chapter {{ chapter.number }} title" style="border-radius:0">

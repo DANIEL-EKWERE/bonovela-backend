@@ -45,6 +45,8 @@ class User(AbstractUser):
     pen_name = models.CharField(max_length=60, blank=True)
     about = models.TextField(blank=True, max_length=500)
     avatar = models.ImageField(upload_to='avatars/', blank=True)
+    # Random code behind the Reader / Author / Staff IDs (apps.users.ids).
+    public_id = models.CharField(max_length=8, unique=True, null=True, blank=True, editable=False)
     provider = models.CharField(max_length=10, choices=PROVIDER_CHOICES, default='email')
     email_verified = models.BooleanField(default=False)
     # Onboarding preference from the app ("Choose a type").
@@ -74,6 +76,36 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.display_name
+
+    def assign_public_id(self):
+        from django.db import IntegrityError, transaction
+
+        from .ids import new_code
+        for _ in range(10):
+            code = new_code()
+            if type(self).objects.filter(public_id=code).exists():
+                continue
+            self.public_id = code
+            if not self.pk:
+                return
+            try:
+                with transaction.atomic():
+                    type(self).objects.filter(pk=self.pk, public_id__isnull=True).update(public_id=code)
+                self.refresh_from_db(fields=['public_id'])
+                return
+            except IntegrityError:
+                continue
+        raise RuntimeError('Could not assign a unique ID')
+
+    def save(self, *args, **kwargs):
+        if not self.public_id:
+            from .ids import new_code
+            self.public_id = new_code()
+            while type(self).objects.filter(public_id=self.public_id).exclude(pk=self.pk).exists():
+                self.public_id = new_code()
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = {*kwargs['update_fields'], 'public_id'}
+        super().save(*args, **kwargs)
 
     @property
     def display_name(self):

@@ -39,7 +39,7 @@ class DashboardTests(TestCase):
         self.assertEqual(self.client.get('/login/').status_code, 200)
         self.assertRedirects(self.client.get('/author/'), '/login/?next=/author/')
         self.login('author@bonovela.app')
-        self.assertRedirects(self.client.get('/'), '/author/home/')
+        self.assertRedirects(self.client.get('/'), '/author/')
         self.client.logout()
         self.login('admin@bonovela.app')
         self.assertRedirects(self.client.get('/'), '/admin-panel/')
@@ -758,7 +758,7 @@ class NewDashboardTests(TestCase):
         self.assertContains(page, 'META-2026-0011')
         self.assertContains(page, '$200')
         reader = User.objects.get(email='reader@bonovela.app')
-        self.assertContains(self.client.get(f'/marketing/readers/?reader=RD-{reader.pk + 100000}'), 'Profile')
+        self.assertContains(self.client.get(f'/marketing/readers/?reader=RD-{reader.public_id}'), 'Profile')
         csv = self.client.get('/marketing/reports/?by=platform&export=1')
         self.assertIn('Meta Ads,200.0', csv.content.decode())
         # Not on the marketing team: no access.
@@ -1234,9 +1234,9 @@ class NewDashboardTests(TestCase):
         AuthorEarning.objects.create(author=author, type='profit_share', amount_cents=50000)
         req = Payout.objects.create(author=author, amount_cents=40000, period_end=timezone.localdate())
         self.as_role('finance')
-        code = f'RD-{100000 + reader.pk}'
+        code = f'RD-{reader.public_id}'
         self.get_ok('/finance/', '/finance/?days=7', '/finance/treasury/', '/finance/transactions/',
-                    '/finance/readers/', f'/finance/readers/{code}/', '/finance/authors/', f'/finance/authors/AUT-{author.pk}/',
+                    '/finance/readers/', f'/finance/readers/{code}/', '/finance/authors/', f'/finance/authors/AUT-{author.public_id}/',
                     '/finance/staff/', '/finance/coins/', '/finance/subscription-payments/', '/finance/gifts/',
                     '/finance/approvals/', f'/finance/approvals/?tab=all&open={req.pk}', '/finance/withdrawals/',
                     '/finance/readers/?q=reader', '/finance/transactions/?q=' + code)
@@ -1372,9 +1372,9 @@ class NewDashboardTests(TestCase):
         bonuses = AuthorEarning.objects.filter(story=story, type='completion')
         self.assertEqual([b.amount_cents for b in bonuses], [4000])
         # One-time payment needs a reason; amount is free.
-        self.client.post('/finance/income/?tab=onetime', {'action': 'onetime', 'author': f'AUT-{author.pk}', 'amount': '25'})
+        self.client.post('/finance/income/?tab=onetime', {'action': 'onetime', 'author': f'AUT-{author.public_id}', 'amount': '25'})
         self.assertFalse(AuthorEarning.objects.filter(author=author, type='one_time').exists())
-        self.client.post('/finance/income/?tab=onetime', {'action': 'onetime', 'author': f'AUT-{author.pk}',
+        self.client.post('/finance/income/?tab=onetime', {'action': 'onetime', 'author': f'AUT-{author.public_id}',
                                                           'amount': '25.50', 'reason': 'Contest prize'})
         self.assertEqual(AuthorEarning.objects.get(author=author, type='one_time').amount_cents, 2550)
         # The author sees this month's sections and the books behind them.
@@ -1391,12 +1391,12 @@ class NewDashboardTests(TestCase):
         AuthorEarning.objects.create(author=author, type='profit_share', amount_cents=10900, period=last)
         self.assertEqual(income.balances(author)['carry_over'], 10900)
         self.as_role('finance')
-        self.client.post('/finance/income/?tab=available', {'action': 'release', 'author': f'AUT-{author.pk}', 'amount': '200'})
+        self.client.post('/finance/income/?tab=available', {'action': 'release', 'author': f'AUT-{author.public_id}', 'amount': '200'})
         self.assertEqual(income.balances(author)['available'], 0)  # more than Carry over: refused
-        self.client.post('/finance/income/?tab=available', {'action': 'release', 'author': f'AUT-{author.pk}', 'amount': '100'})
+        self.client.post('/finance/income/?tab=available', {'action': 'release', 'author': f'AUT-{author.public_id}', 'amount': '100'})
         b = income.balances(author)
         self.assertEqual((b['carry_over'], b['available']), (900, 10000))
-        self.assertContains(self.client.get(f'/finance/income/?tab=available&q=AUT-{author.pk}'), '$9.00')
+        self.assertContains(self.client.get(f'/finance/income/?tab=available&q=AUT-{author.public_id}'), '$9.00')
         # Withdrawing the full $100: Available $0, Pending withdrawal $100.
         PayoutMethod.objects.update_or_create(author=author, defaults={'method': 'paypal', 'account_name': 'A',
                                                                        'account_detail': 'a@x.com'})
@@ -1610,28 +1610,28 @@ class NewDashboardTests(TestCase):
     def test_ids_are_searchable_everywhere(self):
         from rest_framework.test import APIClient as Api
         reader = User.objects.get(email='reader@bonovela.app')
-        rd = f'RD-{100000 + reader.pk}'
+        rd = f'RD-{reader.public_id}'
         self.as_role('finance')
-        for q in (rd, rd.lower(), str(100000 + reader.pk), str(reader.pk), reader.email):
+        for q in (rd, rd.lower(), reader.public_id, reader.public_id.lower(), reader.email):
             self.assertContains(self.client.get(f'/finance/readers/?q={q}'), reader.email, msg_prefix=q)
         self.assertContains(self.client.get(f'/finance/search/?q={rd}'), reader.email)
         self.as_role('marketing')
         self.assertContains(self.client.get(f'/marketing/readers/?q={rd}'), rd)
         story = Story.objects.visible_in_app().first()
         self.as_role('ce')
-        found = self.client.get(f'/editorial/authors/?q=AUT-{story.author_id}').context['authors']
+        found = self.client.get(f'/editorial/authors/?q=AUT-{story.author.public_id}').context['authors']
         self.assertEqual([a.pk for a in found], [story.author_id])
-        self.assertContains(self.client.get(f'/editorial/authors/?q=AUT-{story.author_id}'), f'AUT-{story.author_id}')
-        self.assertContains(self.client.get(f'/editorial/authors/{story.author_id}/'), f'AUT-{story.author_id}')
+        self.assertContains(self.client.get(f'/editorial/authors/?q=AUT-{story.author.public_id}'), f'AUT-{story.author.public_id}')
+        self.assertContains(self.client.get(f'/editorial/authors/{story.author_id}/'), f'AUT-{story.author.public_id}')
         self.as_role('admin')
-        for q in (rd, f'AUT-{story.author_id}'):
+        for q in (rd, f'AUT-{story.author.public_id}'):
             self.assertContains(self.client.get(f'/admin-panel/users/?q={q}'), q, msg_prefix=q)
         self.as_role('ce')
         api = Api()
         api.force_authenticate(reader)
         me = api.get('/api/auth/me/').json()
         self.assertEqual(me['reader_id'], rd)
-        ids = [b['id'] for b in api.get(f'/api/books/?q=AUT-{story.author_id}').json()['results']]
+        ids = [b['id'] for b in api.get(f'/api/books/?q=AUT-{story.author.public_id}').json()['results']]
         self.assertIn(story.pk, ids)
         ids = [b['id'] for b in api.get(f'/api/books/?q={story.book_code}').json()['results']]
         self.assertEqual(ids, [story.pk])
@@ -1679,18 +1679,25 @@ class AuthorCorrectionsTests(TestCase):
         a = self.new_author('home@x.com', 'Dianna')
         b = self.new_author('home2@x.com', 'Reina')
         r = self.client.post('/login/', {'username': 'home@x.com', 'password': PASSWORD}, follow=True)
-        self.assertEqual(r.redirect_chain[-1][0], '/author/home/')
+        self.assertEqual(r.redirect_chain[-1][0], '/author/')
+        self.assertContains(r, 'My profile')
         r = self.client.get('/author/home/')
-        for text in ('Welcome back, Dianna!', f'ID AUT-{a.pk}', 'My Stories', 'Create new Story', 'My Income',
+        for text in ('Welcome back, Dianna!', f'ID AUT-{a.public_id}', 'My Stories', 'Create new Story', 'My Income',
                      'Withdrawal History'):
             self.assertContains(r, text)
         self.assertNotContains(r, 'Special Offers')
-        self.assertNotEqual(f'AUT-{a.pk}', f'AUT-{b.pk}')
+        # Random, unique and not the account number, so IDs can't be guessed.
+        self.assertNotEqual(a.public_id, b.public_id)
+        self.assertRegex(a.public_id, r'^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$')
+        self.assertNotIn(str(a.pk), a.public_id)
+        from apps.users.ids import find
+        self.assertIsNone(find(f'AUT-{a.pk}'))  # the old number-based IDs no longer work
+        self.assertEqual(find(f'aut-{a.public_id.lower()}'), a)
         # Email and Author ID can't be changed from the profile.
         self.client.post('/author/profile/', {'pen_name': 'Dianna R', 'about': 'Hi', 'email': 'new@x.com'})
         a.refresh_from_db()
         self.assertEqual((a.pen_name, a.email), ('Dianna R', 'home@x.com'))
-        self.assertContains(self.client.get('/author/'), 'Create story')
+        self.assertContains(self.client.get('/author/'), 'New Story')
 
     def test_duplicate_chapter_is_not_published(self):
         a = self.new_author('dup@x.com', 'Dup')
@@ -1807,3 +1814,49 @@ class AuthorCorrectionsTests(TestCase):
         s.refresh_from_db()
         self.assertEqual(s.title, 'New Title')
         self.assertIn('changed', s.synopsis)
+
+    def test_signed_chapter_edit_goes_to_review_only_when_released(self):
+        from apps.catalog.models import ChapterRevision
+        a = self.new_author('edits@x.com', 'Edits')
+        s = self.book(a, 'Edited Book', seed='ed')
+        se = User.objects.filter(role=User.ROLE_SE).first()
+        Story.objects.filter(pk=s.pk).update(is_signed=True, signed_at=timezone.now(), editor=se)
+        ch = s.chapters.get(number=3)
+        url = f'/author/stories/{s.pk}/chapters/{ch.pk}/'
+        self.client.force_login(a)
+        # Open and leave without changing anything: nothing is created.
+        self.client.post(url, {'title': ch.title, 'content': ch.content, 'action': 'save'})
+        self.assertFalse(ChapterRevision.objects.filter(chapter=ch).exists())
+        self.assertNotContains(self.client.get(f'/author/stories/{s.pk}/chapters/?tab=published'), 'Edit in review')
+        # A real change, then Save & Exit: kept unsent, the editor sees nothing.
+        changed = ch.content + ' A new closing line.'
+        self.client.post(url, {'title': ch.title, 'content': changed, 'action': 'save'})
+        rev = ChapterRevision.objects.get(chapter=ch)
+        self.assertEqual(rev.status, 'draft')
+        page = self.client.get(f'/author/stories/{s.pk}/chapters/?tab=published')
+        self.assertContains(page, 'Edit not sent')
+        self.assertNotContains(page, 'Edit in review')
+        self.assertContains(self.client.get(url), 'A new closing line.')  # the edit continues
+        ch.refresh_from_db()
+        self.assertNotIn('A new closing line.', ch.content)  # live text unchanged
+        self.client.force_login(se)
+        self.assertNotContains(self.client.get('/editorial/chapter-edits/'), 'Edited Book')
+        # Release sends it.
+        self.client.force_login(a)
+        self.client.post(url, {'title': ch.title, 'content': changed, 'action': 'release'})
+        rev.refresh_from_db()
+        self.assertEqual(rev.status, 'pending')
+        self.assertContains(self.client.get(f'/author/stories/{s.pk}/chapters/?tab=published'), 'Edit in review')
+        self.client.force_login(se)
+        self.assertContains(self.client.get('/editorial/chapter-edits/'), 'Edited Book')
+        # The app: unchanged saves create nothing; only submit_for_review sends.
+        other = s.chapters.get(number=4)
+        api = APIClient()
+        api.force_authenticate(a)
+        path = f'/api/author/stories/{s.pk}/chapters/{other.pk}/'
+        api.patch(path, {'title': other.title, 'content': other.content}, format='json')
+        self.assertFalse(ChapterRevision.objects.filter(chapter=other).exists())
+        r = api.patch(path, {'content': other.content + ' More.'}, format='json')
+        self.assertEqual((r.status_code, r.data['edit']['status']), (200, 'draft'))
+        r = api.patch(path, {'content': other.content + ' More.', 'submit_for_review': True}, format='json')
+        self.assertEqual((r.status_code, r.data['edit']['status']), (202, 'pending'))

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#903FD7">
+  {% include 'dashboard/_theme.html' %}
   <title>{% block title %}{{ area|default:brand_name }}{% endblock %} · {{ brand_name }}</title>
   <link rel="icon" href="{% static 'img/app_icon.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,6 +39,7 @@
         <div class="truncate" style="font-weight:600">{{ user.display_name }}</div>
         <div class="tiny muted">{{ user.get_role_display }}</div>
       </div>
+      <button type="button" class="icon-btn" data-theme-toggle title="Theme"><i class="ph ph-circle-half"></i></button>
       <form method="post" action="{% url 'dashboard:logout' %}">{% csrf_token %}
         <button class="icon-btn" title="Log out"><i class="ph ph-sign-out"></i></button>
       </form>
@@ -51,6 +53,7 @@
       {% block back %}{% endblock %}
       <h1>{% block heading %}{{ area }}{% endblock %}</h1>
       {% block actions %}{% endblock %}
+      <button type="button" class="icon-btn hide-desktop" data-theme-toggle title="Theme"><i class="ph ph-circle-half"></i></button>
       {% if areas|length > 1 %}
       <details class="hide-desktop" style="position:relative">
         <summary class="icon-btn" style="list-style:none"><i class="ph ph-dots-three-outline"></i></summary>

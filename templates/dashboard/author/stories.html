@@ -1,7 +1,8 @@
 {% extends 'dashboard/base.html' %}{% load bv %}
-{% block title %}My Stories{% endblock %}
-{% block heading %}My Stories{% endblock %}
-{% block actions %}<a class="btn sm ghost hide-mobile" href="{% url 'dashboard:author_home' %}">My profile</a><a class="btn sm income" href="{% url 'dashboard:author_story_new' %}"><i class="ph ph-plus"></i><span class="hide-mobile">New story</span></a>{% endblock %}
+{% block title %}Stories{% endblock %}
+{% block heading %}<span class="row" style="gap:8px"><i class="ph ph-book-open"></i>Stories</span>{% endblock %}
+{% block actions %}<a class="pink" href="{% url 'dashboard:author_home' %}" style="font-size:15px">My profile</a>{% endblock %}
+{% block content_class %}narrow{% endblock %}
 {% block content %}
 <details class="tips income" style="margin-bottom:14px">
   <summary style="cursor:pointer">TIPS: Unsigned books cannot be displayed in the app.</summary>
@@ -19,54 +20,44 @@
 {% endif %}
 
 <div class="cover-strip" aria-label="Your stories">
-  {% for c in cards %}<a href="#story-{{ c.story.pk }}" title="{{ c.story.display_title }}">{% cover c.story 84 %}</a>{% endfor %}
-  <a class="cover-new" href="{% url 'dashboard:author_story_new' %}"><i class="ph ph-plus"></i><span>Create story</span></a>
+  {% for c in cards %}<a href="?book={{ c.story.pk }}" class="{% if c == sel %}on{% endif %}" title="{{ c.story.display_title }}">{% cover c.story 72 %}</a>{% endfor %}
+  <a class="cover-new" href="{% url 'dashboard:author_story_new' %}"><i class="ph ph-plus"></i><span>New Story</span></a>
 </div>
 
-<div class="grid fill">
-{% for c in cards %}{% with s=c.story %}
-  <div class="card" id="story-{{ s.pk }}">
-    <div class="row between">
-      <span class="hint">Last update: {{ s.updated_at|date:"Y-m-d H:i" }}</span>
-      <details style="position:relative">
-        <summary class="icon-btn" style="list-style:none"><i class="ph ph-dots-three"></i></summary>
-        <div class="card" style="position:absolute;right:0;z-index:5;min-width:180px;box-shadow:0 8px 30px rgba(0,0,0,.12)">
-          {% if not s.under_review %}<a class="side-link" href="{% url 'dashboard:author_story_info' s.pk %}?step=1"><i class="ph ph-pencil-simple"></i>Edit story</a>{% endif %}
-          <a class="side-link" href="{% url 'dashboard:author_stats' s.pk %}"><i class="ph ph-chart-bar"></i>Statistics</a>
-          {% if s.can_delete %}<form method="post" action="{% url 'dashboard:author_story_delete' s.pk %}" onsubmit="return confirm('Delete “{{ s.display_title|escapejs }}” and all its chapters?')">{% csrf_token %}
-            <button class="side-link" style="border:0;background:none;width:100%;cursor:pointer;font:inherit;color:var(--error)"><i class="ph ph-trash"></i>Delete story</button>
-          </form>{% else %}<p class="hint" style="padding:8px 12px;max-width:220px">{{ s.lock_reason }}</p>{% endif %}
+{% if sel %}{% with c=sel s=sel.story %}
+  <div class="card story-sel">
+    <div class="row top" style="gap:16px">
+      <a href="{% url 'dashboard:author_chapters' s.pk %}" class="story-sel-cover">{% cover s 112 %}{% if s.is_signed %}<span class="badge">Signed</span>{% endif %}</a>
+      <div class="grow" style="min-width:0">
+        <div class="row between top"><h3 class="story-sel-title">{{ s.display_title }}</h3>
+          <details style="position:relative">
+            <summary class="icon-btn" style="list-style:none"><i class="ph ph-dots-three"></i></summary>
+            <div class="card" style="position:absolute;right:0;z-index:5;min-width:180px;box-shadow:0 8px 30px rgba(0,0,0,.12)">
+              {% if not s.under_review %}<a class="side-link" href="{% url 'dashboard:author_story_info' s.pk %}?step=1"><i class="ph ph-pencil-simple"></i>Edit story</a>{% endif %}
+              <a class="side-link" href="{% url 'dashboard:author_stats' s.pk %}"><i class="ph ph-chart-bar"></i>Statistics</a>
+              {% if s.can_delete %}<form method="post" action="{% url 'dashboard:author_story_delete' s.pk %}" onsubmit="return confirm('Delete “{{ s.display_title|escapejs }}” and all its chapters?')">{% csrf_token %}
+                <button class="side-link" style="border:0;background:none;width:100%;cursor:pointer;font:inherit;color:var(--error)"><i class="ph ph-trash"></i>Delete story</button>
+              </form>{% else %}<p class="hint" style="padding:8px 12px;max-width:220px">{{ s.lock_reason }}</p>{% endif %}
+            </div>
+          </details>
         </div>
-      </details>
+        {% if not s.is_signed %}<div class="row wrap" style="gap:6px;margin:4px 0 2px">{% if c.app_view.kind == 'rejected' %}<span class="chip red">Rejected</span>{% elif c.app_view.kind == 'contract_sent' or c.app_view.kind == 'author_signed' %}<span class="chip green">Contract Approved</span>{% elif c.app_view.kind == 'applied' or c.app_view.kind == 'revision' %}<span class="chip gold">{{ c.app_view.label }}</span>{% else %}<span class="chip grey">Unsigned</span>{% endif %}</div>{% endif %}
+        <dl class="story-sel-stats">
+          <div><dt>Subscribers</dt><dd>{{ c.subscribers|compact }}</dd></div>
+          <div><dt>Views</dt><dd>{{ s.views|compact }}</dd></div>
+          <div><dt>Words</dt><dd>{{ c.words|compact }}</dd></div>
+          <div><dt>Status</dt><dd>{{ s.get_status_display }}</dd></div>
+          <div><dt>Lock</dt><dd class="{% if c.locked %}success-text{% endif %}">{% if c.locked %}Locked: {{ c.locked }}{% else %}Free{% endif %}</dd></div>
+        </dl>
+      </div>
     </div>
-    <a class="row top" href="{% url 'dashboard:author_chapters' s.pk %}" style="margin-top:6px">
-      {% cover s 76 %}
-      <div class="grow">
-        <h3 class="truncate">{{ s.display_title }}</h3>
-        <div class="row wrap" style="gap:6px;margin:6px 0 10px">
-          <span class="chip pink">{{ s.get_status_display }}</span>
-          {% if s.is_signed %}<span class="chip green">Signed</span>{% elif c.app_view.kind == 'rejected' %}<span class="chip red">Rejected</span>{% elif c.app_view.kind == 'contract_sent' or c.app_view.kind == 'author_signed' %}<span class="chip green">Contract Approved</span>{% else %}<span class="chip grey">Unsigned</span>{% endif %}
-          {% if c.app_view.kind == 'applied' or c.app_view.kind == 'revision' %}<span class="chip gold">{{ c.app_view.label }}</span>{% endif %}
-        </div>
-        <div class="row wrap small muted" style="gap:16px">
-          <span><i class="ph ph-eye"></i> {{ s.views|compact }}</span>
-          <span><i class="ph ph-text-aa"></i> {{ c.words|compact }}</span>
-          <span><i class="ph-fill ph-bookmark-simple"></i> {{ c.chapters }}</span>
-          <span><i class="ph ph-chat-circle-dots"></i> {{ c.comments }}</span>
-        </div>
-      </div>
-    </a>
-    <div class="divider"></div>
     {% if s.is_info_complete %}
-      {% with v=c.app_view %}
-      <div class="row between">
-        {% if not s.is_signed and c.can_apply and v.kind != 'rejected' and v.kind != 'applied' and v.kind != 'contract_sent' and v.kind != 'author_signed' %}<a class="small pink" href="{% url 'dashboard:author_signing' s.pk %}">Apply for Contract ›</a>{% else %}<span></span>{% endif %}
-        <a class="btn sm income" href="{% url 'dashboard:author_chapter_new' s.pk %}">Add new chapter</a>
-      </div>
-      {% endwith %}
+      <a class="btn block lg income" href="{% url 'dashboard:author_chapter_new' s.pk %}" style="margin-top:14px"><i class="ph ph-pencil-simple-line"></i> New Chapter</a>
+      <a class="story-sel-manage" href="{% url 'dashboard:author_chapters' s.pk %}">Manage story &amp; chapters <i class="ph ph-caret-right"></i></a>
+      {% with v=c.app_view %}{% if not s.is_signed and c.can_apply and v.kind != 'rejected' and v.kind != 'applied' and v.kind != 'contract_sent' and v.kind != 'author_signed' %}<a class="story-sel-manage" href="{% url 'dashboard:author_signing' s.pk %}">Apply for Contract <i class="ph ph-caret-right"></i></a>{% endif %}{% endwith %}
     {% else %}
-      <p class="small muted" style="margin-bottom:10px">Please complete your book information before you publish it.</p>
-      <div style="text-align:right"><a class="btn sm" href="{% url 'dashboard:author_story_info' s.pk %}?step=1">Complete the info</a></div>
+      <p class="small muted" style="margin:14px 0 10px">Please complete your book information before you publish it.</p>
+      <a class="btn block" href="{% url 'dashboard:author_story_info' s.pk %}?step=1">Complete the info</a>
     {% endif %}
     {% with v=c.app_view %}
       {% if v and not s.is_signed %}
@@ -85,7 +76,6 @@
     {% endwith %}
     {% if s.is_signed %}{% if s.paid_from_chapter %}<div class="app-panel ok"><b>Approved – Pay-to-Read</b><p>Chapters from {{ s.paid_from_chapter }} onward are locked.</p></div>{% elif c.ptr_pending %}<div class="app-panel"><b>Pay-to-Read: Pending Review</b><p>Your editor is reviewing your application.</p></div>{% elif s.can_apply_pay_to_read %}<div class="app-panel"><b>Pay-to-Read Application</b><p>Your book has reached {{ s.pay_to_read_min_words|stringformat:'d' }} words. You can now apply to monetize it.</p><div style="text-align:right"><a class="btn sm" href="{% url 'dashboard:author_pay_to_read' s.pk %}">Apply for Pay-to-Read</a></div></div>{% endif %}{% endif %}
   </div>
-{% endwith %}{% endfor %}
-</div>
+{% endwith %}{% endif %}
 <a class="fab income hide-desktop" href="{% url 'dashboard:author_story_new' %}" aria-label="New story"><i class="ph ph-plus"></i></a>
 {% endblock %}

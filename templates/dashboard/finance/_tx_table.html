@@ -15,7 +15,7 @@
       <td><div style="font-family:ui-monospace,monospace;font-size:13px">{{ t.code }}</div><div style="font-size:12px;color:var(--f-muted)">{{ t.category }}</div></td>
       {% if not hide_reader %}<td><a href="{% url 'dashboard:finance_reader' t.user|rd %}" style="font-family:ui-monospace,monospace;font-size:13px;color:var(--f-primary)">{{ t.user|rd }}</a></td>{% endif %}
       <td>{{ t.title|truncatechars:48 }}</td>
-      {% if extra_col == 'Coins' %}<td class="num">{{ t.coins|floatformat:'0g' }}</td>{% elif extra_col == 'Plan' %}<td>{{ t.title }}</td>{% elif extra_col == 'Author' %}<td>{% if t.story %}<a href="{% url 'dashboard:finance_author' t.story.author_id|aut %}" style="font-family:ui-monospace,monospace;font-size:13px;color:var(--f-primary)">{{ t.story.author_id|aut }}</a>{% else %}—{% endif %}</td>{% endif %}
+      {% if extra_col == 'Coins' %}<td class="num">{{ t.coins|floatformat:'0g' }}</td>{% elif extra_col == 'Plan' %}<td>{{ t.title }}</td>{% elif extra_col == 'Author' %}<td>{% if t.story %}<a href="{% url 'dashboard:finance_author' t.story.author|aut %}" style="font-family:ui-monospace,monospace;font-size:13px;color:var(--f-primary)">{{ t.story.author|aut }}</a>{% else %}—{% endif %}</td>{% endif %}
       <td>{{ t.get_provider_display|default:'—' }}</td>
       <td class="num">{{ t.value_cents|money }}{% if not t.is_money %}<div style="font-size:11px;color:var(--f-muted)">{{ t.coins|cut:'-' }} coins</div>{% endif %}</td>
       <td>{% include 'dashboard/finance/_tx_status.html' with st=t.status label=t.get_status_display %}</td>

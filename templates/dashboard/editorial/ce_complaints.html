@@ -1,11 +1,11 @@
-{% extends 'dashboard/base.html' %}
+{% extends 'dashboard/base.html' %}{% load bv %}
 {% block title %}Complaints & Appeals{% endblock %}
 {% block heading %}Complaints &amp; Appeals{% endblock %}
 {% block content %}
 <div class="tabs" style="margin-bottom:12px"><a class="{% if tab == 'complaints' %}active{% endif %}" href="?tab=complaints">Reader complaints ({{ open_reports }} open)</a><a class="{% if tab == 'appeals' %}active{% endif %}" href="?tab=appeals">Author appeals ({{ open_appeals }} open)</a></div>
 {% if tab == 'appeals' %}
 <div class="stack">{% for a in appeals %}<div class="card"><div class="row between"><b>{{ a.subject }}</b><span class="chip {% if a.status == 'upheld' %}green{% elif a.status == 'dismissed' %}grey{% else %}gold{% endif %}">{{ a.get_status_display }}</span></div>
-  <div class="hint">{{ a.author.display_name }} · AUT-{{ a.author.pk }}{% if a.story %} · {{ a.story.display_title }}{% endif %} · {{ a.created_at|date:"M d, Y" }}</div>
+  <div class="hint">{{ a.author.display_name }} · {{ a.author|aut }}{% if a.story %} · {{ a.story.display_title }}{% endif %} · {{ a.created_at|date:"M d, Y" }}</div>
   <p class="small" style="margin:8px 0;white-space:pre-line">{{ a.message }}</p>
   {% if a.status == 'open' %}<form method="post">{% csrf_token %}<input type="hidden" name="appeal" value="{{ a.pk }}"><label class="field"><span class="label">Response to the author</span><textarea name="response" rows="2"></textarea></label><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn sm ghost" name="action" value="dismiss">Dismiss</button><button class="btn sm" name="action" value="uphold">Uphold</button></div></form>
   {% else %}<p class="hint">{{ a.decided_by.display_name }} · {{ a.decided_at|date:"M d, Y" }}{% if a.response %} — {{ a.response }}{% endif %}</p>{% endif %}</div>

@@ -242,8 +242,9 @@ def nonpaying(request):
 
 
 def reader_profile(request, code):
-    code = code.upper().removeprefix('RD-')
-    qs = segments.readers().filter(pk=int(code) - 100000) if code.isdigit() else segments.readers().none()
+    from apps.users.ids import find
+    u = find(code, 'RD')
+    qs = segments.readers().filter(pk=u.pk) if u else segments.readers().none()
     reader = _reader_rows(qs).first()
     if not reader:
         messages.error(request, 'No reader with that ID.')

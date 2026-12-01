@@ -14,6 +14,7 @@ from django.urls import reverse
 
 from apps.catalog.models import Story
 from apps.finance.services import audit, money, require
+from apps.users.ids import author_id
 from apps.users.models import User
 from apps.wallet import income
 from apps.wallet.models import AuthorEarning, IncomeRelease
@@ -26,14 +27,12 @@ TABS = [('profit', 'Profit Share', 'profit_share'), ('completion', 'Completion B
 
 
 def _author(code):
-    """AUT-12, 12 or an email → the author, or None."""
+    """AUT-7K3M9QX2 (with or without AUT-) or an email → the author, or None."""
+    from apps.users.ids import find
     code = (code or '').strip()
     if not code:
         return None
-    digits = code.upper().removeprefix('AUT-')
-    if digits.isdigit():
-        return User.objects.filter(pk=int(digits)).first()
-    return User.objects.filter(email__iexact=code).first()
+    return find(code, 'AUT') or User.objects.filter(email__iexact=code).first()
 
 
 def _story(code):
@@ -89,7 +88,7 @@ def income_update(request):
                 story = _story(request.POST.get('book'))
                 e = income.award(author, 'one_time', _cents(request.POST.get('amount')), request.user, story=story,
                                  note=request.POST.get('reason', '').strip())
-                audit(member, 'Approved one-time payment', 'Bonus', f'AUT-{author.pk}', money(e.amount_cents))
+                audit(member, 'Approved one-time payment', 'Bonus', author_id(author), money(e.amount_cents))
                 messages.success(request, f'One-Time Payment {money(e.amount_cents)} added for {author.display_name}.')
             elif action == 'release':
                 author = _author(request.POST.get('author'))
@@ -97,7 +96,7 @@ def income_update(request):
                     raise ValidationError('No author with that Author ID.')
                 r = income.release(author, _cents(request.POST.get('amount')), request.user,
                                    request.POST.get('note', ''))
-                audit(member, 'Made earnings available to withdraw', 'Payout', f'AUT-{author.pk}',
+                audit(member, 'Made earnings available to withdraw', 'Payout', author_id(author),
                       money(r.amount_cents))
                 b = income.balances(author)
                 messages.success(request, f'{money(r.amount_cents)} is now available to withdraw. Carry over: '

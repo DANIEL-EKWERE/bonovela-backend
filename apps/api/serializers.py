@@ -291,6 +291,18 @@ class AuthorStorySerializer(serializers.ModelSerializer):
     pay_to_read_status = serializers.SerializerMethodField()
     originality = serializers.JSONField(read_only=True)
     pending_edit = serializers.SerializerMethodField()
+    subscribers = serializers.SerializerMethodField()
+    locked_chapters = serializers.SerializerMethodField()
+
+    def get_subscribers(self, obj):
+        """Readers with the book in their library."""
+        return obj.shelved_by.count() if obj.pk else 0
+
+    def get_locked_chapters(self, obj):
+        """Published chapters behind Pay-to-Read."""
+        if not obj.pk or not obj.paid_from_chapter:
+            return 0
+        return obj.chapters.filter(status='published', number__gte=obj.paid_from_chapter).count()
 
     def get_pending_edit(self, obj):
         """A cover/information change waiting for the Senior Editor."""
@@ -303,7 +315,8 @@ class AuthorStorySerializer(serializers.ModelSerializer):
             'novel_type', 'genre', 'tags', 'status', 'is_short', 'is_signed', 'is_info_complete',
             'can_apply_for_contract', 'chapter_count', 'word_count', 'application_status', 'application', 'views',
             'paid_from_chapter', 'can_apply_pay_to_read', 'pay_to_read_status', 'under_review', 'can_delete',
-            'lock_reason', 'originality', 'pending_edit', 'created_at', 'updated_at',
+            'lock_reason', 'originality', 'pending_edit', 'subscribers', 'locked_chapters', 'created_at',
+            'updated_at',
         ]
         read_only_fields = ['is_signed', 'views', 'paid_from_chapter', 'created_at', 'updated_at']
 
@@ -357,9 +370,19 @@ class AuthorChapterSerializer(serializers.ModelSerializer):
         model = Chapter
         fields = [
             'id', 'number', 'title', 'content', 'note', 'status', 'word_count', 'scheduled_for', 'published_at',
-            'integrity', 'updated_at',
+            'integrity', 'edit', 'updated_at',
         ]
         read_only_fields = ['number', 'status', 'word_count', 'published_at', 'integrity', 'updated_at']
+
+    edit = serializers.SerializerMethodField()
+
+    def get_edit(self, obj):
+        """A signed chapter's change not yet live: unsent ('draft') or waiting
+        for the editor ('pending'), with its text so the app can continue it."""
+        rev = obj.pk and obj.revisions.filter(status__in=['draft', 'pending']).order_by('-created_at').first()
+        if not rev:
+            return None
+        return {'status': rev.status, 'title': rev.title, 'content': rev.content, 'note': rev.note}
 
     def validate_content(self, value):
         # Drafts may be short; nothing may exceed the maximum, and a live

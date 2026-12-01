@@ -1,6 +1,7 @@
 {% extends 'dashboard/base.html' %}{% load bv %}
-{% block title %}Home{% endblock %}
-{% block heading %}Author Center{% endblock %}
+{% block title %}My profile{% endblock %}
+{% block back %}<a class="back" href="{% url 'dashboard:author_stories' %}"><i class="ph ph-caret-left"></i></a>{% endblock %}
+{% block heading %}My profile{% endblock %}
 {% block content_class %}narrow{% endblock %}
 {% block content %}
 <h2 class="ah-welcome">Welcome back, {{ user.pen_name|default:user.display_name }}!</h2>

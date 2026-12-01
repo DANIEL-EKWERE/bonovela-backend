@@ -1,0 +1,30 @@
+{# Theme: follows the device (light/dark) unless the viewer picks one with a [data-theme-toggle] button; the choice is remembered in this browser. Runs in <head> so the page never flashes the wrong colours. #}
+<meta name="color-scheme" content="light dark">
+<script>
+  (function () {
+    var KEY = 'bv-theme', ORDER = ['system', 'light', 'dark'];
+    var ICON = {system: 'ph-circle-half', light: 'ph-sun', dark: 'ph-moon'};
+    var LABEL = {system: 'Theme: same as device', light: 'Theme: light', dark: 'Theme: dark'};
+    function get() { try { return localStorage.getItem(KEY) || 'system'; } catch (e) { return 'system'; } }
+    function apply(t) {
+      var root = document.documentElement;
+      if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t); else root.removeAttribute('data-theme');
+      var buttons = document.querySelectorAll('[data-theme-toggle]');
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].title = LABEL[t]; buttons[i].setAttribute('aria-label', LABEL[t]);
+        var icon = buttons[i].querySelector('i'); if (icon) icon.className = 'ph ' + ICON[t];
+        var text = buttons[i].querySelector('[data-theme-label]'); if (text) text.textContent = LABEL[t];
+      }
+    }
+    apply(get());
+    document.addEventListener('DOMContentLoaded', function () { apply(get()); });
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-theme-toggle]');
+      if (!b) return;
+      e.preventDefault();
+      var next = ORDER[(ORDER.indexOf(get()) + 1) % ORDER.length];
+      try { localStorage.setItem(KEY, next); } catch (err) {}
+      apply(next);
+    });
+  })();
+</script>

@@ -3,12 +3,12 @@
 from django.urls import NoReverseMatch, reverse
 
 AUTHOR_NAV = [
-    ('dashboard:author_home', 'house', 'Home'),
-    ('dashboard:author_stories', 'books', 'My Stories'),
-    ('dashboard:author_discover', 'gift', 'Benefits'),
+    ('dashboard:author_stories', 'book-open', 'Story'),
+    ('dashboard:author_discover', 'gift', 'Writer Benefits'),
+    ('dashboard:author_comments', 'chat-circle', 'Comment'),
+    ('dashboard:author_income', 'wallet', 'Income'),
     ('dashboard:author_calendar', 'calendar-blank', 'Calendar'),
-    ('dashboard:author_comments', 'chat-circle-dots', 'Comments'),
-    ('dashboard:author_income', 'wallet', 'My Income'),
+    ('dashboard:author_home', 'user-circle', 'My profile'),
 ]
 
 # Editorial nav, by level. 4th item: extras (badge, hint, short label, levels).

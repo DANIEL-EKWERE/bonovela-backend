@@ -188,8 +188,10 @@ class BookListView(generics.ListAPIView):
             cond = (Q(title__icontains=q) | Q(author__pen_name__icontains=q) | Q(genre__name__icontains=q)
                     | Q(tags__name__icontains=q))
             # Readers can find an author's books by Author ID, and a book by Book ID.
-            if code.startswith('AUT-') and code[4:].isdigit():
-                cond |= Q(author_id=int(code[4:]))
+            from apps.users.ids import parse
+            found = parse(code)
+            if found and found[0] in (None, 'AUT'):
+                cond |= Q(author__public_id=found[1])
             if code.startswith('BV-') and code[3:].isdigit():
                 cond |= Q(pk=int(code[3:]) - 1000)
             qs = qs.filter(cond).distinct()

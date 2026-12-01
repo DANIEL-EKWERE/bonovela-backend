@@ -348,16 +348,20 @@ class Chapter(models.Model):
 
 class ChapterRevision(models.Model):
     """An edit to a published chapter of a signed book. The live chapter
-    keeps its text until the book's Senior Editor approves the edit."""
+    keeps its text until the book's Senior Editor approves the edit. While
+    the author is still working on it (left the editor without releasing)
+    it is an unsent draft the editor doesn't see."""
 
+    STATUS_DRAFT = 'draft'
     STATUS_PENDING, STATUS_APPROVED, STATUS_REJECTED = 'pending', 'approved', 'rejected'
     STATUS_CHOICES = [(STATUS_PENDING, 'Pending review'), (STATUS_APPROVED, 'Approved'), (STATUS_REJECTED, 'Rejected')]
+    ALL_STATUSES = [(STATUS_DRAFT, 'Not sent yet'), *STATUS_CHOICES]
 
     chapter = models.ForeignKey(Chapter, on_delete=models.CASCADE, related_name='revisions')
     title = models.CharField(max_length=120, blank=True)
     content = models.TextField()
     note = models.TextField(blank=True)
-    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+    status = models.CharField(max_length=10, choices=ALL_STATUSES, default=STATUS_PENDING, db_index=True)
     reason = models.CharField(max_length=300, blank=True, help_text="Editor's reason when rejecting")
     decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name='+')
@@ -456,19 +460,35 @@ def submit_story_edit(story, data, cover=None, remove_cover=False):
     return rev
 
 
-def submit_chapter_edit(chapter, title, content, note=''):
+def submit_chapter_edit(chapter, title, content, note='', publish=False):
     """Edit a chapter, following the book's rules: blocked while the book is
-    under contract review; a published chapter of a signed book becomes a
-    pending revision for the editor. Returns 'saved' or 'review'."""
+    under contract review. A published chapter of a signed book keeps its
+    live text: leaving the editor keeps the change as an unsent draft, and
+    only releasing it ([publish]) sends it to the Senior Editor.
+    Returns 'saved', 'unchanged', 'draft' or 'review'."""
     from django.core.exceptions import ValidationError
+
+    from .formatting import format_chapter
     story = chapter.story
     if chapter.pk and story.under_review:
         raise ValidationError(story.lock_reason)
     if chapter.pk and story.is_signed and chapter.status == Chapter.STATUS_PUBLISHED:
-        ChapterRevision.objects.filter(chapter=chapter, status=ChapterRevision.STATUS_PENDING).update(
-            status=ChapterRevision.STATUS_REJECTED, reason='Replaced by a newer edit')
-        ChapterRevision.objects.create(chapter=chapter, title=title, content=content, note=note)
-        return 'review'
+        revs = ChapterRevision.objects.filter(chapter=chapter)
+        draft = revs.filter(status=ChapterRevision.STATUS_DRAFT).first()
+        same = ((title or '') == chapter.title and format_chapter(content) == chapter.content
+                and (note or '') == chapter.note)
+        if same:
+            if draft:
+                draft.delete()  # changed back: nothing left to send
+            return 'unchanged'
+        if publish:
+            revs.filter(status=ChapterRevision.STATUS_PENDING).update(
+                status=ChapterRevision.STATUS_REJECTED, reason='Replaced by a newer edit')
+        rev = draft or ChapterRevision(chapter=chapter)
+        rev.title, rev.content, rev.note = title, content, note
+        rev.status = ChapterRevision.STATUS_PENDING if publish else ChapterRevision.STATUS_DRAFT
+        rev.save()
+        return 'review' if publish else 'draft'
     chapter.title, chapter.content, chapter.note = title, content, note
     chapter.save()
     return 'saved'

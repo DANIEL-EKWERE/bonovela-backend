@@ -478,7 +478,8 @@ def chapter_edits(request):
     from apps.catalog.models import ChapterRevision, StoryRevision
     books = team.scope_books(request.user)
     kind = 'book' if request.GET.get('kind') == 'book' else 'chapters'
-    chapter_qs = ChapterRevision.objects.filter(chapter__story__in=books).select_related(
+    chapter_qs = ChapterRevision.objects.filter(chapter__story__in=books).exclude(
+        status=ChapterRevision.STATUS_DRAFT).select_related(
         'chapter', 'chapter__story', 'chapter__story__author', 'decided_by')
     book_qs = StoryRevision.objects.filter(story__in=books).select_related('story', 'story__author', 'decided_by')
     qs = book_qs if kind == 'book' else chapter_qs
