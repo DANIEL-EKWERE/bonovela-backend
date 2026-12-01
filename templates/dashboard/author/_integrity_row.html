@@ -1,0 +1,7 @@
+{# One Content Integrity finding: r has chapter_number, pct, passage, source, correction. #}
+<div class="integrity-row">
+  <div class="row between"><b>Chapter {{ r.chapter_number }}{% if r.chapter_title %} · {{ r.chapter_title }}{% endif %}</b><span class="chip red">{{ r.pct }}% match</span></div>
+  {% if r.passage %}<div class="hint" style="margin-top:6px">Matched passage</div><blockquote>“{{ r.passage }}”</blockquote>{% endif %}
+  <div class="small"><span class="hint">Original source:</span> “{{ r.source.book }}”, Chapter {{ r.source.chapter_number }}{% if r.source.chapter_title|slice:':8' != 'Chapter ' %} · {{ r.source.chapter_title }}{% endif %}{% if r.source.published_at %} <span class="hint" style="display:inline">(published {{ r.source.published_at|slice:':10' }})</span>{% endif %}</div>
+  <div class="small" style="margin-top:4px"><span class="hint">Correction required:</span> {{ r.correction }}</div>
+</div>

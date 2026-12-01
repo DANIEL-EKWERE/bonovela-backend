@@ -53,7 +53,38 @@ class StoryDetail(generics.RetrieveUpdateDestroyAPIView):
         story = self.get_object()
         if story.under_review:
             return Response({'detail': story.lock_reason, 'code': 'locked'}, status=400)
+        if story.is_signed:
+            return self._signed_update(request, story)
         return super().update(request, *args, **kwargs)
+
+    def _signed_update(self, request, story):
+        """Signed book: cover and information changes wait for the Senior
+        Editor (202, pending_review). Marking it Completed saves at once."""
+        from apps.catalog.models import StoryRevision, submit_story_edit
+        ser = self.get_serializer(story, data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        data = {}
+        for key, value in ser.validated_data.items():
+            if key == 'genre':
+                value, old = (value.pk if value else None), story.genre_id
+            elif key == 'tags':
+                value, old = sorted(t.pk for t in value), sorted(story.tags.values_list('pk', flat=True))
+            elif key in StoryRevision.FIELDS:
+                old = getattr(story, key)
+            else:
+                continue
+            if value != old:
+                data[key] = value
+        if 'status' in ser.validated_data:
+            story.status = ser.validated_data['status']
+            story.save(update_fields=['status', 'updated_at'])
+        rev = submit_story_edit(story, data, cover=ser.validated_data.get('cover'))
+        out = self.get_serializer(story).data
+        if rev:
+            return Response({**out, 'pending_review': True,
+                             'detail': 'Your changes were sent to your Senior Editor. They appear once approved.'},
+                            status=202)
+        return Response(out)
 
     def destroy(self, request, *args, **kwargs):
         story = self.get_object()
@@ -139,7 +170,13 @@ def chapter_action(request, pk, chapter_id, action):
         if error:
             return Response({'detail': error, 'code': 'chapter_length'}, status=400)
     if action == 'publish':
-        chapter.publish()
+        from apps.editorial.integrity import DuplicateContent
+        try:
+            chapter.publish()
+        except DuplicateContent as e:
+            return Response({'detail': e.report['message'], 'code': 'duplicate', 'duplicate': e.report}, status=400)
+        except ValidationError as e:
+            return Response({'detail': e.messages[0]}, status=400)
     elif action == 'schedule':
         try:
             dt = datetime.fromisoformat(request.data.get('scheduled_for') or '')
@@ -181,6 +218,11 @@ def application(request, pk):
                         status=400)
     from apps.editorial.forms import ContractApplicationForm
     from apps.editorial.history import submit
+    from apps.editorial.integrity import originality_scan
+    scan = originality_scan(story)
+    if not scan['passed']:
+        return Response({'detail': 'Your book did not pass the originality screening. Fix the listed chapters, then '
+                                   'apply again.', 'code': 'originality', 'originality': scan}, status=400)
     form = ContractApplicationForm(request.data, request.FILES, story=story)
     if not form.is_valid():
         return Response({'detail': 'Please check the highlighted fields.', 'errors': form.errors,
@@ -196,6 +238,35 @@ def editors(request, pk):
     from apps.editorial.forms import editors_for
     story = _own_story(request, pk)
     return Response([{'id': e.id, 'name': e.display_name} for e in editors_for(story)])
+
+
+@api_view(['GET'])
+@permission_classes(Author)
+def application_profile(request, pk):
+    """What a new application still needs. A returning author's personal
+    details and editor are saved: {"saved": {...} | null, "editor": {...} | null,
+    "editors": [...]} — the app then asks only for the book information."""
+    from apps.editorial import geo
+    from apps.editorial.forms import editors_for, permanent_editor, saved_application
+    story = _own_story(request, pk)
+    saved, editor = saved_application(request.user), permanent_editor(request.user)
+    return Response({
+        'saved': {'first_name': saved.first_name, 'middle_name': saved.middle_name, 'surname': saved.surname,
+                  'house_address': saved.house_address, 'street_name': saved.street_name,
+                  'house_number': saved.house_number, 'country': geo.country_name(saved.country) or saved.country,
+                  'state': geo.state_name(saved.state) or saved.state, 'phone': saved.phone,
+                  'is_minor': saved.is_minor} if saved else None,
+        'editor': {'id': editor.id, 'name': editor.display_name} if editor else None,
+        'editors': [] if editor else [{'id': e.id, 'name': e.display_name} for e in editors_for(story)],
+    })
+
+
+@api_view(['GET'])
+@permission_classes(Author)
+def originality(request, pk):
+    """Originality Scanner: must pass before a contract application."""
+    from apps.editorial.integrity import originality_scan
+    return Response(originality_scan(_own_story(request, pk)))
 
 
 @api_view(['POST'])

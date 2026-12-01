@@ -22,23 +22,23 @@
 
 <div class="grid fill" style="--min:240px;margin-top:12px">
   {% for c in cards %}
-    {% if c.carry %}<div class="income-card" style="background:linear-gradient(135deg, #FFC23D, #FF8A1F)">
+    {% if c.carry %}<div class="income-card" style="background:linear-gradient(135deg, #B07FE8, #7C3FD0)">
       <span>{{ c.label }}</span>
       <span class="amount">{{ c.cents|money }}</span>
       <span style="font-size:12.5px;position:relative;z-index:1">Unwithdrawn earnings from earlier months</span>
     </div>
-    {% else %}<a class="income-card" href="{% url 'dashboard:author_income_detail' c.key %}?month={{ month|date:'Y-m' }}" style="background:linear-gradient(135deg, #FFC23D, #FF8A1F)">
+    {% else %}<a class="income-card" href="{% url 'dashboard:author_income_detail' c.key %}?month={{ month|date:'Y-m' }}" style="background:linear-gradient(135deg, #B07FE8, #7C3FD0)">
       <span>{{ c.label }}</span>
       <span class="amount">{{ c.cents|money }}</span>
       <span style="font-size:12.5px;position:relative;z-index:1">{{ c.works }} work{{ c.works|pluralize }} ›</span>
     </a>{% endif %}
   {% endfor %}
-  <a class="income-card" href="{% url 'dashboard:author_withdraw' %}" style="background:linear-gradient(135deg, #FFC23D, #FF8A1F)">
+  <a class="income-card" href="{% url 'dashboard:author_withdraw' %}" style="background:linear-gradient(135deg, #B07FE8, #7C3FD0)">
     <span>Available to withdraw</span>
     <span class="amount">{{ rules.available|money }}</span>
     <span style="font-size:13px;position:relative;z-index:1">{% if bal.pending_withdrawal %}Pending withdrawal: <b>{{ bal.pending_withdrawal|money }}</b><br>{% endif %}{% if rules.can_withdraw %}<b>Withdraw now ›</b>{% elif rules.placed_this_month %}This month's withdrawal is placed{% else %}Withdraw from {{ rules.minimum|money }}{% endif %}</span>
   </a>
-  <a class="income-card" href="{% url 'dashboard:author_withdrawals' %}" style="background:linear-gradient(135deg, #FFC23D, #FF8A1F)">
+  <a class="income-card" href="{% url 'dashboard:author_withdrawals' %}" style="background:linear-gradient(135deg, #B07FE8, #7C3FD0)">
     <span>Withdrawal history</span>
     <span class="amount" style="font-size:22px">{{ history_n }} record{{ history_n|pluralize }}</span>
     <span style="font-size:13px;position:relative;z-index:1"><b>View ›</b></span>

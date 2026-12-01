@@ -23,9 +23,23 @@
 {% if form.errors %}<div class="notice bad" style="margin-bottom:12px">Please fix the highlighted fields{% if form.id_front.value or form.id_back.value %}{% else %} and attach your ID photos again{% endif %}.{{ form.non_field_errors }}</div>{% endif %}
 
 <form id="ca" class="card" method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
-  <div class="ca-steps"><span></span><span></span><span></span><span></span></div>
+  <div class="ca-steps"><span></span><span></span><span></span>{% if not saved %}<span></span>{% endif %}</div>
   <p class="hint" id="caLabel"></p>
 
+  {% if saved %}
+  {# ── Returning author: details saved from the first application ───────── #}
+  <section class="ca-step ca-review" data-step="1" data-title="Step 1 of 3 · Your author information">
+    <div class="notice" style="margin-bottom:12px">Your personal information was saved with your first application and stays the same for every book. You only need to add this book's information.</div>
+    <h3><span>Personal Information</span></h3>
+    <dl><dt>First Name</dt><dd>{{ saved.first_name }}</dd><dt>Middle Name</dt><dd>{{ saved.middle_name|default:'—' }}</dd><dt>Surname</dt><dd>{{ saved.surname }}</dd></dl>
+    <h3><span>Government ID</span></h3><p class="small">Front and back on file ✓</p>
+    <h3><span>Residential Address</span></h3>
+    <dl><dt>House Address</dt><dd>{{ saved.house_address }}</dd><dt>Street Name</dt><dd>{{ saved.street_name }}</dd><dt>House Number</dt><dd>{{ saved.house_number }}</dd><dt>Country</dt><dd>{{ saved_country|default:saved.country }}</dd><dt>State</dt><dd>{{ saved_state|default:'—' }}</dd></dl>
+    <h3><span>Contact Information</span></h3><dl><dt>Phone Number</dt><dd>{{ saved.phone }}</dd></dl>
+    {% if fixed_editor %}<h3><span>Your Editor</span></h3><dl><dt>Editor</dt><dd>{{ fixed_editor.display_name }} <span class="hint" style="display:inline">· assigned to you permanently</span></dd></dl>{% endif %}
+    <p class="hint" style="margin-top:12px">Something changed? Email <a class="pink" href="mailto:support@bonovela.com">support@bonovela.com</a>.</p>
+  </section>
+  {% else %}
   {# ── Step 1 · Personal information and identity ───────────────────────── #}
   <section class="ca-step" data-step="1" data-title="Step 1 of 4 · Personal information and identity">
     <h2 style="margin-bottom:12px">Legal name</h2>
@@ -88,17 +102,35 @@
       <label class="field"><span class="label req">Relationship to the Author</span><textarea name="guardian_relationship" rows="3" placeholder="e.g. She is my mother and lives with me." data-minor>{{ form.guardian_relationship.value|default:'' }}</textarea>{{ form.guardian_relationship.errors }}</label>
     </div>
   </section>
+  {% endif %}
 
   {# ── Step 3 · Contract and book ───────────────────────────────────────── #}
-  <section class="ca-step" data-step="3" data-title="Step 3 of 4 · Contract and book information">
+  <section class="ca-step" data-step="{% if saved %}2{% else %}3{% endif %}" data-title="Step {% if saved %}2 of 3{% else %}3 of 4{% endif %} · Contract and book information">
     <div class="field"><span class="label req">Contract Type</span>
       <label class="check-row"><input type="radio" checked disabled><b>Non-Exclusive Contract</b></label></div>
+    <div class="field" id="prevContract"><span class="label req">Previous Publishing Contract</span>
+      <b style="display:block;margin-top:2px">Has this book been signed on another platform?</b>
+      <span class="hint">Please indicate whether this book has previously been signed or contracted elsewhere.</span>
+      <div class="row" style="gap:18px;margin-top:8px">
+        <label class="check-row"><input type="radio" name="signed_elsewhere" value="yes" required {% if form.signed_elsewhere.value == 'yes' %}checked{% endif %}>Yes</label>
+        <label class="check-row"><input type="radio" name="signed_elsewhere" value="no" required {% if form.signed_elsewhere.value == 'no' %}checked{% endif %}>No</label>
+      </div>{{ form.signed_elsewhere.errors }}
+      <div id="prevLink" hidden style="margin-top:10px">
+        <label class="field"><span class="label req">Please provide the link to your book on the other publishing platform.</span>
+          <input type="url" name="previous_book_link" value="{{ form.previous_book_link.value|default:'' }}" placeholder="Enter Book Link">
+          <span class="hint">Note: This information is required to help Bonovela verify the book's previous publishing status.</span>{{ form.previous_book_link.errors }}</label>
+      </div>
+    </div>
+    {% if fixed_editor %}
+    <div class="field"><span class="label">Your Editor</span><div class="row" style="gap:8px"><b>{{ fixed_editor.display_name }}</b><span class="hint">Assigned with your first application. Every book you apply with goes to this editor.</span></div></div>
+    {% else %}
     <label class="field"><span class="label req">Choose Editor</span>
       {% if editors %}
       <select name="chosen_editor" required><option value="">Choose a {% if story.is_short %}Short Stories{% else %}Long Story{% endif %} editor</option>{% for e in editors %}<option value="{{ e.pk }}" {% if form.chosen_editor.value|stringformat:'s' == e.pk|stringformat:'s' %}selected{% endif %}>{{ e.display_name }}</option>{% endfor %}</select>
       {% else %}<div class="notice warn">No {% if story.is_short %}Short Stories{% else %}Long Story{% endif %} editors are available right now. Please try again later.</div>
       <select name="chosen_editor" required hidden><option value=""></option></select>{% endif %}
       {{ form.chosen_editor.errors }}</label>
+    {% endif %}
     <label class="field"><span class="label req">Character Details</span>
       <span class="hint">Main characters: names, ages, personalities, and how they relate.</span>
       <textarea name="character_details" rows="8" required style="margin-top:6px">{{ form.character_details.value|default:'' }}</textarea>{{ form.character_details.errors }}</label>
@@ -108,7 +140,7 @@
   </section>
 
   {# ── Step 4 · Review and submit ───────────────────────────────────────── #}
-  <section class="ca-step ca-review" data-step="4" data-title="Step 4 of 4 · Review your application">
+  <section class="ca-step ca-review" data-step="{% if saved %}3{% else %}4{% endif %}" data-title="Step {% if saved %}3 of 3{% else %}4 of 4{% endif %} · Review your application">
     <p class="hint">Check everything below. Tap Edit to change a section.</p>
     <div id="review"></div>
     <label class="check-row" style="margin-top:18px;align-items:flex-start"><input type="checkbox" name="confirm" value="on" required>I confirm that the information I have provided is true and correct, and that the ID belongs to me{% if form.is_minor.value %} or my parent/guardian has agreed to this application{% endif %}.</label>
@@ -128,8 +160,9 @@
 (() => {
   const form = document.getElementById('ca');
   const steps = [...form.querySelectorAll('.ca-step')];
+  const N = steps.length, SAVED = {{ saved|yesno:'true,false' }};
   const COUNTRIES = JSON.parse(document.getElementById('countries').textContent);
-  let step = {{ step }};
+  let step = Math.min({{ step }}, steps.length);
   const f = (n) => form.elements[n];
 
   // ── ID photos: one file input per side; Take photo uses the camera.
@@ -138,12 +171,12 @@
     if (input.files[0]) { img.src = URL.createObjectURL(input.files[0]); img.hidden = false; }
     if (name === 'id_front' && input.files[0]) document.getElementById('idBackBox').hidden = false;
   };
-  form.querySelectorAll('[data-capture],[data-upload]').forEach((b) => b.addEventListener('click', () => {
+  if (!SAVED) form.querySelectorAll('[data-capture],[data-upload]').forEach((b) => b.addEventListener('click', () => {
     const input = f(b.dataset.capture || b.dataset.upload);
     if (b.dataset.capture) input.setAttribute('capture', 'environment'); else input.removeAttribute('capture');
     input.click();
   }));
-  ['id_front', 'id_back'].forEach((n) => f(n).addEventListener('change', () => preview(n)));
+  if (!SAVED) ['id_front', 'id_back'].forEach((n) => f(n).addEventListener('change', () => preview(n)));
 
   // ── Country (searchable) → states and dialing code.
   const search = document.getElementById('countrySearch');
@@ -165,9 +198,9 @@
     }
     loadStates(c && c.code, selectedState);
   };
-  search.addEventListener('change', () => setCountry(COUNTRIES.find((c) => c.name.toLowerCase() === search.value.trim().toLowerCase())));
-  const initial = COUNTRIES.find((c) => c.code === f('country').value);
-  if (initial) setCountry(initial, '{{ form.state.value|default:""|escapejs }}'); else search.setCustomValidity('Choose your country from the list.');
+  if (search) search.addEventListener('change', () => setCountry(COUNTRIES.find((c) => c.name.toLowerCase() === search.value.trim().toLowerCase())));
+  const initial = search && COUNTRIES.find((c) => c.code === f('country').value);
+  if (initial) setCountry(initial, '{{ form.state.value|default:""|escapejs }}'); else if (search) search.setCustomValidity('Choose your country from the list.');
 
   // ── Under 18 → guardian fields required.
   const minor = () => {
@@ -175,7 +208,15 @@
     document.getElementById('guardian').hidden = !on;
     form.querySelectorAll('[data-minor]').forEach((el) => el.required = on);
   };
-  f('is_minor').addEventListener('change', minor); minor();
+  if (!SAVED) { f('is_minor').addEventListener('change', minor); minor(); }
+
+  // ── Signed on another platform? Yes → the book link is required.
+  const prev = () => {
+    const yes = form.querySelector('[name=signed_elsewhere][value=yes]').checked;
+    document.getElementById('prevLink').hidden = !yes;
+    f('previous_book_link').required = yes;
+  };
+  form.querySelectorAll('[name=signed_elsewhere]').forEach((r) => r.addEventListener('change', prev)); prev();
 
   // ── Review.
   const esc = (s) => String(s || '—').replace(/[&<>"]/g, (ch) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch]));
@@ -185,13 +226,23 @@
     (rows.length ? `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : '');
   const buildReview = () => {
     const img = (n) => { const i = form.querySelector(`[data-preview=${n}]`); return i.hidden ? '<span class="hint">Not attached</span>' : `<img src="${i.src}" alt="">`; };
+    const bookStep = SAVED ? 2 : 3;
+    const signedRow = [['Signed on another platform?', (form.querySelector('[name=signed_elsewhere]:checked') || {}).value === 'yes' ? 'Yes' : 'No']];
+    if ((form.querySelector('[name=signed_elsewhere]:checked') || {}).value === 'yes') signedRow.push(['Book Link', val('previous_book_link')]);
+    const editor = f('chosen_editor') ? val('chosen_editor') : '{{ fixed_editor.display_name|default:""|escapejs }}';
+    if (SAVED) {
+      document.getElementById('review').innerHTML = '<p class="hint">Your saved author information is used (step 1).</p>' +
+        section('Contract Type', bookStep, [['Contract', 'Non-Exclusive Contract'], ...signedRow, ['Editor', editor]]) +
+        section('Character Details', bookStep, [['', val('character_details')]]) + section('Book Outline', bookStep, [['', val('outline')]]);
+      return;
+    }
     let html = section('Personal Information', 1, [['First Name', val('first_name')], ['Middle Name', val('middle_name')], ['Surname', val('surname')]]);
     html += section('Government ID – Front and Back', 1, [], `<div class="ids">${img('id_front')}${img('id_back')}</div>`);
     html += section('Social Media Links', 1, [['Facebook', val('facebook_url')], ['Instagram', val('instagram_url')]]);
     html += section('Residential Address', 2, [['House Address', val('house_address')], ['Street Name', val('street_name')], ['House Number', val('house_number')], ['Country', search.value], ['State', val('state')]]);
     html += section('Contact Information', 2, [['Phone Number', `${f('phone_dial').value} ${val('phone_number')}`]]);
     if (f('is_minor').checked) html += section('Parent/Guardian Information', 2, [['Full Name', val('guardian_name')], ['Phone', val('guardian_phone')], ['Email', val('guardian_email')], ['Address', val('guardian_address')], ['Relationship', val('guardian_relationship')]]);
-    html += section('Contract Type', 3, [['Contract', 'Non-Exclusive Contract'], ['Editor', val('chosen_editor')]]);
+    html += section('Contract Type', 3, [['Contract', 'Non-Exclusive Contract'], ...signedRow, ['Editor', editor]]);
     html += section('Character Details', 3, [['', val('character_details')]]);
     html += section('Book Outline', 3, [['', val('outline')]]);
     document.getElementById('review').innerHTML = html;
@@ -208,7 +259,7 @@
         alert(el.name === 'id_front' ? 'Add a photo of the front of your ID.' : 'Add a photo of the back of your ID.');
         return false;
       }
-      if (!el.hidden && !el.disabled && !el.checkValidity()) { el.reportValidity(); return false; }
+      if (!el.hidden && !el.disabled && !el.closest('[hidden]') && !el.checkValidity()) { el.reportValidity(); return false; }
     }
     return true;
   };
@@ -218,14 +269,14 @@
     form.querySelectorAll('.ca-steps span').forEach((b, i) => b.classList.toggle('on', i < n));
     document.getElementById('caLabel').textContent = steps[n - 1].dataset.title;
     document.getElementById('caBack').style.visibility = n === 1 ? 'hidden' : '';
-    document.getElementById('caNext').textContent = n === 4 ? 'Submit Application' : 'Next';
-    if (n === 4) buildReview();
+    document.getElementById('caNext').textContent = n === N ? 'Submit Application' : 'Next';
+    if (n === N) buildReview();
     window.scrollTo({top: 0, behavior: 'smooth'});
   };
   document.getElementById('caBack').addEventListener('click', () => show(step - 1));
   document.getElementById('caNext').addEventListener('click', () => {
-    if (step < 4) { if (valid(step)) show(step + 1); return; }
-    for (let n = 1; n <= 3; n++) if (!valid(n)) { show(n); valid(n); return; }
+    if (step < N) { if (valid(step)) show(step + 1); return; }
+    for (let n = 1; n < N; n++) if (!valid(n)) { show(n); valid(n); return; }
     if (!f('confirm').checked) { f('confirm').reportValidity(); return; }
     document.getElementById('caNext').disabled = true;
     form.submit();

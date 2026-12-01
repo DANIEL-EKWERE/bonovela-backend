@@ -1,0 +1,43 @@
+{% extends 'dashboard/base.html' %}{% load bv %}
+{% block title %}Home{% endblock %}
+{% block heading %}Author Center{% endblock %}
+{% block content_class %}narrow{% endblock %}
+{% block content %}
+<h2 class="ah-welcome">Welcome back, {{ user.pen_name|default:user.display_name }}!</h2>
+
+<a class="card ah-profile" href="{% url 'dashboard:author_profile' %}" aria-label="Open your profile">
+  <div class="row" style="gap:14px">
+    <span class="ah-avatar">{% if user.avatar %}<img src="{{ user.avatar.url }}" alt="">{% else %}{{ user.pen_name|default:user.display_name|slice:':1'|upper }}{% endif %}</span>
+    <div class="grow" style="min-width:0">
+      <div class="ah-name truncate">{{ user.pen_name|default:user.display_name }}</div>
+      <div class="row" style="gap:6px"><span class="muted small">ID {{ author_id }}</span>
+        <button type="button" class="icon-btn sm" data-copy="{{ author_id }}" title="Copy your Author ID"><i class="ph ph-copy"></i></button></div>
+      <span class="ah-edit">Edit profile</span>
+    </div>
+    <i class="ph ph-caret-right muted"></i>
+  </div>
+  <div class="ah-follow">
+    <div><b>{{ followers|compact }}</b><span>Followers</span></div>
+    <div><b>{{ following|compact }}</b><span>Following</span></div>
+  </div>
+</a>
+
+<div class="card flush ah-menu">
+  <a class="list-item" href="{% url 'dashboard:author_stories' %}"><span class="ah-ico"><i class="ph ph-book-open"></i></span><span class="grow">My Stories</span><b>{{ stories_n }}</b><i class="ph ph-caret-right muted"></i></a>
+  <a class="list-item" href="{% url 'dashboard:author_story_new' %}"><span class="ah-ico"><i class="ph ph-plus"></i></span><span class="grow">Create new Story</span><i class="ph ph-caret-right muted"></i></a>
+  <a class="list-item" href="{% url 'dashboard:author_income' %}"><span class="ah-ico"><i class="ph ph-currency-circle-dollar"></i></span><span class="grow">My Income</span><b>{{ income_cents|money }}</b><i class="ph ph-caret-right muted"></i></a>
+  <a class="list-item" href="{% url 'dashboard:author_discover' %}"><span class="ah-ico"><i class="ph ph-gift"></i></span><span class="grow">Writer Benefits</span><i class="ph ph-caret-right muted"></i></a>
+  <a class="list-item" href="{% url 'dashboard:author_comments' %}"><span class="ah-ico"><i class="ph ph-chat-circle"></i></span><span class="grow">Comments</span><b>{{ comments_n }}</b><i class="ph ph-caret-right muted"></i></a>
+  <a class="list-item" href="{% url 'dashboard:author_withdrawals' %}"><span class="ah-ico"><i class="ph ph-clock-counter-clockwise"></i></span><span class="grow">Withdrawal History</span><b>{{ withdrawals_n }}</b><i class="ph ph-caret-right muted"></i></a>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    navigator.clipboard?.writeText(b.dataset.copy);
+    b.innerHTML = '<i class="ph ph-check"></i>';
+    setTimeout(() => { b.innerHTML = '<i class="ph ph-copy"></i>'; }, 1500);
+  }));
+</script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'dashboard/base.html' %}{% load bv %}
+{% block title %}Edit Profile{% endblock %}
+{% block back %}<a class="back" href="{% url 'dashboard:author_home' %}"><i class="ph ph-caret-left"></i></a>{% endblock %}
+{% block heading %}Edit Profile{% endblock %}
+{% block content_class %}narrow{% endblock %}
+{% block content %}
+<form class="card" method="post" enctype="multipart/form-data">{% csrf_token %}
+  <label class="row between" style="cursor:pointer">
+    <span class="ah-avatar lg" id="avatarPreview">{% if user.avatar %}<img src="{{ user.avatar.url }}" alt="">{% else %}{{ user.pen_name|default:user.display_name|slice:':1'|upper }}{% endif %}</span>
+    <span>Upload Picture <i class="ph ph-caret-right"></i></span>
+    <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" hidden id="avatarInput">
+  </label>
+  <label class="field" style="margin-top:16px"><span class="label">Pen name</span><input name="pen_name" value="{{ user.pen_name }}" maxlength="60" required></label>
+  <div class="field"><span class="label">Email</span><div class="ah-locked">{{ user.email }}<i class="ph ph-lock-simple"></i></div>
+    <span class="hint">The email you registered with can't be changed.</span></div>
+  <div class="field"><span class="label">Author ID</span><div class="ah-locked">{{ author_id }}<i class="ph ph-lock-simple"></i></div>
+    <span class="hint">Your unique Author ID. It can't be changed and belongs to you only.</span></div>
+  <label class="field"><span class="label">About yourself</span><textarea name="about" rows="4" maxlength="200" placeholder="A bit about yourself">{{ user.about }}</textarea></label>
+  <button class="btn block lg">Save profile</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.getElementById('avatarInput').addEventListener('change', (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    document.getElementById('avatarPreview').innerHTML = `<img src="${URL.createObjectURL(f)}" alt="">`;
+  });
+</script>
+{% endblock %}

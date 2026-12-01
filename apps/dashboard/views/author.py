@@ -66,6 +66,49 @@ def policy(request):
     return render(request, 'dashboard/author/policy.html', {'policy': author_policy()})
 
 
+# ── Home and profile ─────────────────────────────────────────────────────────
+@author_area
+def home(request):
+    """Welcome back: the author's profile and the Author Center menu."""
+    from apps.users.ids import author_id
+    from apps.users.models import Follow
+    from apps.wallet.income import balances
+    user = request.user
+    return render(request, 'dashboard/author/home.html', {
+        'author_id': author_id(user),
+        'followers': Follow.objects.filter(author=user).count(),
+        'following': Follow.objects.filter(follower=user).count(),
+        'stories_n': Story.objects.filter(author=user).count(),
+        'income_cents': balances(user)['total'],
+        'comments_n': Review.objects.filter(story__author=user, is_hidden=False).count(),
+        'withdrawals_n': Payout.objects.filter(author=user).exclude(status=Payout.STATUS_REJECTED).count(),
+    })
+
+
+@author_area
+def profile(request):
+    """Edit Profile: picture, pen name and about. The email used to register
+    and the Author ID can't be changed."""
+    from apps.users.ids import author_id
+    user = request.user
+    if request.method == 'POST':
+        pen = request.POST.get('pen_name', '').strip()[:60]
+        if not pen:
+            messages.error(request, 'Your pen name can\'t be empty.')
+            return redirect('dashboard:author_profile')
+        user.pen_name, user.about = pen, request.POST.get('about', '').strip()[:200]
+        avatar = request.FILES.get('avatar')
+        if avatar:
+            if avatar.content_type not in ('image/jpeg', 'image/png', 'image/webp') or avatar.size > 5 * 1024 * 1024:
+                messages.error(request, 'Use a .jpg, .png or .webp picture under 5 MB.')
+                return redirect('dashboard:author_profile')
+            user.avatar = avatar
+        user.save(update_fields=['pen_name', 'about', 'avatar'])
+        messages.success(request, 'Profile saved.')
+        return redirect('dashboard:author_home')
+    return render(request, 'dashboard/author/profile.html', {'author_id': author_id(user)})
+
+
 # ── Stories ──────────────────────────────────────────────────────────────────
 @author_area
 def stories(request):
@@ -118,6 +161,8 @@ def story_info(request, pk=None):
     if request.method == 'POST' and story.pk and story.under_review:
         messages.error(request, story.lock_reason)
         return redirect('dashboard:author_stories')
+    if request.method == 'POST' and story.pk and story.is_signed:
+        return _signed_story_edit(request, story, step)
     if request.method == 'POST':
         action = request.POST.get('action', 'next')
         if step == 1:
@@ -177,6 +222,48 @@ def story_info(request, pk=None):
     })
 
 
+def _changed_values(story, form):
+    """{field: new value} for what the author changed in a Novel
+    Information form (ids for genre and tags)."""
+    from apps.catalog.models import StoryRevision
+    out = {}
+    current = Story.objects.get(pk=story.pk)
+    for name in form.changed_data:
+        if name not in StoryRevision.FIELDS:
+            continue
+        value = form.cleaned_data[name]
+        if name == 'genre':
+            value, old = (value.pk if value else None), current.genre_id
+        elif name == 'tags':
+            value, old = sorted(t.pk for t in value), sorted(current.tags.values_list('pk', flat=True))
+        else:
+            old = getattr(current, name)
+        if value != old:
+            out[name] = value
+    return out
+
+
+def _signed_story_edit(request, story, step):
+    """A signed book: the changes wait for the Senior Editor."""
+    from apps.catalog.models import submit_story_edit
+    action = request.POST.get('action', 'next')
+    form_class = StoryBasicsForm if step == 1 else StoryDetailsForm
+    form = form_class(request.POST, request.FILES, instance=Story.objects.get(pk=story.pk))
+    if step in (1, 2) and action != 'back':
+        if not form.is_valid():
+            messages.error(request, 'Please check the highlighted fields.')
+            return redirect(f"{_url('dashboard:author_story_info', story.pk)}?step={step}")
+        rev = submit_story_edit(story, _changed_values(story, form), cover=request.FILES.get('cover'),
+                                remove_cover=bool(request.POST.get('remove_cover')))
+        if rev:
+            messages.success(request, 'Your changes were sent to your Senior Editor. They appear once approved.')
+    if action == 'back':
+        return redirect(f"{_url('dashboard:author_story_info', story.pk)}?step={max(1, step - 1)}")
+    if step < 3 and action != 'skip':
+        return redirect(f"{_url('dashboard:author_story_info', story.pk)}?step={step + 1}")
+    return redirect('dashboard:author_chapters', story.pk)
+
+
 def _url(name, *args):
     from django.urls import reverse
     return reverse(name, args=args)
@@ -194,9 +281,14 @@ def chapters(request, pk):
     }
     if tab not in groups:
         tab = 'draft'
-    qs = story.chapters.filter(status__in=groups[tab]).order_by('-number')
+    from apps.catalog.models import ChapterRevision
+    from django.db.models import Exists, OuterRef
+    pending = ChapterRevision.objects.filter(chapter=OuterRef('pk'), status=ChapterRevision.STATUS_PENDING)
+    qs = story.chapters.filter(status__in=groups[tab]).annotate(pending_edit=Exists(pending)).order_by('-number')
+    flagged = [c for c in story.chapters.exclude(status__in=[Chapter.STATUS_PUBLISHED, Chapter.STATUS_TRASH])
+               .order_by('number') if c.integrity]
     return render(request, 'dashboard/author/chapters.html', {
-        'story': story, 'tab': tab, 'chapters': qs,
+        'story': story, 'tab': tab, 'chapters': qs, 'flagged': flagged,
         'application': story.applications.first(),
         'counts': {k: story.chapters.filter(status__in=v).count() for k, v in groups.items()},
         'min_contract_words': settings.BONOVELA['CONTRACT_MIN_WORDS'],
@@ -284,7 +376,11 @@ def chapter_editor(request, pk, chapter_id=None):
                 messages.error(request, length_error)
             elif action == 'release':
                 chapter.save()
-                chapter.publish()
+                try:
+                    chapter.publish()
+                except ValidationError as e:  # e.g. the Duplicate Content Detector
+                    messages.error(request, e.messages[0])
+                    return redirect('dashboard:author_chapters', story.pk)
                 messages.success(request, f'Chapter {chapter.label} released 🎉')
                 return redirect(f"{_url('dashboard:author_chapters', story.pk)}?tab=published")
             elif action == 'schedule':
@@ -372,9 +468,15 @@ def signing(request, pk):
     completion = story.completion_applications.first()
     from apps.editorial.models import ContractTemplate
     app = story.applications.first()
+    # Originality Scanner: books that could apply are screened first.
+    originality = None
+    if not story.is_signed and not (app and app.is_open) and story.can_apply_for_contract:
+        from apps.editorial.integrity import originality_scan
+        originality = originality_scan(story)
     return render(request, 'dashboard/author/signing.html', {
         'story': story, 'app': app, 'published': published,
         'contract_text': ContractTemplate.current().render(story, app.get_contract_type_display() if app else ''),
+        'originality': originality,
         'contract_parts': app.contract_parts() if app and app.status in (
             ContractApplication.STATUS_CONTRACT_SENT, ContractApplication.STATUS_AUTHOR_SIGNED,
             ContractApplication.STATUS_SIGNED) else [],
@@ -395,6 +497,11 @@ def _can_start_application(request, story):
     if not story.can_apply_for_contract:
         need = settings.BONOVELA['CONTRACT_MIN_WORDS']
         messages.error(request, f'Complete your book information and publish at least {need:,} words first.')
+        return False
+    from apps.editorial.integrity import originality_scan
+    if not originality_scan(story)['passed']:
+        messages.error(request, 'Your book did not pass the originality screening. Fix the chapters listed below, '
+                                'then apply again.')
         return False
     return True
 
@@ -418,8 +525,18 @@ def contract_application(request, pk):
         return redirect('dashboard:author_signing', story.pk)
     return render(request, 'dashboard/author/contract.html', {
         'story': story, 'form': form, 'editors': editors_for(story), 'countries': geo.countries(),
-        'step': form.first_error_step() if form.errors else 1,
+        'saved': form.saved, 'fixed_editor': form.editor,
+        'saved_country': geo.country_name(form.saved.country) if form.saved else '',
+        'saved_state': geo.state_name(form.saved.state) if form.saved else '',
+        'step': _form_step(form) if form.errors else 1,
     })
+
+
+def _form_step(form):
+    """The wizard step holding the first error (a returning author's form
+    has no personal steps)."""
+    step = form.first_error_step()
+    return {3: 2, 5: 3}.get(step, 1) if form.saved else min(step, 4)
 
 
 # ── Discover / Calendar / Comments / Income tabs ─────────────────────────────

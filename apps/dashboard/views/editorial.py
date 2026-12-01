@@ -472,33 +472,46 @@ def pay_to_read(request):
 
 @editor_area
 def chapter_edits(request):
-    """Edits to published chapters of signed books, waiting for the book's
-    Senior Editor (CE: all books). Approve to put the new text live."""
-    from apps.catalog.models import ChapterRevision
-    qs = ChapterRevision.objects.filter(chapter__story__in=team.scope_books(request.user)).select_related(
+    """Edits to signed books, waiting for the book's Senior Editor (CE: all
+    books): published chapters (?kind=chapters) and the cover and book
+    information (?kind=book). Approve to make the change live."""
+    from apps.catalog.models import ChapterRevision, StoryRevision
+    books = team.scope_books(request.user)
+    kind = 'book' if request.GET.get('kind') == 'book' else 'chapters'
+    chapter_qs = ChapterRevision.objects.filter(chapter__story__in=books).select_related(
         'chapter', 'chapter__story', 'chapter__story__author', 'decided_by')
+    book_qs = StoryRevision.objects.filter(story__in=books).select_related('story', 'story__author', 'decided_by')
+    qs = book_qs if kind == 'book' else chapter_qs
     if request.method == 'POST':
-        rev = get_object_or_404(qs, pk=request.POST.get('revision'), status=ChapterRevision.STATUS_PENDING)
-        ch = rev.chapter
+        rev = get_object_or_404(qs, pk=request.POST.get('revision'), status='pending')
+        story = rev.story if kind == 'book' else rev.chapter.story
+        what = 'the book information' if kind == 'book' else f'chapter {rev.chapter.number}'
         rev.decided_by, rev.decided_at = request.user, timezone.now()
         if request.POST.get('action') == 'approve':
-            ch.title, ch.content, ch.note = rev.title, rev.content, rev.note
-            ch.save()
-            rev.status = ChapterRevision.STATUS_APPROVED
-            InboxMessage.objects.create(user=ch.story.author, story=ch.story, title='Chapter edit approved',
-                                        body=f'Your edit to chapter {ch.number} of "{ch.story.display_title}" is live.')
-            messages.success(request, 'Approved — the new text is live.')
+            if kind == 'book':
+                rev.apply()
+            else:
+                ch = rev.chapter
+                ch.title, ch.content, ch.note = rev.title, rev.content, rev.note
+                ch.save()
+            rev.status = 'approved'
+            InboxMessage.objects.create(user=story.author, story=story, title='Edit approved',
+                                        body=f'Your change to {what} of "{story.display_title}" is live.')
+            messages.success(request, 'Approved — the change is live.')
         else:
-            rev.status, rev.reason = ChapterRevision.STATUS_REJECTED, request.POST.get('reason', '').strip()[:300]
-            InboxMessage.objects.create(user=ch.story.author, story=ch.story, title='Chapter edit not approved',
-                                        body=rev.reason or f'Your edit to chapter {ch.number} of '
-                                                           f'"{ch.story.display_title}" was not approved.')
+            rev.status, rev.reason = 'rejected', request.POST.get('reason', '').strip()[:300]
+            InboxMessage.objects.create(user=story.author, story=story, title='Edit not approved',
+                                        body=rev.reason or f'Your change to {what} of "{story.display_title}" '
+                                                           'was not approved.')
             messages.success(request, 'Rejected — the author was notified.')
         rev.save(update_fields=['status', 'reason', 'decided_by', 'decided_at'])
         return redirect(request.get_full_path())
     tab = request.GET.get('tab', 'pending')
     return render(request, 'dashboard/editorial/chapter_edits.html', {
-        'tab': tab, 'rows': qs.filter(status=tab)[:100] if tab in dict(ChapterRevision.STATUS_CHOICES) else qs[:100],
+        'tab': tab, 'kind': kind,
+        'rows': qs.filter(status=tab)[:100] if tab in dict(ChapterRevision.STATUS_CHOICES) else qs[:100],
         'statuses': ChapterRevision.STATUS_CHOICES,
         'counts': {k: qs.filter(status=k).count() for k, _ in ChapterRevision.STATUS_CHOICES},
+        'kind_counts': {'chapters': chapter_qs.filter(status='pending').count(),
+                        'book': book_qs.filter(status='pending').count()},
     })

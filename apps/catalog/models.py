@@ -128,6 +128,10 @@ class Story(models.Model):
     needs_intervention = models.BooleanField(default=False, help_text='Flagged by an editor for urgent attention')
     intervention_note = models.CharField(max_length=200, blank=True)
 
+    # Originality Scanner result (apps.editorial.integrity): must pass before
+    # a contract application.
+    originality = models.JSONField(default=dict, blank=True)
+
     # Counters (denormalised for listing speed)
     views = models.PositiveIntegerField(default=0)
 
@@ -269,6 +273,8 @@ class Chapter(models.Model):
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                     related_name='+')
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    # Duplicate Content Detector: why the last publish was stopped ({} = clear).
+    integrity = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -320,6 +326,8 @@ class Chapter(models.Model):
         error = self.length_error(word_count(self.content))
         if error:
             raise ValidationError(error)
+        from apps.editorial.integrity import guard_publish
+        guard_publish(self)  # raises DuplicateContent for a repeated chapter
         self.status = self.STATUS_PUBLISHED
         self.published_at = self.published_at or timezone.now()
         self.scheduled_for = None
@@ -367,6 +375,85 @@ class ChapterRevision(models.Model):
     @property
     def word_count(self):
         return word_count(self.content)
+
+
+class StoryRevision(models.Model):
+    """Changes to a signed book's cover or information. The book keeps its
+    current details until its Senior Editor approves the change."""
+
+    STATUS_PENDING, STATUS_APPROVED, STATUS_REJECTED = 'pending', 'approved', 'rejected'
+    STATUS_CHOICES = ChapterRevision.STATUS_CHOICES
+    # Fields an author can change on a signed book (Story Length can't change).
+    FIELDS = {'title': 'Title', 'language': 'Language', 'audience': 'Target audience',
+              'content_rating': 'Content rating', 'cover_index': 'Recommended cover', 'novel_type': 'Novel type',
+              'genre': 'Genre', 'tags': 'Tags', 'synopsis': 'Synopsis'}
+
+    story = models.ForeignKey(Story, on_delete=models.CASCADE, related_name='revisions')
+    data = models.JSONField(default=dict, help_text='New values; genre is an id, tags a list of ids')
+    cover = models.ImageField(upload_to='covers/', blank=True)
+    remove_cover = models.BooleanField(default=False)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+    reason = models.CharField(max_length=300, blank=True, help_text="Editor's reason when rejecting")
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def changes(self):
+        """[(label, old, new)] for the editor."""
+        s = self.story
+        out = []
+        for key, value in self.data.items():
+            if key == 'genre':
+                old, new = s.genre.name if s.genre else '—', Genre.objects.filter(pk=value).first()
+                new = new.name if new else '—'
+            elif key == 'tags':
+                old = ', '.join(s.tags.values_list('name', flat=True)) or '—'
+                new = ', '.join(Tag.objects.filter(pk__in=value).values_list('name', flat=True)) or '—'
+            else:
+                old, new = getattr(s, key), value
+            out.append((self.FIELDS.get(key, key), old, new))
+        if self.cover:
+            out.append(('Cover', 'Current cover', 'New uploaded cover'))
+        elif self.remove_cover:
+            out.append(('Cover', 'Uploaded cover', 'Removed'))
+        return out
+
+    def apply(self):
+        s = self.story
+        for key, value in self.data.items():
+            if key == 'genre':
+                s.genre_id = value
+            elif key != 'tags':
+                setattr(s, key, value)
+        if self.cover:
+            s.cover, s.cover_index = self.cover, -1
+        elif self.remove_cover and s.cover:
+            s.cover.delete(save=False)
+        s.save()
+        if 'tags' in self.data:
+            s.tags.set(self.data['tags'])
+
+
+def submit_story_edit(story, data, cover=None, remove_cover=False):
+    """A signed book's information or cover changes: queue it for the Senior
+    Editor, merged into any edit already waiting. Returns the revision, or
+    None when nothing changed."""
+    data = {k: v for k, v in data.items() if k in StoryRevision.FIELDS}
+    if not data and not cover and not remove_cover:
+        return None
+    rev = story.revisions.filter(status=StoryRevision.STATUS_PENDING).first() or StoryRevision(story=story)
+    rev.data = {**(rev.data or {}), **data}
+    if cover:
+        rev.cover, rev.remove_cover = cover, False
+    elif remove_cover:
+        rev.cover, rev.remove_cover = None, True
+    rev.save()
+    return rev
 
 
 def submit_chapter_edit(chapter, title, content, note=''):

@@ -85,8 +85,16 @@
       <div class="row"><i class="ph{% if story.is_info_complete %}-fill ph-check-circle success-text{% else %} ph-circle muted{% endif %}"></i>Book information complete
         {% if not story.is_info_complete %}<a class="pink" href="{% url 'dashboard:author_story_info' story.pk %}?step=1">Finish ›</a>{% endif %}</div>
       <div class="row"><i class="ph{% if story.total_words >= min_words %}-fill ph-check-circle success-text{% else %} ph-circle muted{% endif %}"></i>At least {{ min_words|stringformat:'d' }} published words ({{ story.total_words }}/{{ min_words|stringformat:'d' }})</div>
+      <div class="row"><i class="ph{% if originality.passed %}-fill ph-check-circle success-text{% elif originality %}-fill ph-x-circle error-text{% else %} ph-circle muted{% endif %}"></i>Originality screening{% if originality.passed %} passed{% elif originality %} failed{% endif %}</div>
     </div>
-    {% if story.can_apply_for_contract %}
+    {% if originality and not originality.passed %}
+      <div class="integrity" style="margin-bottom:14px">
+        <b class="error-text" style="font-size:15px">Originality screening: {{ originality.rows|length }} chapter{{ originality.rows|length|pluralize }} need{{ originality.rows|length|pluralize:'s,' }} correcting</b>
+        <p class="small muted" style="margin:4px 0 6px">These chapters match books by other authors on Bonovela. Contract applications stay closed until they are corrected and the book passes the screening.</p>
+        {% for r in originality.rows %}{% include 'dashboard/author/_integrity_row.html' %}{% endfor %}
+      </div>
+      <a class="btn block lg outline" href="{% url 'dashboard:author_chapters' story.pk %}">Correct chapters</a>
+    {% elif story.can_apply_for_contract %}
       <a class="btn block lg" href="{% url 'dashboard:author_contract' story.pk %}">Apply for Contract</a>
     {% elif story.contract_cooldown_until %}
       <p class="hint">You can apply again {{ story.contract_cooldown_until|timeuntil }} from now (24 hours after the decision).</p>

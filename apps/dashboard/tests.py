@@ -39,7 +39,7 @@ class DashboardTests(TestCase):
         self.assertEqual(self.client.get('/login/').status_code, 200)
         self.assertRedirects(self.client.get('/author/'), '/login/?next=/author/')
         self.login('author@bonovela.app')
-        self.assertRedirects(self.client.get('/'), '/author/')
+        self.assertRedirects(self.client.get('/'), '/author/home/')
         self.client.logout()
         self.login('admin@bonovela.app')
         self.assertRedirects(self.client.get('/'), '/admin-panel/')
@@ -1621,6 +1621,12 @@ class NewDashboardTests(TestCase):
         self.as_role('ce')
         found = self.client.get(f'/editorial/authors/?q=AUT-{story.author_id}').context['authors']
         self.assertEqual([a.pk for a in found], [story.author_id])
+        self.assertContains(self.client.get(f'/editorial/authors/?q=AUT-{story.author_id}'), f'AUT-{story.author_id}')
+        self.assertContains(self.client.get(f'/editorial/authors/{story.author_id}/'), f'AUT-{story.author_id}')
+        self.as_role('admin')
+        for q in (rd, f'AUT-{story.author_id}'):
+            self.assertContains(self.client.get(f'/admin-panel/users/?q={q}'), q, msg_prefix=q)
+        self.as_role('ce')
         api = Api()
         api.force_authenticate(reader)
         me = api.get('/api/auth/me/').json()
@@ -1630,3 +1636,174 @@ class NewDashboardTests(TestCase):
         ids = [b['id'] for b in api.get(f'/api/books/?q={story.book_code}').json()['results']]
         self.assertEqual(ids, [story.pk])
 
+
+
+def _prose(seed, words=700):
+    """Distinct readable text: every seed gives different sentences."""
+    import random
+    rng = random.Random(seed)
+    vocab = ('river lantern harbour quiet market silver letter promise winter garden window stranger '
+             'morning violin shadow orchard tide ribbon candle station whisper bridge meadow sparrow ember '
+             'velvet compass thunder lagoon marble saffron willow beacon').split()
+    return ' '.join(rng.choice(vocab) + ('.' if i % 12 == 11 else '') for i in range(words))
+
+
+class AuthorCorrectionsTests(TestCase):
+    """Author home/profile, Content Integrity, returning applicants, signed-book edits."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_bonovela', chapters=2, verbosity=0)
+
+    def setUp(self):
+        from apps.editorial import similarity
+        similarity.refresh_index()
+
+    def new_author(self, email, pen):
+        u = User.objects.create_user(username=email, email=email, password=PASSWORD, role=User.ROLE_AUTHOR,
+                                     pen_name=pen, email_verified=True)
+        return u
+
+    def book(self, author, title, chapters=8, seed=0, short=False):
+        genre = Genre.objects.filter(is_active=True).first()
+        s = Story.objects.create(author=author, title=title, synopsis=' '.join(['word'] * 60), cover_index=1,
+                                 audience='female', content_rating='16+', genre=genre, is_short=short,
+                                 status=Story.STATUS_ONGOING)
+        s.tags.set(Tag.objects.all()[:1])
+        for n in range(1, chapters + 1):
+            Chapter.objects.create(story=s, number=n, content=_prose(f'{seed}-{n}'), status=Chapter.STATUS_PUBLISHED,
+                                   published_at=timezone.now() - timedelta(days=30 - n))
+        return s
+
+    def test_author_home_profile_and_unique_ids(self):
+        a = self.new_author('home@x.com', 'Dianna')
+        b = self.new_author('home2@x.com', 'Reina')
+        r = self.client.post('/login/', {'username': 'home@x.com', 'password': PASSWORD}, follow=True)
+        self.assertEqual(r.redirect_chain[-1][0], '/author/home/')
+        r = self.client.get('/author/home/')
+        for text in ('Welcome back, Dianna!', f'ID AUT-{a.pk}', 'My Stories', 'Create new Story', 'My Income',
+                     'Withdrawal History'):
+            self.assertContains(r, text)
+        self.assertNotContains(r, 'Special Offers')
+        self.assertNotEqual(f'AUT-{a.pk}', f'AUT-{b.pk}')
+        # Email and Author ID can't be changed from the profile.
+        self.client.post('/author/profile/', {'pen_name': 'Dianna R', 'about': 'Hi', 'email': 'new@x.com'})
+        a.refresh_from_db()
+        self.assertEqual((a.pen_name, a.email), ('Dianna R', 'home@x.com'))
+        self.assertContains(self.client.get('/author/'), 'Create story')
+
+    def test_duplicate_chapter_is_not_published(self):
+        a = self.new_author('dup@x.com', 'Dup')
+        s = self.book(a, 'Dup Book', chapters=2, seed='dup')
+        first = s.chapters.get(number=1)
+        copy = Chapter.objects.create(story=s, number=3, content=first.content)
+        self.client.force_login(a)
+        self.client.post(f'/author/stories/{s.pk}/chapters/{copy.pk}/publish/')
+        copy.refresh_from_db()
+        self.assertEqual(copy.status, Chapter.STATUS_DRAFT)
+        self.assertEqual((copy.integrity['kind'], copy.integrity['source']['chapter_number']), ('duplicate', 1))
+        r = self.client.get(f'/author/stories/{s.pk}/chapters/')
+        self.assertContains(r, 'Duplicate content: Chapter 3 was not published')
+        self.assertContains(r, 'Correction required')
+        # Rewritten as new writing, it publishes and the flag clears.
+        copy.content = _prose('fresh')
+        copy.save()
+        self.client.post(f'/author/stories/{s.pk}/chapters/{copy.pk}/publish/')
+        copy.refresh_from_db()
+        self.assertEqual((copy.status, copy.integrity), (Chapter.STATUS_PUBLISHED, {}))
+        # The app gets the full report.
+        dup = Chapter.objects.create(story=s, number=4, content=first.content)
+        api = APIClient()
+        api.force_authenticate(a)
+        r = api.post(f'/api/author/stories/{s.pk}/chapters/{dup.pk}/publish/')
+        self.assertEqual((r.status_code, r.data['code']), (400, 'duplicate'))
+        self.assertTrue(r.data['duplicate']['passage'])
+
+    def test_originality_scan_blocks_copied_book(self):
+        from apps.editorial import similarity
+        original = self.book(self.new_author('orig@x.com', 'Orig'), 'The Original', seed='orig')
+        thief = self.new_author('copy@x.com', 'Copy')
+        copied = self.book(thief, 'The Copy', seed='copy')
+        ch = copied.chapters.get(number=2)
+        ch.content, ch.published_at = original.chapters.get(number=5).content, timezone.now()
+        ch.save()
+        similarity.refresh_index()
+        self.client.force_login(thief)
+        r = self.client.get(f'/author/stories/{copied.pk}/signing/')
+        self.assertContains(r, 'Originality screening failed')
+        self.assertContains(r, '“The Original”, Chapter 5')
+        self.assertRedirects(self.client.get(f'/author/stories/{copied.pk}/contract/'),
+                             f'/author/stories/{copied.pk}/signing/')
+        api = APIClient()
+        api.force_authenticate(thief)
+        self.assertFalse(api.get(f'/api/author/stories/{copied.pk}/originality/').data['passed'])
+        # The original author isn't blocked by the copy.
+        self.client.force_login(original.author)
+        self.assertContains(self.client.get(f'/author/stories/{original.pk}/signing/'), 'Originality screening passed')
+
+    def test_returning_author_keeps_details_and_editor(self):
+        from apps.editorial.forms import editors_for
+        from apps.editorial.testdata import application_data
+        a = self.new_author('ret@x.com', 'Ret')
+        first = self.book(a, 'First Book', seed='r1')
+        editor = editors_for(first).first()
+        api = APIClient()
+        api.force_authenticate(a)
+        r = api.post(f'/api/author/stories/{first.pk}/application/',
+                     application_data(editor, signed_elsewhere='yes', previous_book_link=''), format='multipart')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('previous_book_link', r.data['errors'])
+        r = api.post(f'/api/author/stories/{first.pk}/application/', application_data(editor, signed_elsewhere='no'),
+                     format='multipart')
+        self.assertEqual(r.status_code, 201, r.data)
+        first_app = ContractApplication.objects.get(story=first)
+        from apps.editorial import services as editorial
+        editorial.se_decide(first_app, editor, 'reject')
+        # A second book: only the book information is asked for.
+        second = self.book(a, 'Second Book', seed='r2')
+        profile = api.get(f'/api/author/stories/{second.pk}/application-profile/').data
+        self.assertEqual((profile['saved']['first_name'], profile['editor']['id']), ('Ada', editor.pk))
+        r = api.post(f'/api/author/stories/{second.pk}/application/', {
+            'signed_elsewhere': 'yes', 'previous_book_link': 'https://example.com/book/1',
+            'chosen_editor': editors_for(second).last().pk,  # ignored: the editor is permanent
+            'character_details': 'Bea, 30.', 'outline': 'Bea opens a bakery.', 'confirm': 'on'}, format='multipart')
+        self.assertEqual(r.status_code, 201, r.data)
+        app = ContractApplication.objects.get(story=second)
+        self.assertEqual((app.legal_name, app.phone, app.chosen_editor, app.signed_elsewhere),
+                         (first_app.legal_name, first_app.phone, editor, True))
+        self.assertEqual(app.id_front.name, first_app.id_front.name)
+        self.client.force_login(a)
+        third = self.book(a, 'Third Book', seed='r3')
+        r = self.client.get(f'/author/stories/{third.pk}/contract/')
+        self.assertContains(r, 'Your personal information was saved with your first application')
+        self.assertContains(r, 'assigned to you permanently')
+        self.assertNotContains(r, 'name="first_name"')
+        self.assertContains(r, 'Has this book been signed on another platform?')
+
+    def test_signed_book_edits_wait_for_the_senior_editor(self):
+        a = self.new_author('signed@x.com', 'Signed')
+        s = self.book(a, 'Signed Book', seed='sg')
+        se = User.objects.filter(role=User.ROLE_SE).first()
+        Story.objects.filter(pk=s.pk).update(is_signed=True, signed_at=timezone.now(), editor=se)
+        s.refresh_from_db()
+        self.assertFalse(s.can_delete)
+        self.client.force_login(a)
+        data = {'novel_type': s.novel_type, 'is_short': '0', 'genre': s.genre_id,
+                'tags': list(s.tags.values_list('pk', flat=True)), 'synopsis': ' '.join(['changed'] * 60)}
+        self.client.post(f'/author/stories/{s.pk}/info/?step=2', data)
+        s.refresh_from_db()
+        self.assertNotIn('changed', s.synopsis)  # unchanged until approved
+        rev = s.revisions.get(status='pending')
+        self.assertEqual(list(rev.data), ['synopsis'])
+        api = APIClient()
+        api.force_authenticate(a)
+        r = api.patch(f'/api/author/stories/{s.pk}/', {'title': 'New Title'}, format='json')
+        self.assertEqual((r.status_code, r.data['pending_review']), (202, True))
+        rev.refresh_from_db()
+        self.assertEqual(set(rev.data), {'synopsis', 'title'})  # merged into one review
+        self.client.force_login(se)
+        self.assertContains(self.client.get('/editorial/chapter-edits/?kind=book'), 'New Title')
+        self.client.post('/editorial/chapter-edits/?kind=book', {'revision': rev.pk, 'action': 'approve'})
+        s.refresh_from_db()
+        self.assertEqual(s.title, 'New Title')
+        self.assertIn('changed', s.synopsis)

@@ -18,6 +18,7 @@
   <div><div class="hint">Phone</div>{{ app.phone }}</div>
   {% if app.is_minor %}<div><div class="hint">Parent / guardian</div>{{ app.guardian_name }} · {{ app.guardian_phone }} · {{ app.guardian_email }}<br>{{ app.guardian_address }}<p style="white-space:pre-line;margin-top:4px">{{ app.guardian_relationship }}</p></div>{% endif %}
   <div><div class="hint">Contract · editor chosen</div>{{ app.get_contract_type_display }} · {{ app.chosen_editor.display_name|default:'—' }}</div>
+  <div><div class="hint">Signed on another platform?</div>{% if app.signed_elsewhere %}<b class="error-text">Yes</b> · <a class="pink" href="{{ app.previous_book_link }}" target="_blank" rel="noopener noreferrer">{{ app.previous_book_link|truncatechars:60 }}</a>{% elif app.signed_elsewhere is False %}No{% else %}—{% endif %}</div>
 </div>
 <div class="card"><div class="hint">Character details</div><p style="white-space:pre-line">{{ app.character_details }}</p></div>
 <div class="card"><div class="hint">Book outline</div><p style="white-space:pre-line">{{ app.outline }}</p></div>

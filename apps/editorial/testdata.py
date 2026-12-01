@@ -19,7 +19,7 @@ def application_data(editor, **overrides):
         'facebook_url': '', 'instagram_url': 'https://instagram.com/ada.writes',
         'house_address': 'Flat 3, Rose Court', 'street_name': 'Allen Avenue', 'house_number': '12',
         'country': 'NG', 'state': 'NG-LA', 'phone_dial': '+234', 'phone_number': '0801 234 5678',
-        'chosen_editor': editor.pk, 'character_details': 'Ada, 24, a stubborn florist.',
+        'chosen_editor': editor.pk, 'signed_elsewhere': 'no', 'character_details': 'Ada, 24, a stubborn florist.',
         'outline': 'Ada inherits a shop; a rival florist opens next door; they fall in love.', 'confirm': 'on',
     }
     data.update(overrides)

@@ -1,13 +1,13 @@
 /* Bonovela Finance: its own look (wine sidebar, gold accents, Fraunces
    headings). Values from the Finance design. */
 :root {
-  --f-bg: #FEF8F9; --f-fg: #2F1316; --f-muted: #735D5E; --f-muted-bg: #F8EFEF; --f-border: #EDDDDD;
-  --f-card: #FFFFFF; --f-primary: #6E172C; --f-primary-2: #952342; --f-gold: #D6A95B; --f-gold-fg: #3E1B0E;
+  --f-bg: #FBF9FD; --f-fg: #2F1316; --f-muted: #735D5E; --f-muted-bg: #F8EFEF; --f-border: #EDDDDD;
+  --f-card: #FFFFFF; --f-primary: #452164; --f-primary-2: #5F3088; --f-gold: #D6A95B; --f-gold-fg: #3E1B0E;
   --f-accent: #F7EDDC; --f-accent-fg: #4C2905; --f-success: #298954; --f-warning: #DC932E; --f-warning-fg: #3E2104;
-  --f-danger: #D02B31; --f-sidebar: #3A0D15; --f-sidebar-fg: #EED8D4; --f-sidebar-accent: #531A23;
-  --f-sidebar-active: #E6BD77; --f-sidebar-border: #56272D; --f-chart-1: #7E1E35; --f-chart-2: #D6A95B;
+  --f-danger: #D02B31; --f-sidebar: #251235; --f-sidebar-fg: #EED8D4; --f-sidebar-accent: #38204D;
+  --f-sidebar-active: #E6BD77; --f-sidebar-border: #56272D; --f-chart-1: #502973; --f-chart-2: #D6A95B;
   --f-chart-3: #298954; --f-chart-4: #C4685A; --f-chart-5: #5D7295; --f-radius: 12px;
-  --f-shadow: 0 1px 2px rgba(110, 23, 44, .05), 0 8px 24px -12px rgba(110, 23, 44, .12);
+  --f-shadow: 0 1px 2px rgba(69, 33, 100, .05), 0 8px 24px -12px rgba(69, 33, 100, .12);
 }
 * { box-sizing: border-box; }
 body.fin { margin: 0; background: var(--f-bg); color: var(--f-fg); font: 15px/1.5 Manrope, ui-sans-serif, system-ui, sans-serif; }
@@ -56,7 +56,7 @@ body.fin { margin: 0; background: var(--f-bg); color: var(--f-fg); font: 15px/1.
 .f-stat .v { font: 600 32px/1.2 Fraunces, serif; margin-top: 8px; }
 .f-stat .d { font-size: 12.5px; color: var(--f-muted); margin-top: 4px; }
 .f-stat.hero { background: linear-gradient(135deg, var(--f-primary), var(--f-primary-2)); color: #fff; border: 0; }
-.f-stat.hero .l, .f-stat.hero .d { color: #F2D7DB; }
+.f-stat.hero .l, .f-stat.hero .d { color: #E5DAEF; }
 .f-stat.hero .l i { color: var(--f-gold); }
 
 /* Rows & lists */
@@ -79,7 +79,7 @@ body.fin { margin: 0; background: var(--f-bg); color: var(--f-fg); font: 15px/1.
 
 /* Buttons & forms */
 .f-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 10px; border: 1px solid transparent; background: var(--f-primary); color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
-.f-btn:hover { background: #5C1225; }
+.f-btn:hover { background: #391A54; }
 .f-btn.ghost { background: transparent; color: var(--f-primary); border-color: var(--f-border); }
 .f-btn.ghost:hover { background: var(--f-muted-bg); }
 .f-btn.sm { padding: 6px 12px; font-size: 13px; }
@@ -89,7 +89,7 @@ body.fin { margin: 0; background: var(--f-bg); color: var(--f-fg); font: 15px/1.
 .f-field small { display: block; color: var(--f-muted); font-size: 12px; margin-top: 4px; }
 .f-input, .fin input[type=text], .fin input[type=email], .fin input[type=number], .fin input[type=date], .fin input[type=search], .fin select, .fin textarea {
   width: 100%; padding: 10px 12px; border: 1px solid var(--f-border); border-radius: 10px; background: #fff; outline: none; }
-.fin input:focus, .fin select:focus, .fin textarea:focus { border-color: var(--f-primary); box-shadow: 0 0 0 3px rgba(110, 23, 44, .1); }
+.fin input:focus, .fin select:focus, .fin textarea:focus { border-color: var(--f-primary); box-shadow: 0 0 0 3px rgba(69, 33, 100, .1); }
 .f-suffix { display: flex; align-items: center; border: 1px solid var(--f-border); border-radius: 10px; background: #fff; overflow: hidden; max-width: 180px; }
 .f-suffix input { border: 0 !important; box-shadow: none !important; }
 .f-suffix span { padding: 0 12px; color: var(--f-muted); }
@@ -165,4 +165,4 @@ body.fin { margin: 0; background: var(--f-bg); color: var(--f-fg); font: 15px/1.
 .f-sheet.side { justify-content: flex-end; padding: 0; }
 .f-sheet.side .p { height: 100vh; max-height: none; width: min(480px, 100%); border-radius: 0; }
 a.f-stat { display: block; transition: transform .12s, box-shadow .12s; }
-a.f-stat:hover { transform: translateY(-2px); box-shadow: 0 10px 28px -14px rgba(110, 23, 44, .35); }
+a.f-stat:hover { transform: translateY(-2px); box-shadow: 0 10px 28px -14px rgba(69, 33, 100, .35); }

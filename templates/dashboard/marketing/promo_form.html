@@ -36,15 +36,15 @@
     {{ form.design }}
     <div id="plainPreview">
       <div class="m-phone" style="{% if kind == 'opening' %}padding:0;overflow:hidden;position:relative{% endif %}">
-        {% if kind == 'opening' %}{% if banner.image %}<img src="{{ banner.image.url }}" style="width:100%;height:400px;object-fit:cover;display:block" alt="">{% else %}<div style="height:400px;background:linear-gradient(160deg,#7A1F33,#2B1E20)"></div>{% endif %}
-        {% else %}<div style="background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.12)">{% if banner.image %}<img src="{{ banner.image.url }}" style="width:100%;display:block;max-height:260px;object-fit:cover" alt="">{% else %}<div style="height:140px;background:linear-gradient(135deg,#7A1F33,#C9607A)"></div>{% endif %}
+        {% if kind == 'opening' %}{% if banner.image %}<img src="{{ banner.image.url }}" style="width:100%;height:400px;object-fit:cover;display:block" alt="">{% else %}<div style="height:400px;background:linear-gradient(160deg,#4F2970,#251F2A)"></div>{% endif %}
+        {% else %}<div style="background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.12)">{% if banner.image %}<img src="{{ banner.image.url }}" style="width:100%;display:block;max-height:260px;object-fit:cover" alt="">{% else %}<div style="height:140px;background:linear-gradient(135deg,#4F2970,#976CBD)"></div>{% endif %}
           <div style="padding:10px"><div id="pvTitle" style="font-weight:700;font-size:14px">{{ form.title.value|default:'Headline' }}</div><div id="pvSub" style="font-size:12px;color:var(--f-muted)">{{ form.subtitle.value|default:'' }}</div></div></div>{% endif %}
       </div>
       <p style="font-size:12px;color:var(--f-muted);text-align:center">Tick "Design it here" to build the banner: background, book cover, text and button.</p>
     </div>
     <div id="builder" hidden>
       <div class="f-tabs" id="screens" style="margin-bottom:10px"><a data-w="320">Small phone</a><a data-w="375" class="on">Phone</a><a data-w="428">Large phone</a><a data-w="600">Tablet / web</a></div>
-      <div style="display:flex;justify-content:center;background:#2B1E20;border-radius:14px;padding:14px 8px;overflow:auto">
+      <div style="display:flex;justify-content:center;background:#251F2A;border-radius:14px;padding:14px 8px;overflow:auto">
         <div id="stage" style="position:relative;overflow:hidden;border-radius:12px;flex:none;touch-action:none;user-select:none;cursor:default">
           <div id="bgLayer" style="position:absolute;inset:0;background-size:cover;background-position:center"></div>
           <div id="shade" style="position:absolute;inset:0;background:#000"></div>
@@ -97,10 +97,10 @@
   const title = document.getElementById('id_title'), sub = document.getElementById('id_subtitle');
   const story = document.getElementById('id_story'), target = document.getElementById('id_target');
   const defaults = {
-    bg: {type: 'gradient', c1: '#7A1F33', c2: '#2B1E20', overlay: 15},
+    bg: {type: 'gradient', c1: '#4F2970', c2: '#251F2A', overlay: 15},
     cover: {show: true, w: kind === 'banners' || kind === 'discovery' ? 22 : 46, x: kind === 'banners' || kind === 'discovery' ? 16 : 50, y: kind === 'banners' || kind === 'discovery' ? 50 : 34},
     headline: {color: '#FFFFFF', size: 22, weight: 700, font: 'sans', align: 'center', x: kind === 'banners' || kind === 'discovery' ? 62 : 50, y: kind === 'banners' || kind === 'discovery' ? 34 : 66},
-    body: {color: '#F3E6E9', size: 13, weight: 400, font: 'sans', align: 'center', x: kind === 'banners' || kind === 'discovery' ? 62 : 50, y: kind === 'banners' || kind === 'discovery' ? 58 : 76},
+    body: {color: '#EDE7F2', size: 13, weight: 400, font: 'sans', align: 'center', x: kind === 'banners' || kind === 'discovery' ? 62 : 50, y: kind === 'banners' || kind === 'discovery' ? 58 : 76},
     button: {text: 'View More', bg: '#B8242F', color: '#FFFFFF', style: 'pill', size: 15, x: kind === 'banners' || kind === 'discovery' ? 62 : 50, y: kind === 'banners' || kind === 'discovery' ? 80 : 88},
   };
   let saved = {};
@@ -155,7 +155,7 @@
     if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
     el.addEventListener('input', () => { set(k, el.type === 'checkbox' ? el.checked : (el.type === 'range' ? +el.value : el.value)); render(); });
   });
-  const presets = [['#7A1F33', '#2B1E20'], ['#FF3D8B', '#FF9A3C'], ['#1B1F3B', '#6C3483'], ['#0F2027', '#2C5364'], ['#3E1E04', '#C68B2C'], ['#111111', '#444444']];
+  const presets = [['#4F2970', '#251F2A'], ['#A352EA', '#FF9A3C'], ['#1B1F3B', '#6C3483'], ['#0F2027', '#2C5364'], ['#3E1E04', '#C68B2C'], ['#111111', '#444444']];
   for (const [a, b] of presets) {
     const s = document.createElement('span');
     s.className = 'swatch'; s.style.background = `linear-gradient(135deg, ${a}, ${b})`;

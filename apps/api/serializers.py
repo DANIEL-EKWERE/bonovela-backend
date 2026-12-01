@@ -289,6 +289,12 @@ class AuthorStorySerializer(serializers.ModelSerializer):
     can_delete = serializers.BooleanField(read_only=True)
     lock_reason = serializers.CharField(read_only=True)
     pay_to_read_status = serializers.SerializerMethodField()
+    originality = serializers.JSONField(read_only=True)
+    pending_edit = serializers.SerializerMethodField()
+
+    def get_pending_edit(self, obj):
+        """A cover/information change waiting for the Senior Editor."""
+        return obj.pk is not None and obj.revisions.filter(status='pending').exists()
 
     class Meta:
         model = Story
@@ -297,7 +303,7 @@ class AuthorStorySerializer(serializers.ModelSerializer):
             'novel_type', 'genre', 'tags', 'status', 'is_short', 'is_signed', 'is_info_complete',
             'can_apply_for_contract', 'chapter_count', 'word_count', 'application_status', 'application', 'views',
             'paid_from_chapter', 'can_apply_pay_to_read', 'pay_to_read_status', 'under_review', 'can_delete',
-            'lock_reason', 'created_at', 'updated_at',
+            'lock_reason', 'originality', 'pending_edit', 'created_at', 'updated_at',
         ]
         read_only_fields = ['is_signed', 'views', 'paid_from_chapter', 'created_at', 'updated_at']
 
@@ -351,9 +357,9 @@ class AuthorChapterSerializer(serializers.ModelSerializer):
         model = Chapter
         fields = [
             'id', 'number', 'title', 'content', 'note', 'status', 'word_count', 'scheduled_for', 'published_at',
-            'updated_at',
+            'integrity', 'updated_at',
         ]
-        read_only_fields = ['number', 'status', 'word_count', 'published_at', 'updated_at']
+        read_only_fields = ['number', 'status', 'word_count', 'published_at', 'integrity', 'updated_at']
 
     def validate_content(self, value):
         # Drafts may be short; nothing may exceed the maximum, and a live

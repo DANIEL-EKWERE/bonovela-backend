@@ -1,13 +1,13 @@
 /* Bonovela dashboards — same tokens as the app (lib/core/constants/app_colors.dart). */
 :root {
-  --primary: #EC2A82;
-  --primary-light: #FF6FAE;
-  --plum: #5C1458;
-  --plum-light: #9B2F86;
+  --primary: #903FD7;
+  --primary-light: #BB7FEF;
+  --plum: #3A1C54;
+  --plum-light: #683B8F;
   --bg: #FFFFFF;
   --surface: #F7F5F8;
-  --blush: #FFECF3;
-  --blush-deep: #FFD9E8;
+  --blush: #F6EEFD;
+  --blush-deep: #EDDDFB;
   --text: #1E1A22;
   --text-2: #6E6A75;
   --hint: #A7A3AD;
@@ -129,7 +129,7 @@ p { margin: 0; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; cursor: pointer;
   font: inherit; font-weight: 600; font-size: 14px; border-radius: 999px; padding: 10px 20px;
-  background: var(--grad); color: #fff; box-shadow: 0 4px 12px rgba(236,42,130,.25); white-space: nowrap;
+  background: var(--grad); color: #fff; box-shadow: 0 4px 12px rgba(144, 63, 215,.25); white-space: nowrap;
 }
 .btn:disabled, .btn.disabled { opacity: .5; pointer-events: none; box-shadow: none; }
 .btn.sm { padding: 6px 14px; font-size: 13px; }
@@ -145,7 +145,7 @@ p { margin: 0; }
 .icon-btn:hover { background: var(--surface); }
 .fab { position: fixed; right: 24px; bottom: 24px; width: 58px; height: 58px; border-radius: 50%; background: var(--grad);
        color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px;
-       box-shadow: 0 6px 18px rgba(236,42,130,.35); z-index: 25; }
+       box-shadow: 0 6px 18px rgba(144, 63, 215,.35); z-index: 25; }
 @media (max-width: 860px) { .fab { bottom: calc(var(--bottom-nav) + 18px); right: 18px; } }
 
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 12px; font-size: 12px;
@@ -214,13 +214,13 @@ textarea { resize: vertical; min-height: 120px; }
 .cover small { font-family: 'Poppins', sans-serif; font-weight: 400; font-size: max(7px, calc(var(--w, 84px) * .06)); letter-spacing: .1em; opacity: .7; margin-top: 6%; }
 .cover.empty { background: #fff; border: 1px dashed var(--hint); color: var(--hint); font-family: inherit; font-weight: 500; }
 .cover.empty i { font-size: 28px; }
-.pal-0 { background: linear-gradient(135deg, #5C1458, #EC2A82); }
+.pal-0 { background: linear-gradient(135deg, #3A1C54, #903FD7); }
 .pal-1 { background: linear-gradient(135deg, #1F1B3A, #6B4FA0); }
-.pal-2 { background: linear-gradient(135deg, #3B0A1E, #B3204D); }
+.pal-2 { background: linear-gradient(135deg, #240F36, #6D30A3); }
 .pal-3 { background: linear-gradient(135deg, #0F2A3D, #3D7EA6); }
 .pal-4 { background: linear-gradient(135deg, #2B1A0E, #B0723A); }
 .pal-5 { background: linear-gradient(135deg, #14261C, #3F8A5E); }
-.pal-6 { background: linear-gradient(135deg, #2A0F2E, #C04FB0); }
+.pal-6 { background: linear-gradient(135deg, #2A0F2E, #8A5BB4); }
 .pal-7 { background: linear-gradient(135deg, #231F20, #8A7F86); }
 
 /* Lists */
@@ -272,8 +272,8 @@ table.table { width: 100%; border-collapse: collapse; background: var(--bg); bor
 
 /* Login */
 .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
-             background: linear-gradient(135deg, #FFF7F4, #FFF0F6 50%, #F6E9FF); }
-.auth-card { width: min(420px, 100%); background: #fff; border-radius: 20px; padding: 28px; box-shadow: 0 10px 40px rgba(236,42,130,.08); }
+             background: linear-gradient(135deg, #FFF7F4, #F8F2FD 50%, #F6E9FF); }
+.auth-card { width: min(420px, 100%); background: #fff; border-radius: 20px; padding: 28px; box-shadow: 0 10px 40px rgba(144, 63, 215,.08); }
 .auth-card .logo { height: 54px; margin: 0 auto 18px; }
 
 /* Editor */
@@ -344,16 +344,41 @@ input[type=radio]:checked + .cover { outline: 3px solid var(--primary); outline-
 .btn.blue { background: #4F6CF7; border-color: #4F6CF7; }
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       
 
-/* Income orange (#FFC23D → #FF8A1F): tips, rejection notice and the
+/* Income purple (#B07FE8 → #7C3FD0): income cards, tips, rejection notice and the
    author's create buttons. */
-.tips.orange { background: #FFF3E0; border: 1px solid #FFD8A8; color: #8A4B00; }
-.app-panel.orange { background: #FFF3E0; border: 1px solid #FFD8A8; }
-.app-panel.orange b { color: #B85C00; }
-.app-panel.orange p { color: #8A4B00; }
-.btn.orange, .fab.orange { background: linear-gradient(135deg, #FFC23D, #FF8A1F); border-color: #FF8A1F; color: #fff; }
-.btn.orange:hover { filter: brightness(.96); }
+.tips.income { background: #F3ECFC; border: 1px solid #DCC8F5; color: #4B2A78; }
+.app-panel.income { background: #F3ECFC; border: 1px solid #DCC8F5; }
+.app-panel.income b { color: #6B3FA0; }
+.app-panel.income p { color: #4B2A78; }
+.btn.income, .fab.income { background: linear-gradient(135deg, #B07FE8, #7C3FD0); border-color: #7C3FD0; color: #fff; }
+.btn.income:hover { filter: brightness(.96); }
 .contract-doc { background: var(--surface); border-radius: 10px; padding: 14px; max-height: 420px; overflow: auto; }
 .sig-slot { display: inline-block; min-width: 220px; min-height: 44px; border-bottom: 1px solid var(--text-secondary, #888); vertical-align: bottom; }
 .sig-slot img { max-height: 56px; max-width: 260px; display: block; }
 .sig-script { font-family: 'Dancing Script', cursive; font-size: 26px; color: #1E2A78; line-height: 1.4; }
 .sig-pad { width: 100%; height: 150px; border: 1px dashed var(--divider, #ccc); border-radius: 10px; background: #fff; touch-action: none; cursor: crosshair; }
+/* Content Integrity System (author side). */
+.integrity { border: 1px solid #F2C9C9; background: #FFF8F8; border-radius: 12px; padding: 14px; }
+.integrity-row { padding: 12px 0; border-top: 1px solid var(--divider); }
+.integrity-row:first-of-type { border-top: 0; }
+.integrity blockquote { margin: 4px 0 8px; padding: 8px 12px; border-left: 3px solid var(--error); background: #fff; border-radius: 6px; font-family: 'Lora', serif; font-size: 14px; white-space: pre-line; }
+/* Author home and profile. */
+.ah-welcome { font-family: 'Playfair Display', serif; font-size: 24px; color: var(--plum); margin: 4px 0 14px; }
+.ah-profile { display: block; margin-bottom: 14px; }
+.ah-avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--grad); color: #fff; display: grid; place-items: center; font-size: 26px; font-weight: 600; overflow: hidden; flex: none; }
+.ah-avatar.lg { width: 76px; height: 76px; }
+.ah-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.ah-name { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--plum); }
+.ah-edit { display: inline-block; margin-top: 6px; padding: 3px 14px; border: 1px solid var(--primary-light); border-radius: 999px; color: var(--primary); font-size: 13px; }
+.ah-follow { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; background: var(--blush); border-radius: 12px; text-align: center; padding: 10px 0; }
+.ah-follow div + div { border-left: 1px solid var(--blush-deep); }
+.ah-follow b { display: block; font-size: 20px; } .ah-follow span { font-size: 13px; color: var(--text-2); }
+.ah-menu .list-item { gap: 12px; }
+.ah-ico { width: 36px; height: 36px; border-radius: 50%; background: var(--blush); color: var(--primary); display: grid; place-items: center; font-size: 18px; flex: none; }
+.ah-locked { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border-radius: 10px; padding: 11px 14px; color: var(--text-2); }
+.icon-btn.sm { width: 26px; height: 26px; font-size: 14px; }
+/* My Stories: swipeable cover row ending in "Create story". */
+.cover-strip { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 12px; margin-bottom: 6px; scroll-snap-type: x mandatory; }
+.cover-strip > a { flex: none; scroll-snap-align: start; }
+.cover-new { width: 84px; aspect-ratio: 3 / 4; border-radius: 8px; border: 2px dashed var(--primary-light); background: var(--blush); color: var(--primary); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 600; text-align: center; }
+.cover-new i { font-size: 26px; }

@@ -2,11 +2,11 @@
    Marketing palette — blush sidebar, wine accents. Values from the
    Marketing design. */
 body.mkt {
-  --f-bg: #FFFFFF; --f-fg: #2B1E20; --f-muted: #74656A; --f-muted-bg: #FBF4F4; --f-border: #F0E2E3;
-  --f-primary: #7A1F33; --f-primary-2: #9A2D45; --f-accent: #FBE9EB; --f-accent-fg: #5E1426;
-  --f-sidebar: #FDF6F6; --f-sidebar-fg: #3B2A2E; --f-sidebar-accent: #FBE6E9; --f-sidebar-active: #7A1F33;
-  --f-sidebar-border: #F1E3E4; --f-chart-1: #7A1F33; --f-chart-2: #C9607A; --f-chart-3: #3B2A2E;
-  --f-chart-4: #EAB4C0; --f-info: #2F6B9A; --f-info-bg: #EAF2FA;
+  --f-bg: #FFFFFF; --f-fg: #251F2A; --f-muted: #74656A; --f-muted-bg: #FBF4F4; --f-border: #F0E2E3;
+  --f-primary: #4F2970; --f-primary-2: #66398E; --f-accent: #FBE9EB; --f-accent-fg: #3B1C56;
+  --f-sidebar: #FDF6F6; --f-sidebar-fg: #332C39; --f-sidebar-accent: #F1E8F9; --f-sidebar-active: #4F2970;
+  --f-sidebar-border: #F1E3E4; --f-chart-1: #4F2970; --f-chart-2: #976CBD; --f-chart-3: #332C39;
+  --f-chart-4: #D0BAE4; --f-info: #2F6B9A; --f-info-bg: #EAF2FA;
   --f-shadow: none;
 }
 .mkt .f-side { border-right: 1px solid var(--f-sidebar-border); }
@@ -27,7 +27,7 @@ body.mkt {
 .m-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 56px; padding: 0 24px; border-bottom: 1px solid var(--f-border); background: #fff; position: sticky; top: 0; z-index: 20; }
 .m-bar .t { display: flex; align-items: center; gap: 14px; color: var(--f-muted); }
 .m-bar button { background: none; border: 0; font-size: 20px; color: var(--f-muted); cursor: pointer; padding: 4px; }
-.m-env { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--f-primary); border: 1px dashed #E5A9B6; border-radius: 6px; padding: 3px 8px; }
+.m-env { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--f-primary); border: 1px dashed #C9B0DE; border-radius: 6px; padding: 3px 8px; }
 .mkt .f-head { padding-bottom: 24px; border-bottom: 1px solid var(--f-border); align-items: center; }
 .mkt .f-eyebrow { color: var(--f-primary); letter-spacing: .16em; font-size: 12px; }
 .mkt .f-head h1 { font-size: 32px; }
@@ -47,7 +47,7 @@ body.mkt {
 .mkt .f-tabs a { border: 0; background: none; padding: 5px 12px; font-size: 13px; color: var(--f-muted); }
 .mkt .f-tabs a.on { background: #fff; color: var(--f-fg); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .mkt .f-chip.info { background: var(--f-info-bg); color: var(--f-info); }
-.m-note { display: flex; gap: 10px; align-items: flex-start; border: 1px dashed #E5A9B6; background: #FFF8F9; border-radius: 10px; padding: 12px 16px; margin: 0 0 24px; font-size: 14px; color: var(--f-muted); }
+.m-note { display: flex; gap: 10px; align-items: flex-start; border: 1px dashed #C9B0DE; background: #FCF9FE; border-radius: 10px; padding: 12px 16px; margin: 0 0 24px; font-size: 14px; color: var(--f-muted); }
 .m-note i { color: var(--f-primary); font-size: 18px; margin-top: 1px; }
 .m-note b { color: var(--f-primary); }
 .m-note.info { border-style: solid; border-color: #CFE0F0; background: var(--f-info-bg); }
@@ -55,7 +55,7 @@ body.mkt {
 .m-sec { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 28px 0 12px; flex-wrap: wrap; }
 .m-sec h2 { font-size: 20px; }
 .m-book { display: flex; align-items: center; gap: 10px; min-width: 160px; }
-.m-book img, .m-book .ph { width: 24px; height: 36px; border-radius: 3px; object-fit: cover; background: linear-gradient(135deg, var(--f-primary), #2B1E20); flex: none; }
+.m-book img, .m-book .ph { width: 24px; height: 36px; border-radius: 3px; object-fit: cover; background: linear-gradient(135deg, var(--f-primary), #251F2A); flex: none; }
 .m-book .t { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
 .m-src { display: inline-block; padding: 1px 8px; border-radius: 6px; background: var(--f-muted-bg); font-size: 12px; text-transform: lowercase; }
 .m-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
@@ -85,7 +85,7 @@ body.mkt {
 .m-heat td.h { text-align: center; font-variant-numeric: tabular-nums; }
 .m-check { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 14px; }
 .m-check i { font-size: 18px; }
-.m-phone { width: 230px; margin: 0 auto; border: 8px solid #2B1E20; border-radius: 28px; padding: 14px 12px; background: #fff; min-height: 360px; }
+.m-phone { width: 230px; margin: 0 auto; border: 8px solid #251F2A; border-radius: 28px; padding: 14px 12px; background: #fff; min-height: 360px; }
 .mkt .f-sheet .p { width: min(640px, 100%); }
 .m-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 @media (max-width: 900px) {

@@ -46,6 +46,8 @@ def home(request):
         return redirect('dashboard:marketing_home')
     if user.is_finance:
         return redirect('dashboard:finance_home')
+    if user.role == user.ROLE_AUTHOR:
+        return redirect('dashboard:author_home')
     return redirect('dashboard:author_stories')
 
 

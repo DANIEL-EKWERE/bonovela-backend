@@ -85,6 +85,8 @@ urlpatterns = [
     path('author/stories/<int:pk>/chapters/<int:chapter_id>/<slug:action>/', author.chapter_action),
     path('author/stories/<int:pk>/application/', author.application),
     path('author/stories/<int:pk>/editors/', author.editors),
+    path('author/stories/<int:pk>/application-profile/', author.application_profile),
+    path('author/stories/<int:pk>/originality/', author.originality),
     path('author/stories/<int:pk>/sign/', author.sign_contract),
     path('author/stories/<int:pk>/stats/', author.stats),
     path('author/comments/', author.comments),

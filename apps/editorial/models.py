@@ -100,6 +100,9 @@ class ContractApplication(models.Model):
     guardian_relationship = models.TextField(blank=True)
     # Step 3 · book
     chosen_editor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    # Previous Publishing Contract: signed on another platform? (link if yes)
+    signed_elsewhere = models.BooleanField(null=True, blank=True)
+    previous_book_link = models.URLField(max_length=500, blank=True)
     character_details = models.TextField(blank=True)
     outline = models.TextField(blank=True)
 

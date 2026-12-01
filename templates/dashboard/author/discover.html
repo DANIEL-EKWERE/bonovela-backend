@@ -3,8 +3,8 @@
 {% block heading %}Benefits{% endblock %}
 {% block head %}
 <style>
-  .wb { --wb-pink: #ED4F98; --wb-ink: #492F42; --wb-soft: #F58AB8; --wb-light: #FFEAF4;
-        --wb-line: #F7BEDA; --wb-shadow: 0 12px 32px -20px var(--wb-pink);
+  .wb { --wb-pink: #A260DC; --wb-ink: #3D3246; --wb-soft: #C296E9; --wb-light: #F5ECFD;
+        --wb-line: #DCC4F1; --wb-shadow: 0 12px 32px -20px var(--wb-pink);
         background: var(--wb-light); color: var(--wb-ink); border-radius: 24px; overflow: hidden; margin: -4px 0 0; }
   .wb h1, .wb h2, .wb h3 { color: inherit; margin: 0; }
   .wb img { height: auto; }
@@ -12,9 +12,9 @@
   .wb-hero-in { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
   .wb-logo { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 32px; }
   .wb-logo b { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: #fff; color: var(--wb-pink); font-size: 36px; font-weight: 900; }
-  .wb-logo span { font-size: 36px; font-weight: 900; color: #fff; text-shadow: 0 3px 3px rgba(73,47,66,.3); }
+  .wb-logo span { font-size: 36px; font-weight: 900; color: #fff; text-shadow: 0 3px 3px rgba(61, 50, 70,.3); }
   .wb-tag { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .16em; color: #fff; margin-bottom: 16px; }
-  .wb-hero h1 { font-size: 40px; font-weight: 800; line-height: 1.05; color: #fff; text-shadow: 0 4px 4px rgba(237,79,152,.45); }
+  .wb-hero h1 { font-size: 40px; font-weight: 800; line-height: 1.05; color: #fff; text-shadow: 0 4px 4px rgba(162, 96, 220,.45); }
   .wb-pill { margin-top: 24px; border-radius: 999px; background: #fff; padding: 12px 20px; font-size: 14px; font-weight: 700; color: var(--wb-pink); }
   .wb-img { margin-top: 28px; width: 100%; border-radius: 32px; background: #fff; padding: 12px; }
   .wb-img img { display: block; width: 100%; max-width: 896px; margin: 0 auto; aspect-ratio: 1.54; object-fit: cover; border-radius: 24px; }
@@ -23,7 +23,7 @@
   .wb-excl { position: relative; margin-top: 8px; border: 3px dashed var(--wb-soft); border-radius: 32px; background: rgba(255,255,255,.8); padding: 48px 20px 32px; text-align: center; }
   .wb-excl-badge { position: absolute; left: 50%; top: 0; transform: translate(-50%,-50%); width: min(82%, 31rem); border-radius: 24px; background: var(--wb-pink); padding: 12px 16px; font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; color: #fff; }
   .wb-excl h2 { font-size: 24px; font-weight: 700; color: var(--wb-pink); }
-  .wb-excl p { max-width: 768px; margin: 16px auto 0; font-size: 18px; line-height: 32px; color: rgba(73,47,66,.7); }
+  .wb-excl p { max-width: 768px; margin: 16px auto 0; font-size: 18px; line-height: 32px; color: rgba(61, 50, 70,.7); }
   .wb-h2 { margin-bottom: 36px !important; text-align: center; font-size: 30px; font-weight: 800; text-transform: uppercase; line-height: 1.25; color: var(--wb-pink) !important; }
   .wb-grid { display: grid; gap: 28px; }
   .wb-card, .wb-faq { border: 1px solid var(--wb-line); border-radius: 28px; background: rgba(255,255,255,.82); box-shadow: var(--wb-shadow); }
@@ -35,12 +35,12 @@
   .wb-table table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; }
   .wb-table th { background: var(--wb-soft); color: #fff; padding: 16px 8px; font-size: 14px; font-weight: 700; line-height: 1.375; }
   .wb-table td { padding: 20px 8px; font-size: 14px; font-weight: 700; line-height: 1.375; color: var(--wb-ink); }
-  .wb-text { margin-top: 24px; font-size: 16px; line-height: 28px; color: rgba(73,47,66,.75); }
+  .wb-text { margin-top: 24px; font-size: 16px; line-height: 28px; color: rgba(61, 50, 70,.75); }
   .wb-text p + p { margin-top: 16px; }
   .wb-text strong, .wb-q { font-weight: 700; color: var(--wb-pink); }
   .wb-text ol { list-style: decimal; padding-left: 28px; margin: 0; }
   .wb-text li + li { margin-top: 12px; }
-  .wb-note { margin-top: 28px; border-left: 5px solid var(--wb-pink); border-radius: 0 16px 16px 0; background: var(--wb-light); padding: 20px; font-size: 16px; line-height: 28px; color: rgba(73,47,66,.8); }
+  .wb-note { margin-top: 28px; border-left: 5px solid var(--wb-pink); border-radius: 0 16px 16px 0; background: var(--wb-light); padding: 20px; font-size: 16px; line-height: 28px; color: rgba(61, 50, 70,.8); }
   .wb-note strong { color: var(--wb-ink); }
   .wb-withdraw { border-radius: 32px; background: var(--wb-pink); padding: 32px 20px; text-align: center; color: #fff; box-shadow: var(--wb-shadow); }
   .wb-withdraw h2 { font-size: 20px; font-weight: 800; text-transform: uppercase; line-height: 1.25; }
@@ -49,14 +49,14 @@
   .wb-faqs { display: flex; flex-direction: column; gap: 16px; }
   .wb-faq { padding: 20px; }
   .wb-faq h3 { font-size: 18px; font-weight: 700; line-height: 28px; color: var(--wb-pink); }
-  .wb-faq p { margin-top: 12px; font-size: 16px; line-height: 28px; color: rgba(73,47,66,.75); }
+  .wb-faq p { margin-top: 12px; font-size: 16px; line-height: 28px; color: rgba(61, 50, 70,.75); }
   .wb-foot { text-align: center; }
   .wb-foot-card { overflow: hidden; border: 1px solid var(--wb-soft); border-radius: 32px; background: rgba(255,255,255,.7); padding: 12px; }
   .wb-foot-card img { display: block; width: 100%; max-width: 768px; margin: 0 auto; aspect-ratio: 1.5; object-fit: contain; }
   .wb-foot-card p { padding-bottom: 8px; font-size: 14px; font-weight: 800; text-transform: uppercase; color: var(--wb-pink); }
-  .wb-guide { margin-top: 32px; font-size: 18px; font-weight: 700; line-height: 32px; color: rgba(73,47,66,.75); }
+  .wb-guide { margin-top: 32px; font-size: 18px; font-weight: 700; line-height: 32px; color: rgba(61, 50, 70,.75); }
   .wb-guide span { color: var(--wb-pink); text-decoration: underline; text-underline-offset: 4px; }
-  .wb-legal { max-width: 1024px; margin: 24px auto 0; font-size: 14px; line-height: 28px; color: rgba(73,47,66,.6); }
+  .wb-legal { max-width: 1024px; margin: 24px auto 0; font-size: 14px; line-height: 28px; color: rgba(61, 50, 70,.6); }
   .wb-band { margin: 48px -16px -40px; background: var(--wb-pink); padding: 28px 20px; font-size: 18px; font-weight: 800; text-transform: uppercase; line-height: 32px; letter-spacing: .08em; color: #fff; }
   .wb-br-sm { display: inline; }
   @media (min-width: 640px) {

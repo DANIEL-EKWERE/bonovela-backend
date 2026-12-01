@@ -3,7 +3,7 @@
 {% block back %}<a class="back" href="{% url 'dashboard:author_stories' %}"><i class="ph ph-caret-left"></i></a>{% endblock %}
 {% block heading %}<span class="truncate" style="display:block">{{ story.display_title }}</span>{% endblock %}
 {% block actions %}
-  <a class="icon-btn" href="{% url 'dashboard:author_story_info' story.pk %}?step=1" title="Edit story"><i class="ph ph-pencil-simple"></i></a>
+  {% if not story.under_review %}<a class="icon-btn" href="{% url 'dashboard:author_story_info' story.pk %}?step=1" title="Edit story"><i class="ph ph-pencil-simple"></i></a>{% endif %}
   <a class="icon-btn" href="{% url 'dashboard:author_stats' story.pk %}" title="Statistics"><i class="ph-fill ph-chart-bar"></i></a>
 {% endblock %}
 {% block content %}
@@ -16,6 +16,15 @@
   {% endif %}
 {% endif %}
 
+{% if story.under_review %}<div class="notice warn" style="margin-bottom:12px">{{ story.lock_reason }}</div>{% elif story.is_signed %}<div class="notice" style="margin-bottom:12px">This book is signed: changes to published chapters, the cover and the book information go to your Senior Editor and appear once approved.</div>{% endif %}
+{% for c in flagged %}
+  <div class="integrity" style="margin-bottom:12px">
+    <b class="error-text" style="font-size:15px">Duplicate content: Chapter {{ c.number }} was not published</b>
+    <p class="small muted" style="margin:4px 0 6px">{{ c.integrity.message }}</p>
+    {% with r=c.integrity %}{% include 'dashboard/author/_integrity_row.html' %}{% endwith %}
+    <div style="text-align:right;margin-top:6px"><a class="btn sm" href="{% url 'dashboard:author_chapter_edit' story.pk c.pk %}">Correct Chapter {{ c.number }}</a></div>
+  </div>
+{% endfor %}
 <div class="card flush">
   <div class="tabs fill">
     <a class="{% if tab == 'draft' %}active{% endif %}" href="?tab=draft">Draft ({{ counts.draft }})</a>
@@ -28,6 +37,8 @@
         <div class="row" style="gap:8px"><b>{{ c.label }}</b><span class="truncate">{{ c.title }}</span>
           {% if c.status == 'scheduled' %}<span class="chip gold">Scheduled {{ c.scheduled_for|date:"M d, H:i" }}</span>{% endif %}
           {% if c.status == 'revision' %}<span class="chip pink">Needs revision</span>{% endif %}
+          {% if c.integrity %}<span class="chip red">Duplicate · not published</span>{% endif %}
+          {% if c.pending_edit %}<span class="chip gold">Edit in review</span>{% endif %}
         </div>
         <div class="small muted">Words: {{ c.word_count|compact }} · {{ c.updated_at|date:"M d, Y H:i" }}</div>
       </a>
@@ -41,7 +52,7 @@
           {% if tab == 'trash' %}
             <form method="post" action="{% url 'dashboard:author_chapter_action' story.pk c.pk 'restore' %}">{% csrf_token %}<input type="hidden" name="next" value="?tab=trash"><button class="side-link" style="border:0;background:none;width:100%;cursor:pointer;font:inherit"><i class="ph ph-arrow-counter-clockwise"></i>Restore</button></form>
             <form method="post" action="{% url 'dashboard:author_chapter_action' story.pk c.pk 'delete' %}" onsubmit="return confirm('Delete forever?')">{% csrf_token %}<input type="hidden" name="next" value="?tab=trash"><button class="side-link" style="border:0;background:none;width:100%;cursor:pointer;font:inherit;color:var(--error)"><i class="ph ph-trash"></i>Delete forever</button></form>
-          {% else %}
+          {% elif not story.under_review and not story.is_signed or not story.under_review and c.status != 'published' %}
             <form method="post" action="{% url 'dashboard:author_chapter_action' story.pk c.pk 'trash' %}">{% csrf_token %}<input type="hidden" name="next" value="?tab={{ tab }}"><button class="side-link" style="border:0;background:none;width:100%;cursor:pointer;font:inherit;color:var(--error)"><i class="ph ph-trash"></i>Move to Trash</button></form>
           {% endif %}
         </div>

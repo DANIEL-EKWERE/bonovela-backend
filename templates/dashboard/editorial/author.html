@@ -6,7 +6,7 @@
 <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr)" id="authGrid">
   <div class="stack">
     <div class="card">
-      <div class="row" style="gap:12px"><span class="avatar" style="width:52px;height:52px;font-size:22px">{{ author.display_name|first|upper }}</span><div><h3>{{ author.display_name }}</h3><div class="hint">{{ author.email }}</div></div></div>
+      <div class="row" style="gap:12px"><span class="avatar" style="width:52px;height:52px;font-size:22px">{{ author.display_name|first|upper }}</span><div><h3>{{ author.display_name }}</h3><div class="hint">{{ author|aut }} · {{ author|rd }} · {{ author.email }}</div></div></div>
       <div class="row wrap" style="gap:4px;margin-top:10px">
         <span class="chip grey">Joined {{ author.date_joined|date:"M Y" }}</span>
         {% if author.kyc_verified %}<span class="chip green">KYC verified</span>{% else %}<span class="chip gold">No KYC</span>{% endif %}
