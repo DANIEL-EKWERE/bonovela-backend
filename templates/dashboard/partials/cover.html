@@ -1,4 +1,4 @@
-{% if story.cover %}
+{% if has_cover %}
 <div class="cover" style="--w: {{ width }}px"><img src="{{ story.cover.url }}" alt=""></div>
 {% elif story.cover_index >= 0 %}
 <div class="cover pal-{{ story.cover_index }}" style="--w: {{ width }}px"><span class="clamp-3">{{ title }}</span><small>BONOVELA</small></div>

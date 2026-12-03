@@ -111,7 +111,7 @@ class BookSerializer(serializers.ModelSerializer):
         return [t.name for t in obj.tags.all()]
 
     def get_cover_url(self, obj):
-        if not obj.cover:
+        if not obj.has_available_cover:
             return ''
         request = self.context.get('request')
         return request.build_absolute_uri(obj.cover.url) if request else obj.cover.url

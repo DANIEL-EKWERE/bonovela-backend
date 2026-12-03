@@ -52,16 +52,66 @@
     </form>
   </div>
 
-  <div class="card">
-    <div class="row between" style="margin-bottom:10px">
-      <h3>Read</h3>
-      <form method="get"><select name="chapter" onchange="this.form.submit()" style="width:auto">{% for c in chapters %}<option value="{{ c.number }}" {% if reading and c.pk == reading.pk %}selected{% endif %}>Ch. {{ c.number }} · {{ c.word_count|compact }} words</option>{% endfor %}</select></form>
-    </div>
-    {% if reading %}
-      <h2 style="font-family:'Lora',serif">{{ reading.display_title }}</h2>
-      <div style="font-family:'Lora',Georgia,serif;font-size:16px;line-height:1.75;white-space:pre-line;margin-top:12px;max-height:70vh;overflow:auto">{{ reading.content }}</div>
-    {% else %}<p class="muted">No published chapters.</p>{% endif %}
-  </div>
+  {% include 'dashboard/editorial/_application_chapter.html' %}
 </div>
 <style>@media (max-width: 860px) { #appGrid { grid-template-columns: 1fr !important; } }</style>
+{% endblock %}
+{% block scripts %}
+<script>
+  let chapterLoading = false;
+  async function loadChapter(url) {
+    if (chapterLoading) return;
+    chapterLoading = true;
+    const reader = document.getElementById('chapterReader');
+    const select = reader.querySelector('[data-chapter-select]');
+    const currentUrl = new URL(window.location.href);
+    const previousChapter = currentUrl.searchParams.get('chapter') || select.options[0]?.value || '';
+    select.disabled = true;
+    reader.querySelectorAll('[data-chapter-nav]').forEach((link) => link.setAttribute('aria-disabled', 'true'));
+
+    try {
+      const response = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+      if (!response.ok) throw new Error('Chapter request failed.');
+      const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const updatedReader = html.getElementById('chapterReader');
+      if (!updatedReader) throw new Error('Chapter response was incomplete.');
+      reader.replaceWith(updatedReader);
+      window.history.replaceState(null, '', url);
+    } catch {
+      select.disabled = false;
+      select.value = previousChapter;
+      reader.querySelectorAll('[data-chapter-nav]').forEach((link) => link.removeAttribute('aria-disabled'));
+      let error = reader.querySelector('[data-chapter-error]');
+      if (!error) {
+        error = document.createElement('p');
+        error.className = 'hint';
+        error.dataset.chapterError = '';
+        error.setAttribute('role', 'alert');
+        reader.append(error);
+      }
+      error.textContent = 'Could not load that chapter. Please try again.';
+    } finally {
+      chapterLoading = false;
+    }
+  }
+
+  document.addEventListener('submit', async (event) => {
+    const form = event.target.closest('[data-chapter-form]');
+    if (!form) return;
+    event.preventDefault();
+
+    const select = form.querySelector('[data-chapter-select]');
+    const url = new URL(form.action || window.location.href);
+    url.searchParams.set('chapter', select.value);
+    await loadChapter(url);
+  });
+
+  document.addEventListener('click', async (event) => {
+    const link = event.target.closest('[data-chapter-nav]');
+    if (!link) return;
+    event.preventDefault();
+    if (link.getAttribute('aria-disabled') === 'true') return;
+    await loadChapter(link.href);
+  });
+</script>
 {% endblock %}

@@ -44,6 +44,12 @@ class DashboardTests(TestCase):
         self.login('admin@bonovela.app')
         self.assertRedirects(self.client.get('/'), '/admin-panel/')
 
+    def test_static_asset_urls_are_root_relative(self):
+        self.assertEqual(settings.STATIC_URL, '/static/')
+        page = self.client.get('/login/')
+        self.assertContains(page, '/static/css/bonovela.css')
+        self.assertContains(page, '/static/img/app_icon.png')
+
     def test_reader_sees_intro_and_can_become_author(self):
         reader = self.login('reader@bonovela.app')
         page = self.client.get('/author/')
@@ -311,6 +317,22 @@ class EditorialDashboardTests(TestCase):
         if comp:
             self.as_role('ce')
             self.get_ok('ce', [f'/editorial/completion/{comp.pk}/'])
+
+    def test_application_chapter_request_returns_reader_panel_only(self):
+        self.as_role('se')
+        chapters = list(self.story.chapters.filter(status=Chapter.STATUS_PUBLISHED).order_by('number'))
+        self.assertGreaterEqual(len(chapters), 3)
+        url = f'/editorial/submissions/{self.app.pk}/?chapter={chapters[1].number}'
+
+        response = self.client.get(url, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="chapterReader"')
+        self.assertContains(response, chapters[1].display_title)
+        self.assertContains(response, f'href="?chapter={chapters[0].number}"')
+        self.assertContains(response, f'href="?chapter={chapters[2].number}"')
+        self.assertNotContains(response, 'id="appGrid"')
+        self.assertNotContains(response, '<!doctype html>')
 
     def test_se_scope_and_chief_only_pages(self):
         other_book = Story.objects.filter(editor=self.se2).first()

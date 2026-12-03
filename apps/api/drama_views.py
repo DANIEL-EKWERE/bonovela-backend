@@ -15,6 +15,11 @@ from apps.wallet.services import InsufficientBalance
 def _abs(request, f):
     if not f:
         return ''
+    try:
+        if not f.storage.exists(f.name):
+            return ''
+    except Exception:
+        return ''
     return request.build_absolute_uri(f.url) if request else f.url
 
 

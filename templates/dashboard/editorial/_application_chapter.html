@@ -1,0 +1,14 @@
+<div class="card" id="chapterReader">
+  <div class="row between" style="margin-bottom:10px">
+    <h3>Read</h3>
+    <form method="get" data-chapter-form><select name="chapter" data-chapter-select onchange="this.form.requestSubmit()" style="width:auto">{% for c in chapters %}<option value="{{ c.number }}" {% if reading and c.pk == reading.pk %}selected{% endif %}>Ch. {{ c.number }} · {{ c.word_count|compact }} words</option>{% endfor %}</select></form>
+  </div>
+  {% if reading %}
+    <h2 style="font-family:'Lora',serif">{{ reading.display_title }}</h2>
+    <div style="font-family:'Lora',Georgia,serif;font-size:16px;line-height:1.75;white-space:pre-line;margin-top:12px;max-height:70vh;overflow:auto">{{ reading.content }}</div>
+    <div class="row between" style="gap:8px;margin-top:16px">
+      {% if previous_chapter %}<a class="btn sm outline" href="?chapter={{ previous_chapter.number }}" data-chapter-nav>← Previous</a>{% else %}<button class="btn sm outline" disabled>← Previous</button>{% endif %}
+      {% if next_chapter %}<a class="btn sm outline" href="?chapter={{ next_chapter.number }}" data-chapter-nav>Next →</a>{% else %}<button class="btn sm outline" disabled>Next →</button>{% endif %}
+    </div>
+  {% else %}<p class="muted">No published chapters.</p>{% endif %}
+</div>

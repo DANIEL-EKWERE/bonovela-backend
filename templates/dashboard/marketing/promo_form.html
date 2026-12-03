@@ -11,7 +11,7 @@
       {% if kind == 'discovery' %}<label class="f-field"><span>Card label</span>{{ form.label }}<small>e.g. Trending, Editor's pick, New</small></label>{% else %}<input type="hidden" name="label" value="{{ form.label.value|default:'' }}">{% endif %}
       <div class="f-field"><span>Artwork</span>
         <input type="file" name="image" accept="image/jpeg,image/png,image/webp">{% for e in form.image.errors %}<small style="color:var(--f-danger)">{{ e }}</small>{% endfor %}
-        <small>{% if kind == 'opening' %}Full-screen portrait cover, 1080 × 1920 px.{% elif kind == 'popups' %}Portrait or square, about 750 × 1000 px.{% else %}Wide, 750 × 300 px.{% endif %} Under 5 MB.{% if banner.image %} Current: <a href="{{ banner.image.url }}" target="_blank" style="text-decoration:underline">view</a>{% endif %}</small>
+        <small>{% if kind == 'opening' %}Full-screen portrait cover, 1080 × 1920 px.{% elif kind == 'popups' %}Portrait or square, about 750 × 1000 px.{% else %}Wide, 750 × 300 px.{% endif %} Under 1 MB.{% if banner.image %} Current: <a href="{{ banner.image.url }}" target="_blank" style="text-decoration:underline">view</a>{% endif %}</small>
         {% if kind != 'opening' %}<div style="display:flex;gap:6px;margin-top:8px;align-items:center"><small style="margin:0">No image? Background:</small>{% for i in palettes %}<label style="cursor:pointer"><input type="radio" name="color_index" value="{{ i }}" {% if form.color_index.value|stringformat:"s" == i|stringformat:"s" %}checked{% endif %}> {{ i }}</label>{% endfor %}</div>{% else %}<input type="hidden" name="color_index" value="0">{% endif %}
       </div>
     </div></div>

@@ -16,14 +16,14 @@
     <div id="coverPreview">{% cover story 104 %}</div>
     <div class="grow">
       <div class="label req" style="font-weight:500;margin-bottom:6px">Book Cover</div>
-      <p class="hint">Cover size: 600×800 · .jpg .png · under 5 MB</p>
+      <p class="hint">Cover size: 600×800 · .jpg .png · under 1 MB</p>
       <div class="row wrap" style="margin-top:10px;gap:8px">
         <button type="button" class="btn sm ghost" data-open="palettes"><i class="ph ph-image"></i>Recommended covers</button>
         <label class="btn sm ghost" style="cursor:pointer"><i class="ph ph-upload-simple"></i>From device
           <input type="file" name="cover" accept="image/jpeg,image/png" hidden onchange="previewUpload(this)">
         </label>
       </div>
-      {% if story.cover %}<label class="check-row small"><input type="checkbox" name="remove_cover" value="1">Remove uploaded photo</label>{% endif %}
+      {% if story.has_available_cover %}<label class="check-row small"><input type="checkbox" name="remove_cover" value="1">Remove uploaded photo</label>{% endif %}
     </div>
   </div>
   <input type="hidden" name="cover_index" id="coverIndex" value="{{ story.cover_index }}">

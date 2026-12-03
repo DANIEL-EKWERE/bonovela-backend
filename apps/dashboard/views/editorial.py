@@ -340,19 +340,32 @@ def application(request, pk):
                 contract_type=request.POST.get('contract_type', 'non_exclusive'), ok='Contract sent to the author.')
         return redirect('dashboard:editorial_application', app.pk)
 
-    chapters = story.chapters.filter(status=Chapter.STATUS_PUBLISHED).order_by('number')
-    reading = chapters.filter(number=request.GET['chapter']).first() if request.GET.get('chapter') else None
+    chapters = list(story.chapters.filter(status=Chapter.STATUS_PUBLISHED).order_by('number'))
+    reading = next((chapter for chapter in chapters
+                    if request.GET.get('chapter') and str(chapter.number) == request.GET['chapter']), None)
+    if reading is None and chapters:
+        reading = chapters[0]
+    reading_index = chapters.index(reading) if reading else -1
+    chapter_context = {
+        'chapters': chapters,
+        'reading': reading,
+        'previous_chapter': chapters[reading_index - 1] if reading_index > 0 else None,
+        'next_chapter': chapters[reading_index + 1] if 0 <= reading_index < len(chapters) - 1 else None,
+    }
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        return render(request, 'dashboard/editorial/_application_chapter.html', chapter_context)
     from apps.editorial import geo
-    return render(request, 'dashboard/editorial/application.html', {
+    context = {
         **_prior_context(app),
         'app': app, 'story': story, 'role': request.user.role, 'lv': lv, 'is_chief': lv == team.CE,
         'id_sides': [('front', 'Front of ID'), ('back', 'Back of ID')],
         'app_country': geo.country_name(app.country), 'app_state': geo.state_name(app.state),
-        'chapters': chapters, 'reading': reading or chapters.first(),
+        **chapter_context,
         'notes': story.editorial_notes.select_related('editor')[:30],
         'can_act': app.status in ACTIONABLE[lv],
         'info_message': services.info_message(request.user),
-    })
+    }
+    return render(request, 'dashboard/editorial/application.html', context)
 
 
 # ── Curated shelves (editors suggest, CE approves and arranges) ──────────────

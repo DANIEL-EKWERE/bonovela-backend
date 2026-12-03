@@ -2,7 +2,7 @@
 <html lang="en"><head>{% include 'dashboard/_theme.html' %}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ story.display_title }} · Bonovela</title>
 <meta name="description" content="{{ story.synopsis|truncatechars:150 }}">
-<meta property="og:title" content="{{ story.display_title }}"><meta property="og:description" content="{{ story.synopsis|truncatechars:150 }}">{% if story.cover %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ story.cover.url }}">{% endif %}
+<meta property="og:title" content="{{ story.display_title }}"><meta property="og:description" content="{{ story.synopsis|truncatechars:150 }}">{% if story.has_available_cover %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ story.cover.url }}">{% endif %}
 <link rel="icon" href="{% static 'img/app_icon.png' %}">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -21,7 +21,7 @@
   .end { margin-top: 28px; padding: 18px; border-radius: 12px; background: var(--cd); border: 1px solid var(--bd); text-align: center; }
 </style></head>
 <body><div class="w">
-  <div class="top">{% if story.cover %}<img src="{{ story.cover.url }}" alt="">{% else %}<span class="ph"></span>{% endif %}
+  <div class="top">{% if story.has_available_cover %}<img src="{{ story.cover.url }}" alt="">{% else %}<span class="ph"></span>{% endif %}
     <div><h1>{{ story.display_title }}</h1><div class="mu">{{ story.author.display_name }}{% if story.genre %} · {{ story.genre.name }}{% endif %}</div></div></div>
   <p>{{ story.synopsis }}</p>
   {% for c in chapters %}<h2>Chapter {{ c.number }}{% if c.title and 'Chapter' not in c.title %}: {{ c.title }}{% endif %}</h2><div class="ch">{{ c.content }}</div>{% endfor %}

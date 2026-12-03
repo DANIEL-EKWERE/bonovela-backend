@@ -99,8 +99,8 @@ def profile(request):
         user.pen_name, user.about = pen, request.POST.get('about', '').strip()[:200]
         avatar = request.FILES.get('avatar')
         if avatar:
-            if avatar.content_type not in ('image/jpeg', 'image/png', 'image/webp') or avatar.size > 5 * 1024 * 1024:
-                messages.error(request, 'Use a .jpg, .png or .webp picture under 5 MB.')
+            if avatar.content_type not in ('image/jpeg', 'image/png', 'image/webp') or avatar.size > 1 * 1024 * 1024:
+                messages.error(request, 'Use a .jpg, .png or .webp picture under 1 MB.')
                 return redirect('dashboard:author_profile')
             user.avatar = avatar
         user.save(update_fields=['pen_name', 'about', 'avatar'])

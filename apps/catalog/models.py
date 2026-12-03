@@ -81,7 +81,7 @@ class Story(models.Model):
 
     AUDIENCE_CHOICES = [('female', 'Female'), ('male', 'Male')]
     RATING_CHOICES = [('4+', '4+'), ('12+', '12+'), ('16+', '16+'), ('18+', '18+')]
-    TYPE_CHOICES = [('original', 'Original'), ('fan_fiction', 'Fan-fiction'), ('translation', 'Translation')]
+    TYPE_CHOICES = [('original', 'Original'),]
     LANGUAGES = ['English']  # more once Bonovela publishes in other languages
 
     # Content-rating explanations shown in Novel Information.
@@ -148,6 +148,15 @@ class Story(models.Model):
     def book_code(self):
         """The Book ID Marketing uses in campaigns and links."""
         return f'BV-{1000 + self.pk}'
+
+    @property
+    def has_available_cover(self):
+        if not self.cover:
+            return False
+        try:
+            return self.cover.storage.exists(self.cover.name)
+        except Exception:
+            return False
 
     def __str__(self):
         return self.display_title

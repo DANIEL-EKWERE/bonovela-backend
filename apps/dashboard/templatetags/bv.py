@@ -52,7 +52,12 @@ def stars(n):
 
 @register.inclusion_tag('dashboard/partials/cover.html')
 def cover(story, width=84, title=None):
-    return {'story': story, 'width': width, 'title': title if title is not None else story.display_title}
+    return {
+        'story': story,
+        'has_cover': story.has_available_cover,
+        'width': width,
+        'title': title if title is not None else story.display_title,
+    }
 
 
 @register.filter

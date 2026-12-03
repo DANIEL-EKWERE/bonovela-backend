@@ -27,8 +27,8 @@ class StoryBasicsForm(forms.ModelForm):
         if f and hasattr(f, 'content_type'):
             if f.content_type not in ('image/jpeg', 'image/png'):
                 raise forms.ValidationError('Use a .jpg or .png image.')
-            if f.size > 5 * 1024 * 1024:
-                raise forms.ValidationError('Covers must be under 5 MB.')
+            if f.size > 1 * 1024 * 1024:
+                raise forms.ValidationError('Covers must be under 1 MB.')
         return f
 
 
@@ -113,8 +113,8 @@ def _check_image(f):
     if f and hasattr(f, 'content_type'):
         if f.content_type not in ('image/jpeg', 'image/png', 'image/webp'):
             raise forms.ValidationError('Use a .jpg, .png or .webp image.')
-        if f.size > 5 * 1024 * 1024:
-            raise forms.ValidationError('Images must be under 5 MB.')
+        if f.size > 1 * 1024 * 1024:
+            raise forms.ValidationError('Images must be under 1 MB.')
     return f
 
 
