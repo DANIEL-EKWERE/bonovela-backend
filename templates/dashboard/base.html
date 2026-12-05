@@ -50,6 +50,7 @@
   <main class="main" {% if not nav %}style="margin-left:0"{% endif %}>
     {% block topbar %}
     <header class="topbar">
+      {% if nav|length > 5 %}<button type="button" class="icon-btn hide-desktop" data-open="navMore" title="Menu" aria-label="Menu" style="position:relative"><i class="ph ph-list"></i>{% if nav_pending %}<span class="nav-dot">{{ nav_pending }}</span>{% endif %}</button>{% endif %}
       {% block back %}{% endblock %}
       <h1>{% block heading %}{{ area }}{% endblock %}</h1>
       {% block actions %}{% endblock %}
@@ -77,7 +78,7 @@
         <i class="{% if item.active %}ph-fill{% else %}ph{% endif %} ph-{{ item.icon }}"></i><span class="truncate">{{ item.short|default:item.label }}</span>
       </a>
     {% endif %}{% endfor %}
-    {% if nav|length > 5 %}<a href="#" data-open="navMore"><i class="ph ph-dots-three-circle"></i>More</a>{% endif %}
+    {% if nav|length > 5 %}<a href="#" data-open="navMore" style="position:relative"><i class="ph ph-dots-three-circle"></i>More{% if nav_pending %}<span class="nav-dot">{{ nav_pending }}</span>{% endif %}</a>{% endif %}
   </nav>
   {% if nav|length > 5 %}
   <div class="sheet" id="navMore"><div class="panel">

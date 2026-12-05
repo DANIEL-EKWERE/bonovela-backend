@@ -412,6 +412,47 @@ class EditorialDashboardTests(TestCase):
         self.assertIn(f'[Signed electronically: {name.upper()}]', text)
         self.assertIn(f'[Signed electronically: {self.app.platform_signature_name}]', text)
 
+    def test_contract_pdf_carries_legal_name(self):
+        import io
+        import tempfile
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from pypdf import PdfReader
+        from reportlab.pdfgen import canvas
+
+        from apps.editorial.models import ContractTemplate
+        buf = io.BytesIO()
+        c = canvas.Canvas(buf)
+        c.drawString(72, 720, 'OUR PUBLISHING CONTRACT')
+        c.showPage()
+        c.save()
+        self.story.author.pen_name = 'Moon Quill'
+        self.story.author.save()
+        self.app.first_name, self.app.surname = 'Ada', 'Okafor'
+        self.app.status = ContractApplication.STATUS_CONTRACT_SENT
+        self.app.save()
+        with tempfile.TemporaryDirectory() as tmp, override_settings(PRIVATE_MEDIA_ROOT=tmp):
+            self.as_role('ce')
+            self.client.post('/editorial/contracts/?tab=template', {
+                'action': 'template', 'body': ContractTemplate.current().body,
+                'pdf': SimpleUploadedFile('contract.pdf', buf.getvalue(), 'application/pdf')})
+            self.assertTrue(ContractTemplate.current().pdf)
+            self.client.post('/editorial/contracts/?tab=template', {
+                'action': 'template', 'body': ContractTemplate.current().body,
+                'pdf': SimpleUploadedFile('contract.pdf', b'not a pdf', 'application/pdf')})
+            self.assertEqual(ContractTemplate.current().version, 2)  # the bad upload was refused
+            for url in (f'/editorial/contracts/{self.app.pk}/pdf/', '/editorial/contracts/0/pdf/'):
+                self.assertEqual(self.client.get(url)['Content-Type'], 'application/pdf', url)
+            self.client.force_login(self.story.author)
+            r = self.client.get(f'/author/stories/{self.story.pk}/contract/pdf/')
+            pdf = PdfReader(io.BytesIO(r.content))
+            self.assertEqual(len(pdf.pages), 2)
+            self.assertIn('OUR PUBLISHING CONTRACT', pdf.pages[0].extract_text())
+            details = pdf.pages[1].extract_text()
+            self.assertIn('Ada Okafor', details)
+            self.assertIn('Moon Quill', details)  # the pen name, labelled as such
+            self.assertContains(self.client.get(f'/author/stories/{self.story.pk}/signing/'), 'Open the full contract (PDF)')
+
     def test_assign_take_transfer_and_suspend_rules(self):
         from apps.editorial.models import Recommendation
         url = f'/editorial/books/{self.story.pk}/action/'

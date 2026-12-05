@@ -8,13 +8,19 @@
 <div class="card">
   <div style="text-align:center;margin-bottom:12px"><img src="{% static 'img/bonovela-logo.jpg' %}" alt="Bonovela" style="max-width:260px;width:70%"></div>
   <p class="hint">Only the Chief Editor and admins can change the contract. Each save is a new version; contracts already sent keep their wording. Placeholders: <code>{book_title}</code> <code>{author_name}</code> <code>{pen_name}</code> <code>{contract_type}</code> <code>{date}</code></p>
-  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="template">
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="template">
+    <div class="field" style="margin-bottom:12px"><span class="label"><i class="ph ph-file-pdf"></i> Contract PDF</span>
+      {% if template.pdf %}<div class="row between" style="gap:8px;margin-bottom:6px"><span class="chip green">PDF in use</span>{% if sample %}<a class="btn sm outline" href="{% url 'dashboard:editorial_contract_pdf' 0 %}" target="_blank"><i class="ph ph-eye"></i> Preview PDF</a>{% endif %}</div>{% endif %}
+      <input type="file" name="pdf" accept="application/pdf,.pdf">
+      <span class="hint">{% if template.pdf %}Upload a new PDF to replace it.{% else %}Upload your contract as a PDF (max 10 MB).{% endif %} Each author gets their own copy with a details &amp; signatures page carrying their <b>full legal name from their application</b>, not their pen name. PDF form fields named <code>author_name</code>, <code>book_title</code>, <code>pen_name</code>, <code>contract_type</code> or <code>date</code> are filled in too.</span>
+      {% if template.pdf %}<label class="check-row" style="margin-top:6px"><input type="checkbox" name="remove_pdf" value="1">Stop using the PDF (use the text below)</label>{% endif %}</div>
+    {% if template.pdf %}<span class="label">Fallback text (used if the PDF is removed)</span>{% endif %}
     <textarea name="body" rows="18" style="width:100%;font-family:inherit;line-height:1.5">{{ template.body }}</textarea>
     <div class="row between" style="margin-top:10px"><span class="hint">Version {{ template.version }}{% if template.updated_by %} · {{ template.updated_by.display_name }}, {{ template.created_at|date:"M d, Y" }}{% endif %}</span><button class="btn">Save new version</button></div>
   </form>
 </div>
 <div class="section-title"><h2>Preview</h2></div>
-<div class="card"><div style="text-align:center;margin-bottom:10px"><img src="{% static 'img/bonovela-logo.jpg' %}" alt="" style="max-width:200px;width:60%"></div><div class="small" style="white-space:pre-line;line-height:1.6">{{ preview }}</div></div>
+<div class="card"><div style="text-align:center;margin-bottom:10px"><img src="{% static 'img/bonovela-logo.jpg' %}" alt="" style="max-width:200px;width:60%"></div>{% if template.pdf %}<p class="hint" style="margin-bottom:10px">The uploaded PDF, followed by this page:</p>{% endif %}<div class="small" style="white-space:pre-line;line-height:1.6">{{ preview }}</div></div>
 {% if versions|length > 1 %}<div class="section-title"><h2>Versions</h2></div><div class="card flush">{% for v in versions %}<div class="list-item"><b>Version {{ v.version }}</b><span class="grow hint">{{ v.updated_by.display_name|default:'Default' }} · {{ v.created_at|date:"M d, Y H:i" }}</span></div>{% endfor %}</div>{% endif %}
 
 {% else %}
@@ -27,6 +33,7 @@
       <div class="hint">by {{ a.story.author.display_name }} · SE {{ a.se.display_name|default:'—' }}{% if a.ce %} · sent by {{ a.ce.display_name }}{% endif %} · {{ a.updated_at|date:"M d, Y" }}</div>
       <span class="chip {% if a.status == 'signed' %}green{% elif a.status == 'contract_sent' or a.status == 'author_signed' %}gold{% else %}grey{% endif %}">{% if a.status == 'contract_sent' %}Contract sent · awaiting author signature{% elif a.status == 'author_signed' %}Signed by author · awaiting Bonovela{% else %}{{ a.get_status_display }}{% endif %}</span>
       {% if a.author_signed_at %}<div class="hint">Author signed as <b>{{ a.author_signature_name }}</b> on {{ a.author_signed_at|date:"M d, Y H:i" }}{% if a.author_signed_ip %} · IP {{ a.author_signed_ip }}{% endif %}{% if a.platform_signed_at %} · Bonovela: {{ a.platform_signature_name }}, {{ a.platform_signed_at|date:"M d, Y" }}{% endif %}</div>{% endif %}
+      {% if template.pdf %}<a class="small" href="{% url 'dashboard:editorial_contract_pdf' a.pk %}" target="_blank"><i class="ph ph-file-pdf"></i> Contract PDF for {{ a.signer_name }}</a>{% endif %}
       {% if a.author_signature_image %}<img src="{{ a.author_signature_image }}" alt="Signature" style="max-height:40px;margin-top:4px;background:#fff;border-radius:6px">{% endif %}
       {% if a.status == 'pending' %}<span class="chip grey">Still with the SE</span>{% endif %}</div>
     {% if tab == 'send' %}<form method="post" class="row" style="gap:6px">{% csrf_token %}<input type="hidden" name="action" value="send"><input type="hidden" name="application" value="{{ a.pk }}">

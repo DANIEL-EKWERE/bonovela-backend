@@ -43,7 +43,7 @@
         </div>
         {% if not s.is_signed %}<div class="row wrap" style="gap:6px;margin:4px 0 2px">{% if c.app_view.kind == 'rejected' %}<span class="chip red">Rejected</span>{% elif c.app_view.kind == 'contract_sent' or c.app_view.kind == 'author_signed' %}<span class="chip green">Contract Approved</span>{% elif c.app_view.kind == 'applied' or c.app_view.kind == 'revision' %}<span class="chip gold">{{ c.app_view.label }}</span>{% else %}<span class="chip grey">Unsigned</span>{% endif %}</div>{% endif %}
         <dl class="story-sel-stats">
-          <div><dt>Subscribers</dt><dd>{{ c.subscribers|compact }}</dd></div>
+          <div><dt>Gift</dt><dd>{{ c.subscribers|compact }}</dd></div>
           <div><dt>Views</dt><dd>{{ s.views|compact }}</dd></div>
           <div><dt>Words</dt><dd>{{ c.words|compact }}</dd></div>
           <div><dt>Status</dt><dd>{{ s.get_status_display }}</dd></div>

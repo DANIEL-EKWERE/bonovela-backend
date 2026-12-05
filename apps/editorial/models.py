@@ -30,6 +30,10 @@ def _id_upload(instance, filename):
     return f'id-documents/{uuid.uuid4().hex}.{ext}'
 
 
+def _contract_upload(instance, filename):
+    return f'contracts/{uuid.uuid4().hex}.pdf'
+
+
 class ContractApplication(models.Model):
     """An author applying to sign a story.
 
@@ -515,9 +519,14 @@ class ContractTemplate(models.Model):
     admins change it; every save is a new version (the old ones are kept).
     Placeholders: {book_title} {author_name} {pen_name} {contract_type} {date}
     and the signature places {author_signature} {bonovela_signature}
-    {author_signed_date} {bonovela_signed_date} {bonovela_signer}."""
+    {author_signed_date} {bonovela_signed_date} {bonovela_signer}.
+
+    With a PDF uploaded, the PDF is the contract: each author gets a copy with
+    a details & signatures page (their legal name) added, and the PDF's form
+    fields named like the placeholders filled in."""
 
     body = models.TextField()
+    pdf = models.FileField(upload_to=_contract_upload, storage=private_storage, blank=True)
     version = models.PositiveIntegerField(default=1)
     updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -541,6 +550,13 @@ class ContractTemplate(models.Model):
         'Signed for Bonovela:\n{bonovela_signature}\nName: {bonovela_signer}\nDate: {bonovela_signed_date}'
     )
 
+    # What the dashboard shows beside an uploaded PDF.
+    PDF_DETAILS = (
+        'CONTRACT DETAILS\n\n'
+        'Book: "{book_title}"\nAuthor (legal name): {author_name}\nPen name: {pen_name}\n'
+        'Contract type: {contract_type}\nDate: {date}'
+    )
+
     class Meta:
         ordering = ['-version']
 
@@ -551,9 +567,11 @@ class ContractTemplate(models.Model):
     def _values(self, story, contract_type, app=None):
         from django.utils import timezone as tz
         author = story.author
+        # The legal name from the author's application, never the pen name.
+        named = app or story.applications.exclude(first_name='', surname='').first()
         day = lambda d: tz.localtime(d).strftime('%d %B %Y') if d else '________________'  # noqa: E731
         return {'book_title': story.display_title,
-                'author_name': app.signer_name if app else (author.get_full_name() or author.display_name),
+                'author_name': named.signer_name if named else (author.get_full_name() or author.display_name),
                 'pen_name': author.pen_name or author.display_name, 'contract_type': contract_type.lower(),
                 'date': tz.localdate().strftime('%d %B %Y'),
                 'author_signed_date': day(app and app.author_signed_at),
@@ -561,6 +579,8 @@ class ContractTemplate(models.Model):
                 'bonovela_signer': (app and app.platform_signature_name) or 'Bonovela Editorial'}
 
     def _body(self):
+        if self.pdf:
+            return self.PDF_DETAILS + self.SIGNATURES
         body = self.body.replace('{signatures}', self.SIGNATURES)
         if '{author_signature}' not in body:  # older templates: add the signature block
             body += self.SIGNATURES

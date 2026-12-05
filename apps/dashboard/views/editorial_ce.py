@@ -9,6 +9,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib import messages
 from django.db.models import Count, Q, Sum
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -22,7 +23,7 @@ from apps.users.ids import user_q
 from apps.users.models import IPLog, User
 from apps.wallet.models import AuthorEarning, PayoutMethod, PayoutMethodChange, Transaction
 
-from .editorial import chief_area, run
+from .editorial import _book_or_403, chief_area, editor_area, run
 
 
 def _back(request, **extra):
@@ -48,6 +49,7 @@ def contracts(request):
                 ok='Signed for Bonovela — the book is now signed. Publish it from App Publishing Control.')
         elif action == 'template':
             run(request, services.update_contract_template, request.user, request.POST.get('body', ''),
+                request.FILES.get('pdf'), bool(request.POST.get('remove_pdf')),
                 ok='Contract template saved as a new version.')
         return _back(request)
     tabs = [('send', 'To send', App.objects.filter(status__in=[App.STATUS_SE_APPROVED, App.STATUS_PENDING])),
@@ -56,15 +58,40 @@ def contracts(request):
             ('signed', 'Signed', App.objects.filter(status=App.STATUS_SIGNED))]
     rows = next((qs for k, _, qs in tabs if k == tab), None)
     template = ContractTemplate.current()
-    sample = Story.objects.filter(is_signed=True).first()
+    sample = Story.objects.filter(is_signed=True).first() or Story.objects.filter(applications__isnull=False).first()
     return render(request, 'dashboard/editorial/ce_contracts.html', {
         'tab': tab, 'tabs': [(k, label, qs.count()) for k, label, qs in tabs],
         'rows': rows.select_related('story', 'story__author', 'se', 'ce').order_by('status', '-updated_at')[:200]
         if rows is not None else [],
         'template': template, 'versions': ContractTemplate.objects.select_related('updated_by')[:10],
         'preview': template.render(sample) if sample else template.body,
-        'contract_types': App.CONTRACT_CHOICES,
+        'contract_types': App.CONTRACT_CHOICES, 'sample': sample,
     })
+
+
+@editor_area
+def contract_pdf(request, pk):
+    """The contract PDF made out to one application's author (pk 0: a
+    preview of the current template on a sample book)."""
+    from apps.editorial import contract_pdf as pdfs
+    template = ContractTemplate.current()
+    if pk:
+        app = get_object_or_404(App.objects.select_related('story__author'), pk=pk)
+        _book_or_403(request, app.story_id)
+        story = app.story
+    else:
+        story = Story.objects.filter(is_signed=True).first() or Story.objects.filter(applications__isnull=False).first()
+        app = story and story.applications.first()
+    if not template.pdf or not story:
+        raise Http404
+    return pdf_response(pdfs.build(template, story, app), story)
+
+
+def pdf_response(data, story):
+    response = HttpResponse(data, content_type='application/pdf')
+    response['Content-Disposition'] = f'inline; filename="Bonovela contract - {story.book_code or story.pk}.pdf"'
+    response['Cache-Control'] = 'private, no-store'
+    return response
 
 
 # ── App Publishing Control ───────────────────────────────────────────────────

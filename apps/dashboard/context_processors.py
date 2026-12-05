@@ -114,7 +114,7 @@ ADMIN_NAV = [
 ]
 
 
-def _items(nav, path, lv=None):
+def _items(nav, path, lv=None, counts=None):
     out = []
     for name, icon, label, *extra in nav:
         extra = extra[0] if extra else {}
@@ -126,7 +126,10 @@ def _items(nav, path, lv=None):
             continue
         home = url.rstrip('/').count('/') <= 1
         active = path == url if home else path.startswith(url)
-        out.append({'url': url, 'icon': icon, 'label': label, 'active': active, **extra})
+        item = {'url': url, 'icon': icon, 'label': label, 'active': active, **extra}
+        if (counts or {}).get(name):  # a pending count replaces a static badge
+            item['badge'] = counts[name]
+        out.append(item)
     # Area roots are only active on an exact match; fall back to the first item.
     if out and not any(i['active'] for i in out):
         out[0]['active'] = path.rstrip('/') == out[0]['url'].rstrip('/')
@@ -136,13 +139,15 @@ def _items(nav, path, lv=None):
 def dashboard_globals(request):
     path = request.path
     user = getattr(request, 'user', None)
-    area, nav, lv = None, [], None
+    area, nav, lv, counts = None, [], None, None
     if path.startswith('/author'):
         area, nav = 'Author Center', AUTHOR_NAV
     elif path.startswith('/editorial'):
         from apps.editorial.team import level
         if user and user.is_authenticated:
+            from apps.editorial.team import nav_counts
             lv = level(user)
+            counts = nav_counts(user)
         area = {'ce': 'Chief Editor', 'se': 'Senior Editor'}.get(lv, 'Editorial')
         nav = EDITORIAL_NAV
     # elif path.startswith('/drama-studio'):
@@ -174,12 +179,15 @@ def dashboard_globals(request):
         if admin:
             areas.append(('Admin', reverse('dashboard:admin_home')))
 
+    items = _items(nav, path, lv, counts)
     return {
         'brand_name': 'Bonovela',
         'finance_member': getattr(request, 'finance_member', None),
         'marketing_member': getattr(request, 'marketing_member', None),
         'ads_connected': getattr(request, 'ads_connected', True),
         'area': area,
-        'nav': _items(nav, path, lv),
+        'nav': items,
+        # Pending items in total, for the mobile menu button.
+        'nav_pending': sum(i['badge'] for i in items if isinstance(i.get('badge'), int)),
         'areas': areas,
     }

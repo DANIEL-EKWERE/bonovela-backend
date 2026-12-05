@@ -196,17 +196,23 @@ def publish_in_app(editor, story, publish: bool = True):
     return story
 
 
-def update_contract_template(editor, body: str):
-    """Only the Chief Editor and admins change the contract template."""
+def update_contract_template(editor, body: str, pdf=None, remove_pdf=False):
+    """Only the Chief Editor and admins change the contract template. An
+    uploaded PDF becomes the contract; the text stays as the fallback."""
+    from . import contract_pdf
     from .models import ContractTemplate
     _require(editor, User.ROLE_CE)
     body = (body or '').strip()
     if len(body) < 50:
         raise ValidationError('The contract text is too short.')
+    if pdf:
+        contract_pdf.validate(pdf)
     current = ContractTemplate.current()
-    if body == current.body:
+    if body == current.body and not pdf and not (remove_pdf and current.pdf):
         return current
-    return ContractTemplate.objects.create(body=body, version=current.version + 1, updated_by=editor)
+    return ContractTemplate.objects.create(
+        body=body, version=current.version + 1, updated_by=editor,
+        pdf=pdf or ('' if remove_pdf else current.pdf.name))
 
 
 # ── Payment detail changes ───────────────────────────────────────────────────

@@ -11,6 +11,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Max, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -270,7 +271,6 @@ def _signed_story_edit(request, story, step):
 
 
 def _url(name, *args):
-    from django.urls import reverse
     return reverse(name, args=args)
 
 
@@ -494,9 +494,9 @@ def signing(request, pk):
         'story': story, 'app': app, 'published': published,
         'contract_text': ContractTemplate.current().render(story, app.get_contract_type_display() if app else ''),
         'originality': originality,
-        'contract_parts': app.contract_parts() if app and app.status in (
-            ContractApplication.STATUS_CONTRACT_SENT, ContractApplication.STATUS_AUTHOR_SIGNED,
-            ContractApplication.STATUS_SIGNED) else [],
+        'contract_parts': app.contract_parts() if app and app.status in _CONTRACT_SHOWN else [],
+        'pdf_url': app and app.status in _CONTRACT_SHOWN and ContractTemplate.current().pdf
+        and reverse('dashboard:author_contract_pdf', args=[story.pk]),
         'completion': completion,
         'completion_open': completion and completion.status in ('pending', 'recommended'),
         # Short stories can request completion once signed; long stories once marked Completed.
@@ -504,6 +504,25 @@ def signing(request, pk):
         and (story.is_short or story.status == Story.STATUS_COMPLETED),
         'min_words': settings.BONOVELA['CONTRACT_MIN_WORDS'],
     })
+
+
+_CONTRACT_SHOWN = (ContractApplication.STATUS_CONTRACT_SENT, ContractApplication.STATUS_AUTHOR_SIGNED,
+                   ContractApplication.STATUS_SIGNED)
+
+
+@author_area
+def contract_pdf(request, pk):
+    """The uploaded contract PDF, made out to this author once it was sent."""
+    from apps.editorial import contract_pdf as pdfs
+    from apps.editorial.models import ContractTemplate
+
+    from .editorial_ce import pdf_response
+    story = _story(request, pk)
+    app = story.applications.first()
+    template = ContractTemplate.current()
+    if not (app and app.status in _CONTRACT_SHOWN and template.pdf):
+        raise Http404
+    return pdf_response(pdfs.build(template, story, app), story)
 
 
 def _can_start_application(request, story):

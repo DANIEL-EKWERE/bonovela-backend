@@ -35,6 +35,7 @@ urlpatterns = [
     path('author/stories/<int:pk>/signing/', author.signing, name='author_signing'),
     path('author/stories/<int:pk>/pay-to-read/', author.pay_to_read, name='author_pay_to_read'),
     path('author/stories/<int:pk>/contract/', author.contract_application, name='author_contract'),
+    path('author/stories/<int:pk>/contract/pdf/', author.contract_pdf, name='author_contract_pdf'),
     path('author/discover/', author.discover, name='author_discover'),
     path('author/calendar/', author.update_calendar, name='author_calendar'),
     path('author/comments/', author.comments, name='author_comments'),
@@ -71,6 +72,7 @@ urlpatterns = [
     path('editorial/chapter-edits/', editorial.chapter_edits, name='editorial_chapter_edits'),
     # Chief Editor workspace
     path('editorial/contracts/', ce.contracts, name='editorial_contracts'),
+    path('editorial/contracts/<int:pk>/pdf/', ce.contract_pdf, name='editorial_contract_pdf'),
     path('editorial/publishing/', ce.publishing, name='editorial_publishing'),
     path('editorial/payment-changes/', ce.payment_changes, name='editorial_payment_changes'),
     path('editorial/duplicate-accounts/', ce.duplicate_accounts, name='editorial_duplicate_accounts'),

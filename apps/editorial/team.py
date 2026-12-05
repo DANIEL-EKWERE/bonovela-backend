@@ -346,3 +346,42 @@ def open_items(user):
         'pending_recommendations': Recommendation.objects.filter(status=Recommendation.STATUS_PENDING).filter(
             Q(recommended_by=user) if level(user) != CE else Q()).count(),
     }
+
+
+def nav_counts(user):
+    """Items waiting for this editor, by nav URL name — the sidebar badges."""
+    from apps.catalog.models import ChapterRevision, StoryRevision
+    from apps.engagement.models import Report
+    from apps.wallet.models import PayoutMethodChange
+
+    from .models import AuthorAppeal, CompletionApplication, PayToReadApplication, PromotionRequest
+    lv = level(user)
+    books = scope_books(user)
+    apps = ContractApplication.objects.filter(story__in=books)
+    queue = [ContractApplication.STATUS_PENDING] + ([ContractApplication.STATUS_SE_APPROVED] if lv == CE else [])
+    open_ = open_items(user)
+    counts = {
+        'dashboard:editorial_queue': apps.filter(status__in=queue).count(),
+        'dashboard:editorial_completion': CompletionApplication.objects.filter(story__in=books, status__in=[
+            CompletionApplication.STATUS_PENDING, CompletionApplication.STATUS_RECOMMENDED]).count(),
+        'dashboard:editorial_chapter_edits':
+            ChapterRevision.objects.filter(chapter__story__in=books, status=ChapterRevision.STATUS_PENDING).count()
+            + StoryRevision.objects.filter(story__in=books, status=StoryRevision.STATUS_PENDING).count(),
+        'dashboard:editorial_pay_to_read': PayToReadApplication.objects.filter(
+            story__in=books, status=PayToReadApplication.STATUS_PENDING).count(),
+        'dashboard:editorial_escalations': open_['open_escalations'] + open_['pending_recommendations'],
+    }
+    if lv == CE:
+        counts.update({
+            'dashboard:editorial_promotions': PromotionRequest.objects.filter(
+                status=PromotionRequest.STATUS_PENDING).count(),
+            'dashboard:editorial_contracts': ContractApplication.objects.filter(status__in=[
+                ContractApplication.STATUS_SE_APPROVED, ContractApplication.STATUS_AUTHOR_SIGNED]).count(),
+            'dashboard:editorial_publishing': Story.objects.filter(is_signed=True, is_removed=False,
+                                                                   in_app=False).count(),
+            'dashboard:editorial_payment_changes': PayoutMethodChange.objects.filter(
+                status=PayoutMethodChange.STATUS_PENDING).count(),
+            'dashboard:editorial_complaints': Report.objects.filter(is_resolved=False).count()
+            + AuthorAppeal.objects.filter(status=AuthorAppeal.STATUS_OPEN).count(),
+        })
+    return counts
