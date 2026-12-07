@@ -2,6 +2,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path, re_path
+from django.views.generic import TemplateView
 from django.views.static import serve
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
@@ -11,6 +12,11 @@ urlpatterns = [
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('api/', include('apps.api.urls')),
+    # Public legal pages (linked from sign-up; the apps can link here too).
+    path('terms/', TemplateView.as_view(template_name='legal/terms.html', extra_context={'updated': '7 December 2026'}),
+         name='terms'),
+    path('privacy/', TemplateView.as_view(template_name='legal/privacy.html',
+                                          extra_context={'updated': '7 December 2026'}), name='privacy'),
     path('', include('apps.dashboard.urls')),
 ]
 

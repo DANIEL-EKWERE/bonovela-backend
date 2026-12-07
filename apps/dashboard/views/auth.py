@@ -29,6 +29,46 @@ class LoginView(auth_views.LoginView):
         return response
 
 
+def signup(request):
+    """Create a Bonovela account on the web: the same rules as the app. The
+    account starts as a reader and becomes an author from the Author Center."""
+    from django.shortcuts import render
+
+    from apps.api.serializers import RegisterSerializer
+    from apps.users.emails import needs_verification, send_verification
+    from apps.users.ip import record
+    if request.user.is_authenticated:
+        return redirect('dashboard:home')
+    data = {k: request.POST.get(k, '').strip() for k in ('first_name', 'last_name', 'pen_name', 'email')}
+    errors = {}
+    if request.method == 'POST':
+        if not data['first_name'] or not data['last_name']:
+            errors['name'] = 'Enter your first and last name.'
+        if request.POST.get('password', '') != request.POST.get('password2', ''):
+            errors['password2'] = 'The passwords do not match.'
+        if not request.POST.get('agree'):
+            errors['agree'] = 'Please accept the Terms of Service and Privacy Policy.'
+        ser = RegisterSerializer(data={'email': data['email'], 'password': request.POST.get('password', ''),
+                                       'name': data['pen_name']})
+        if not ser.is_valid():
+            errors.update({k: v[0] for k, v in ser.errors.items()})
+        if not errors:
+            user = ser.save()
+            user.first_name, user.last_name = data['first_name'][:150], data['last_name'][:150]
+            user.save(update_fields=['first_name', 'last_name'])
+            record(user, request, 'signup')
+            if needs_verification(user):
+                send_verification(user)
+                return render(request, 'dashboard/account_message.html', {
+                    'title': 'Check your email 📬',
+                    'message': f'We sent an activation link to {user.email}. Tap it to activate your account, '
+                               'then sign in.'})
+            from django.contrib.auth import login
+            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+            return redirect('dashboard:home')
+    return render(request, 'dashboard/signup.html', {'data': data, 'errors': errors})
+
+
 @login_required
 def home(request):
     """Send each role to its own area."""
@@ -72,7 +112,7 @@ def verify_email(request, uidb64, token):
         user.save(update_fields=['email_verified'])
     return render(request, 'dashboard/account_message.html', {
         'title': 'Account activated 🎉' if ok else 'Link expired',
-        'message': 'Your Bonovela account is active. Open the Bonovela app and sign in.' if ok else
+        'message': 'Your Bonovela account is active. Sign in on the Bonovela app or website.' if ok else
         'This activation link is no longer valid. Open the app and sign in to get a new one.',
     })
 

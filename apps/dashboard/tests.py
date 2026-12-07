@@ -1923,3 +1923,26 @@ class AuthorCorrectionsTests(TestCase):
         self.assertEqual((r.status_code, r.data['edit']['status']), (200, 'draft'))
         r = api.patch(path, {'content': other.content + ' More.', 'submit_for_review': True}, format='json')
         self.assertEqual((r.status_code, r.data['edit']['status']), (202, 'pending'))
+
+
+class SignupTests(TestCase):
+    def test_signup_creates_reader_and_sends_activation(self):
+        from django.core import mail
+        login = self.client.get('/login/')
+        self.assertContains(login, '/signup/')
+        self.assertNotContains(login, 'Author Center · Editorial · Admin')
+        form = {'first_name': 'Ada', 'last_name': 'Okafor', 'pen_name': 'Moon Quill', 'email': 'Ada@Example.com',
+                'password': 'Quill_2026x', 'password2': 'Quill_2026x', 'agree': '1'}
+        for url in ('/terms/', '/privacy/'):
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+        self.assertContains(self.client.post('/signup/', {**form, 'agree': ''}), 'Please accept the Terms')
+        r = self.client.post('/signup/', {**form, 'password2': 'other123'})
+        self.assertContains(r, 'The passwords do not match.')
+        self.assertContains(self.client.post('/signup/', {**form, 'password': 'short', 'password2': 'short'}),
+                            '6–18 characters')
+        r = self.client.post('/signup/', form)
+        self.assertContains(r, 'Check your email')
+        user = User.objects.get(email='ada@example.com')
+        self.assertEqual((user.get_full_name(), user.pen_name, user.role), ('Ada Okafor', 'Moon Quill', 'reader'))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertContains(self.client.post('/signup/', form), 'already signed up')

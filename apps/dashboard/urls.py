@@ -11,6 +11,7 @@ app_name = 'dashboard'
 urlpatterns = [
     path('', auth.home, name='home'),
     path('login/', auth.LoginView.as_view(), name='login'),
+    path('signup/', auth.signup, name='signup'),
     path('logout/', LogoutView.as_view(next_page='dashboard:login'), name='logout'),
     path('verify-email/<uidb64>/<token>/', auth.verify_email, name='verify_email'),
     path('password-reset/', auth.password_reset_request, name='password_reset'),
