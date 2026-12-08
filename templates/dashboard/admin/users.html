@@ -20,12 +20,42 @@
     <td class="hide-mobile nowrap small">{{ u.wallet.coins|default:0 }} coins · {{ u.wallet.vouchers|default:0 }} vouchers</td>
     <td class="hide-mobile">{{ u.n_stories }}</td>
     <td class="hide-mobile nowrap small">{{ u.date_joined|date:"M d, Y" }}</td>
-    <td>{% if u != user %}
+    <td><div class="row" style="gap:6px;justify-content:flex-end">
+      <button type="button" class="btn sm outline" data-open="editUser" data-edit-user
+        data-url="{% url 'dashboard:admin_user_action' u.pk %}" data-first="{{ u.first_name }}" data-last="{{ u.last_name }}"
+        data-pen="{{ u.pen_name }}" data-email="{{ u.email }}" data-about="{{ u.about }}" data-name="{{ u.display_name }}"><i class="ph ph-pencil-simple"></i> Edit</button>
+      {% if u != user %}
       <form method="post" action="{% url 'dashboard:admin_user_action' u.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
         {% if u.is_suspended %}<button class="btn sm ghost" name="action" value="unsuspend">Reinstate</button>
         {% else %}<button class="btn sm ghost" name="action" value="suspend" onclick="return confirm('Suspend {{ u.display_name|escapejs }}?')" style="color:var(--error)">Suspend</button>{% endif %}
-      </form>{% endif %}</td>
+      </form>{% endif %}</div></td>
   </tr>
   {% empty %}<tr><td colspan="6" class="muted">No users match.</td></tr>{% endfor %}
 </table></div>
+
+<div class="sheet" id="editUser"><div class="panel">
+  <form method="post" id="editUserForm">{% csrf_token %}<input type="hidden" name="action" value="edit"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <div class="row between" style="margin-bottom:12px"><h2>Edit <span id="editUserName"></span></h2><button type="button" class="icon-btn" data-close><i class="ph ph-x"></i></button></div>
+    <div class="row" style="gap:10px">
+      <label class="field grow"><span class="label">First name</span><input type="text" name="first_name" maxlength="150"></label>
+      <label class="field grow"><span class="label">Last name</span><input type="text" name="last_name" maxlength="150"></label>
+    </div>
+    <label class="field"><span class="label">Pen name</span><input type="text" name="pen_name" maxlength="60">
+      <span class="hint">Shown to readers. The legal name on contract applications is kept separately.</span></label>
+    <label class="field"><span class="label">Email</span><input type="email" name="email" required>
+      <span class="hint">Changing it means the user must confirm the new address before signing in again.</span></label>
+    <label class="field"><span class="label">Bio</span><textarea name="about" rows="3" maxlength="500"></textarea></label>
+    <button class="btn block">Save changes</button>
+  </form>
+</div></div>
+<script>
+  // Fill the shared edit form from the row's Edit button.
+  document.querySelectorAll('[data-edit-user]').forEach((b) => b.addEventListener('click', () => {
+    const f = document.getElementById('editUserForm');
+    f.action = b.dataset.url;
+    f.first_name.value = b.dataset.first; f.last_name.value = b.dataset.last;
+    f.pen_name.value = b.dataset.pen; f.email.value = b.dataset.email; f.about.value = b.dataset.about;
+    document.getElementById('editUserName').textContent = b.dataset.name;
+  }));
+</script>
 {% endblock %}

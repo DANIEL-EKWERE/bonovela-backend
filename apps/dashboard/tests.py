@@ -1962,3 +1962,29 @@ class LogoutTests(TestCase):
             self.assertGreaterEqual(html.count('action="/logout/"'), 3, role)
             self.client.post('/logout/')
             self.assertEqual(self.client.get(url).status_code, 302, role)  # signed out
+
+
+class AdminEditUserTests(TestCase):
+    def test_admin_edits_names_pen_name_and_email(self):
+        admin = User.objects.create_user(email='boss@example.com', password='Quill_2026x', role=User.ROLE_ADMIN)
+        author = User.objects.create_user(email='ada@example.com', password='Quill_2026x', role=User.ROLE_AUTHOR,
+                                          pen_name='Old Pen', email_verified=True)
+        User.objects.create_user(email='taken@example.com', password='Quill_2026x')
+        url = f'/admin-panel/users/{author.pk}/'
+        form = {'action': 'edit', 'first_name': 'Ada', 'last_name': ' Okafor ', 'pen_name': 'Moon  Quill',
+                'email': 'ada@example.com', 'about': 'Writes romance.'}
+        self.client.force_login(author)
+        self.assertEqual(self.client.post(url, form).status_code, 403)  # admins only
+        self.client.force_login(admin)
+        self.assertContains(self.client.get('/admin-panel/users/'), 'data-edit-user')
+        self.client.post(url, form)
+        author.refresh_from_db()
+        self.assertEqual((author.get_full_name(), author.pen_name, author.about, author.email_verified),
+                         ('Ada Okafor', 'Moon Quill', 'Writes romance.', True))
+        self.client.post(url, {**form, 'email': 'TAKEN@example.com'})
+        self.client.post(url, {**form, 'pen_name': ''})
+        author.refresh_from_db()
+        self.assertEqual((author.email, author.pen_name), ('ada@example.com', 'Moon Quill'))  # both refused
+        self.client.post(url, {**form, 'email': 'New@Example.com'})
+        author.refresh_from_db()
+        self.assertEqual((author.email, author.email_verified), ('new@example.com', False))

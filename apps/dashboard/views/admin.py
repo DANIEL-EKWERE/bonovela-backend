@@ -99,11 +99,42 @@ def user_action(request, pk):
             target.role = new
             target.save(update_fields=['role'])
             messages.success(request, f'{target.display_name} is now {target.get_role_display()}.')
+    elif action == 'edit':
+        _edit_user(request, target)
     elif action in ('suspend', 'unsuspend'):
         target.is_suspended = action == 'suspend'
         target.save(update_fields=['is_suspended'])
         messages.success(request, f'{target.display_name} {"suspended" if target.is_suspended else "reinstated"}.')
     return redirect(request.POST.get('next') or 'dashboard:admin_users')
+
+
+def _edit_user(request, target):
+    """Admin edits a user's name, pen name, bio and email. A new email must
+    be confirmed again (the activation link goes to the new address)."""
+    from django.core.validators import validate_email
+    from django.core.exceptions import ValidationError
+    data = {k: ' '.join(request.POST.get(k, '').split()) for k in ('first_name', 'last_name', 'pen_name', 'email')}
+    email = data['email'].lower()
+    try:
+        validate_email(email)
+    except ValidationError:
+        messages.error(request, 'Enter a valid email address.')
+        return
+    if User.objects.filter(email__iexact=email).exclude(pk=target.pk).exists():
+        messages.error(request, f'{email} already belongs to another account.')
+        return
+    if target.role == User.ROLE_AUTHOR and not data['pen_name']:
+        messages.error(request, "An author's pen name can't be empty.")
+        return
+    target.first_name, target.last_name = data['first_name'][:150], data['last_name'][:150]
+    target.pen_name, target.about = data['pen_name'][:60], request.POST.get('about', '').strip()[:500]
+    fields = ['first_name', 'last_name', 'pen_name', 'about']
+    if email != target.email.lower():
+        target.email, target.email_verified = email, False
+        fields += ['email', 'email_verified']
+    target.save(update_fields=fields)
+    note = ' They must confirm the new email next time they sign in.' if 'email' in fields else ''
+    messages.success(request, f'{target.display_name} updated.{note}')
 
 
 @admin_area
