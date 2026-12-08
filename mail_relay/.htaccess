@@ -1,0 +1,5 @@
+# Only send.php is reachable; config.php and this folder's listing are not.
+Options -Indexes
+<Files "config.php">
+    Require all denied
+</Files>

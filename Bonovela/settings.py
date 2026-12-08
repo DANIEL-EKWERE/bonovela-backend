@@ -184,7 +184,12 @@ EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
 EMAIL_USE_SSL = config('EMAIL_USE_SSL', default=EMAIL_PORT == 465, cast=bool)
 EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=not EMAIL_USE_SSL, cast=bool)
 EMAIL_TIMEOUT = 20
-EMAIL_BACKEND = ('django.core.mail.backends.smtp.EmailBackend' if EMAIL_HOST
+# Render's free plan blocks SMTP ports: there, send over HTTPS through the
+# mail relay on the Truehost hosting (mail_relay/). It wins over EMAIL_HOST.
+MAIL_RELAY_URL = config('MAIL_RELAY_URL', default='')
+MAIL_RELAY_KEY = config('MAIL_RELAY_KEY', default='')
+EMAIL_BACKEND = ('apps.users.mail_backends.RelayBackend' if MAIL_RELAY_URL and MAIL_RELAY_KEY
+                 else 'django.core.mail.backends.smtp.EmailBackend' if EMAIL_HOST
                  else 'django.core.mail.backends.console.EmailBackend')
 DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='Bonovela <noreply@bonovela.com>')
 # Public address of this site, for links and images in emails.

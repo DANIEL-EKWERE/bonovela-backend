@@ -20,8 +20,11 @@ class LoginView(auth_views.LoginView):
             return redirect('dashboard:login')
         from apps.users.emails import needs_verification, send_verification
         if needs_verification(form.get_user()):
-            send_verification(form.get_user())
-            messages.error(self.request, 'Please confirm your email first. We just sent you a new activation link.')
+            if send_verification(form.get_user()):
+                messages.error(self.request, 'Please confirm your email first. We just sent you a new activation link.')
+            else:
+                messages.error(self.request, "Please confirm your email first. We couldn't send a new activation "
+                                             'link just now; try again in a few minutes.')
             return redirect('dashboard:login')
         response = super().form_valid(form)
         from apps.users.ip import record
@@ -58,11 +61,15 @@ def signup(request):
             user.save(update_fields=['first_name', 'last_name'])
             record(user, request, 'signup')
             if needs_verification(user):
-                send_verification(user)
+                if not send_verification(user):
+                    return render(request, 'dashboard/account_message.html', {
+                        'title': 'Account created',
+                        'message': f"We couldn't send the activation email to {user.email} just now. Try signing in "
+                                   'in a few minutes and we will send a new link.'})
                 return render(request, 'dashboard/account_message.html', {
                     'title': 'Check your email 📬',
                     'message': f'We sent an activation link to {user.email}. Tap it to activate your account, '
-                               'then sign in.'})
+                               'then sign in. Check your spam folder if it is not in your inbox.'})
             from django.contrib.auth import login
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
             return redirect('dashboard:home')
