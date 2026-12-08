@@ -25,18 +25,19 @@ class RelayBackend(BaseEmailBackend):
 
     def _send(self, msg):
         # The relay fixes the sender address; only the display name travels.
-        payload = {'to': list(msg.to) + list(msg.cc) + list(msg.bcc), 'subject': msg.subject, 'text': msg.body,
-                   'from_name': parseaddr(msg.from_email)[0]}
+        key = settings.MAIL_RELAY_KEY.strip()
+        # The key goes in the body as well: some shared hosts drop custom headers.
+        payload = {'key': key, 'to': list(msg.to) + list(msg.cc) + list(msg.bcc), 'subject': msg.subject,
+                   'text': msg.body, 'from_name': parseaddr(msg.from_email)[0]}
         if msg.reply_to:
             payload['reply_to'] = parseaddr(msg.reply_to[0])[1]
         for content, mimetype in getattr(msg, 'alternatives', []):
             if mimetype == 'text/html':
                 payload['html'] = content
-        request = urllib.request.Request(settings.MAIL_RELAY_URL, data=json.dumps(payload).encode(), method='POST',
-                                         headers={'X-Relay-Key': settings.MAIL_RELAY_KEY,
-                                                  'Content-Type': 'application/json',
-                                                  # Some shared-host firewalls reject Python's default agent.
-                                                  'User-Agent': 'Bonovela/1.0'})
+        request = urllib.request.Request(
+            settings.MAIL_RELAY_URL.strip(), data=json.dumps(payload).encode(), method='POST',
+            # Some shared-host firewalls reject Python's default agent.
+            headers={'X-Relay-Key': key, 'Content-Type': 'application/json', 'User-Agent': 'Bonovela/1.0'})
         try:
             with urllib.request.urlopen(request, timeout=20) as response:
                 result = json.loads(response.read() or b'{}')

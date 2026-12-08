@@ -17,7 +17,7 @@ class RelayBackendTests(SimpleTestCase):
         request = urlopen.call_args[0][0]
         body = json.loads(request.data)
         self.assertEqual(request.full_url, 'https://bonovela.com/mail-relay/send.php')
-        self.assertEqual(request.get_header('X-relay-key'), 'test-key')
+        self.assertEqual((request.get_header('X-relay-key'), body['key']), ('test-key', 'test-key'))
         self.assertEqual((body['to'], body['from_name'], body['text']), (['ada@example.com'], 'Bonovela', 'plain text'))
         self.assertIn('https://x', body['html'])
 
