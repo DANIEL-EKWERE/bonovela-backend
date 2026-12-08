@@ -1931,6 +1931,8 @@ class SignupTests(TestCase):
         login = self.client.get('/login/')
         self.assertContains(login, '/signup/')
         self.assertNotContains(login, 'Author Center · Editorial · Admin')
+        self.assertContains(login, 'Show password')  # the eye toggle on password fields
+        self.assertContains(self.client.get('/signup/'), 'Show password')
         form = {'first_name': 'Ada', 'last_name': 'Okafor', 'pen_name': 'Moon Quill', 'email': 'Ada@Example.com',
                 'password': 'Quill_2026x', 'password2': 'Quill_2026x', 'agree': '1'}
         for url in ('/terms/', '/privacy/'):
