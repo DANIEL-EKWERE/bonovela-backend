@@ -1946,3 +1946,17 @@ class SignupTests(TestCase):
         self.assertEqual((user.get_full_name(), user.pen_name, user.role), ('Ada Okafor', 'Moon Quill', 'reader'))
         self.assertEqual(len(mail.outbox), 1)
         self.assertContains(self.client.post('/signup/', form), 'already signed up')
+
+
+class LogoutTests(TestCase):
+    def test_every_area_offers_logout_on_mobile(self):
+        pages = {User.ROLE_AUTHOR: '/author/', User.ROLE_SE: '/editorial/', User.ROLE_CE: '/editorial/'}
+        for role, url in pages.items():
+            user = User.objects.create_user(email=f'{role}@example.com', password='Quill_2026x', role=role,
+                                            email_verified=True)
+            self.client.force_login(user)
+            html = self.client.get(url, follow=True).content.decode()
+            # Desktop sidebar, mobile account menu and the More sheet.
+            self.assertGreaterEqual(html.count('action="/logout/"'), 3, role)
+            self.client.post('/logout/')
+            self.assertEqual(self.client.get(url).status_code, 302, role)  # signed out

@@ -55,12 +55,13 @@
       <h1>{% block heading %}{{ area }}{% endblock %}</h1>
       {% block actions %}{% endblock %}
       <button type="button" class="icon-btn hide-desktop" data-theme-toggle title="Theme"><i class="ph ph-circle-half"></i></button>
-      {% if areas|length > 1 %}
+      {% if user.is_authenticated %}
       <details class="hide-desktop" style="position:relative">
-        <summary class="icon-btn" style="list-style:none"><i class="ph ph-dots-three-outline"></i></summary>
-        <div class="card" style="position:absolute;right:0;top:44px;min-width:200px;box-shadow:0 8px 30px rgba(0,0,0,.12);z-index:40">
-          {% for name, url in areas %}<a class="side-link" href="{{ url }}">{{ name }}</a>{% endfor %}
-          <form method="post" action="{% url 'dashboard:logout' %}">{% csrf_token %}<button class="side-link" style="border:0;background:none;width:100%;cursor:pointer;font:inherit">Log out</button></form>
+        <summary class="icon-btn" style="list-style:none" aria-label="Account"><i class="ph ph-dots-three-outline"></i></summary>
+        <div class="card" style="position:absolute;right:0;top:44px;min-width:220px;box-shadow:0 8px 30px rgba(0,0,0,.12);z-index:40">
+          <div class="hint truncate" style="padding:4px 12px 8px">{{ user.display_name }} · {{ user.get_role_display }}</div>
+          {% if areas|length > 1 %}{% for name, url in areas %}<a class="side-link" href="{{ url }}"><i class="ph ph-arrows-left-right"></i>{{ name }}</a>{% endfor %}{% endif %}
+          {% include 'dashboard/_logout.html' %}
         </div>
       </details>
       {% endif %}
@@ -86,6 +87,7 @@
     {% for item in nav %}
       <a class="side-link {% if item.active %}active{% endif %}" href="{{ item.url }}"><i class="ph ph-{{ item.icon }}"></i><span class="grow">{{ item.label }}</span>{% if item.badge %}<span class="nav-badge">{{ item.badge }}</span>{% endif %}</a>
     {% endfor %}
+    <div style="border-top:1px solid var(--divider);margin-top:8px;padding-top:8px">{% include 'dashboard/_logout.html' %}</div>
   </div></div>
   {% endif %}
   {% endif %}
