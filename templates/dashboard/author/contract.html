@@ -36,7 +36,7 @@
     <h3><span>Residential Address</span></h3>
     <dl><dt>House Address</dt><dd>{{ saved.house_address }}</dd><dt>Street Name</dt><dd>{{ saved.street_name }}</dd><dt>House Number</dt><dd>{{ saved.house_number }}</dd><dt>Country</dt><dd>{{ saved_country|default:saved.country }}</dd><dt>State</dt><dd>{{ saved_state|default:'—' }}</dd></dl>
     <h3><span>Contact Information</span></h3><dl><dt>Phone Number</dt><dd>{{ saved.phone }}</dd></dl>
-    {% if fixed_editor %}<h3><span>Your Editor</span></h3><dl><dt>Editor</dt><dd>{{ fixed_editor.display_name }} <span class="hint" style="display:inline">· assigned to you permanently</span></dd></dl>{% endif %}
+    {% if fixed_editor %}<h3><span>Your Editor</span></h3><dl><dt>Editor</dt><dd>{{ fixed_editor.display_name }} <span class="hint" style="display:inline">· your {% if story.is_short %}Short Stories{% else %}Long Story{% endif %} editor, assigned to you permanently</span></dd></dl>{% endif %}
     <p class="hint" style="margin-top:12px">Something changed? Email <a class="pink" href="mailto:support@bonovela.com">support@bonovela.com</a>.</p>
   </section>
   {% else %}
@@ -122,7 +122,7 @@
       </div>
     </div>
     {% if fixed_editor %}
-    <div class="field"><span class="label">Your Editor</span><div class="row" style="gap:8px"><b>{{ fixed_editor.display_name }}</b><span class="hint">Assigned with your first application. Every book you apply with goes to this editor.</span></div></div>
+    <div class="field"><span class="label">Your Editor</span><div class="row" style="gap:8px"><b>{{ fixed_editor.display_name }}</b><span class="hint">Assigned with your first {% if story.is_short %}Short Stories{% else %}Long Story{% endif %} application. Every {% if story.is_short %}short story{% else %}long story{% endif %} you apply with goes to this editor.</span></div></div>
     {% else %}
     <label class="field"><span class="label req">Choose Editor</span>
       {% if editors %}

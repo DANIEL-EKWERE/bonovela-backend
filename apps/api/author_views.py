@@ -255,7 +255,7 @@ def application_profile(request, pk):
     from apps.editorial import geo
     from apps.editorial.forms import editors_for, permanent_editor, saved_application
     story = _own_story(request, pk)
-    saved, editor = saved_application(request.user), permanent_editor(request.user)
+    saved, editor = saved_application(request.user), permanent_editor(request.user, story)
     return Response({
         'saved': {'first_name': saved.first_name, 'middle_name': saved.middle_name, 'surname': saved.surname,
                   'house_address': saved.house_address, 'street_name': saved.street_name,

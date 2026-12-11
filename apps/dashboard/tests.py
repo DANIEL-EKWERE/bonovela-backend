@@ -1811,6 +1811,42 @@ class AuthorCorrectionsTests(TestCase):
         self.client.force_login(original.author)
         self.assertContains(self.client.get(f'/author/stories/{original.pk}/signing/'), 'Originality screening passed')
 
+    def test_one_permanent_editor_per_desk(self):
+        from apps.editorial import services as editorial
+        from apps.editorial.forms import editors_for
+        from apps.editorial.testdata import application_data
+        a = self.new_author('desk@x.com', 'Desk')
+        api = APIClient()
+        api.force_authenticate(a)
+        long1, short1 = self.book(a, 'Long One', seed='d1'), self.book(a, 'Short One', seed='d2', short=True)
+        novels, shorts = editors_for(long1).first(), editors_for(short1).first()
+        self.assertEqual((novels.desk, shorts.desk), (User.DESK_NOVELS, User.DESK_SHORTS))
+
+        def apply(story, data):
+            r = api.post(f'/api/author/stories/{story.pk}/application/', data, format='multipart')
+            self.assertEqual(r.status_code, 201, r.data)
+            app = ContractApplication.objects.get(story=story)
+            editorial.se_decide(app, app.chosen_editor, 'reject')  # frees the author to apply again
+            return app
+
+        book_only = {'signed_elsewhere': 'no', 'character_details': 'Bea, 30.', 'outline': 'Bea bakes.',
+                     'confirm': 'on'}
+        self.assertEqual(apply(long1, application_data(novels, signed_elsewhere='no')).chosen_editor, novels)
+        # First short story: the long-story editor doesn't carry over; the author picks a Short Stories editor.
+        profile = api.get(f'/api/author/stories/{short1.pk}/application-profile/').data
+        self.assertIsNone(profile['editor'])
+        self.assertEqual({e['id'] for e in profile['editors']}, set(editors_for(short1).values_list('pk', flat=True)))
+        self.client.force_login(a)
+        self.assertContains(self.client.get(f'/author/stories/{short1.pk}/contract/'), 'name="chosen_editor"')
+        self.assertEqual(apply(short1, {**book_only, 'chosen_editor': shorts.pk}).chosen_editor, shorts)
+        # From then on each kind of book goes to the editor chosen for it.
+        short2, long2 = self.book(a, 'Short Two', seed='d3', short=True), self.book(a, 'Long Two', seed='d4')
+        self.assertEqual(api.get(f'/api/author/stories/{short2.pk}/application-profile/').data['editor']['id'],
+                         shorts.pk)
+        self.assertContains(self.client.get(f'/author/stories/{long2.pk}/contract/'), 'your Long Story editor')
+        self.assertEqual(apply(short2, book_only).chosen_editor, shorts)
+        self.assertEqual(apply(long2, book_only).chosen_editor, novels)
+
     def test_returning_author_keeps_details_and_editor(self):
         from apps.editorial.forms import editors_for
         from apps.editorial.testdata import application_data

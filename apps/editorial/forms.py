@@ -35,10 +35,15 @@ def saved_application(author):
             .select_related('chosen_editor').order_by('created_at').first())
 
 
-def permanent_editor(author):
-    """The editor the author chose on their first application, while that
-    editor is still active."""
-    first = (ContractApplication.objects.filter(story__author=author, chosen_editor__isnull=False)
+def desk_for(story):
+    return User.DESK_SHORTS if story.is_short else User.DESK_NOVELS
+
+
+def permanent_editor(author, story):
+    """The editor the author chose on their first application on this book's
+    desk (one for Long Stories, one for Short Stories), while that editor is
+    still active."""
+    first = (ContractApplication.objects.filter(story__author=author, chosen_editor__desk=desk_for(story))
              .select_related('chosen_editor').order_by('created_at').first())
     editor = first and first.chosen_editor
     return editor if editor and editor.is_active and not editor.is_suspended else None
@@ -46,8 +51,7 @@ def permanent_editor(author):
 
 def editors_for(story):
     """Senior Editors on the desk that matches the book."""
-    desk = User.DESK_SHORTS if story.is_short else User.DESK_NOVELS
-    return User.objects.filter(role=User.ROLE_SE, desk=desk, is_active=True, is_suspended=False).order_by(
+    return User.objects.filter(role=User.ROLE_SE, desk=desk_for(story), is_active=True, is_suspended=False).order_by(
         'pen_name', 'username')
 
 
@@ -79,7 +83,7 @@ class ContractApplicationForm(forms.ModelForm):
         # A returning author: personal details and editor come from the first
         # application; only the book information is asked for.
         self.saved = saved_application(story.author)
-        self.editor = permanent_editor(story.author)
+        self.editor = permanent_editor(story.author, story)
         if self.saved:
             for name in [*STEPS[1], *STEPS[2]]:
                 self.fields.pop(name, None)
