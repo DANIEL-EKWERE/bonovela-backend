@@ -182,7 +182,8 @@ EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
 # Port 465 (cPanel hosts such as Truehost) uses SSL instead of TLS.
 EMAIL_USE_SSL = config('EMAIL_USE_SSL', default=EMAIL_PORT == 465, cast=bool)
-EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=not EMAIL_USE_SSL, cast=bool)
+# Never both: SSL wins, even if EMAIL_USE_TLS is left set on the server.
+EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=not EMAIL_USE_SSL, cast=bool) and not EMAIL_USE_SSL
 EMAIL_TIMEOUT = 20
 # Render's free plan blocks SMTP ports: there, send over HTTPS through the
 # mail relay on the Truehost hosting (mail_relay/). It wins over EMAIL_HOST.
@@ -193,7 +194,7 @@ EMAIL_BACKEND = ('apps.users.mail_backends.RelayBackend' if MAIL_RELAY_URL and M
                  else 'django.core.mail.backends.console.EmailBackend')
 DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='Bonovela <noreply@bonovela.com>')
 # Public address of this site, for links and images in emails.
-SITE_URL = config('SITE_URL', default=f'https://{RENDER_HOST}' if RENDER_HOST else 'http://localhost:8000')
+SITE_URL = 'https://bonovela.com'
 
 BONOVELA = {
     'FREE_CHAPTERS': 10,  # novels: chapters 1–10 free
