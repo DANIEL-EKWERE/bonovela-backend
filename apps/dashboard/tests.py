@@ -623,6 +623,23 @@ class ResubmissionFlagTests(TestCase):
         self.assertContains(self.client.get(f'/editorial/books/{app.story_id}/'), 'See more info')
         self.assertContains(self.client.get(f'/editorial/authors/{app.story.author_id}/'), 'Also used by')
 
+    def test_application_page_uses_saved_history_and_rechecks_on_request(self):
+        from unittest import mock
+        app = ContractApplication.objects.get(story__title='Bride of the Lantern Delta')
+        self.as_role('ce')
+        # Opening the page never runs the platform-wide comparison…
+        with mock.patch('apps.editorial.history.find_prior', side_effect=AssertionError('ran on page view')):
+            r = self.client.get(f'/editorial/submissions/{app.pk}/')
+            self.assertContains(r, 'Previously rejected')
+            self.assertContains(r, 'Re-check submission history')
+            self.assertContains(self.client.get(f'/editorial/books/{app.story_id}/'), 'See more info')
+        # …the Re-check button does, and saves the result.
+        ContractApplication.objects.filter(pk=app.pk).update(prior_flag='', prior_matches=[])
+        r = self.client.post(f'/editorial/submissions/{app.pk}/', {'action': 'recheck'}, follow=True)
+        self.assertContains(r, 'earlier rejection(s) match')
+        app.refresh_from_db()
+        self.assertEqual(app.prior_flag, ContractApplication.FLAG_REJECTED)
+
     def test_ip_recorded_on_signup_login_and_submit(self):
         from rest_framework.test import APIClient
         from apps.users.models import IPLog

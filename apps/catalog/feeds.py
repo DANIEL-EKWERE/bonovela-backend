@@ -115,7 +115,7 @@ def discover_feed(tab: str):
     popular = novels.order_by('-views')
     fresh = novels.order_by('-updated_at')
 
-    if tab == 'Discover':
+    if tab in ('Hot', 'Discover'):  # 'Discover' is what app versions before the rename send
         return [
             section('Top Picks', 'cover_grid', with_promoted('featured', novels, popular, 8)),
             section('Readers Love These', 'cover_row', novels.order_by('?')[:8]),

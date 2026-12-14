@@ -211,7 +211,7 @@ def _sections(request, sections):
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def discover(request):
-    return Response(_sections(request, feeds.discover_feed(request.query_params.get('tab', 'Discover'))))
+    return Response(_sections(request, feeds.discover_feed(request.query_params.get('tab', 'Hot'))))
 
 
 @api_view(['GET'])

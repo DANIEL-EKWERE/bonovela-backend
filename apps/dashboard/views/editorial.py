@@ -91,14 +91,16 @@ def _book_or_403(request, pk):
 
 
 def _prior_context(app):
-    """Earlier rejections that match this application (re-checked live)."""
+    """Earlier rejections that match this application, as found when it was
+    submitted (or last re-checked). Checking live compares the book with
+    every rejection on the platform, far too slow for a page view."""
     if not app:
         return {'prior': [], 'prior_app': None}
-    from apps.editorial.history import find_prior
     from apps.users.models import IPLog
-    prior = find_prior(app)
+    prior = [dict(m) for m in app.prior_matches or []]
     for m in prior:
-        m['rejected_at'] = datetime.fromisoformat(m['rejected_at'])
+        if isinstance(m.get('rejected_at'), str):
+            m['rejected_at'] = datetime.fromisoformat(m['rejected_at'])
     return {
         'prior': prior, 'prior_app': app,
         'prior_rejected': any(m['status'] == App.STATUS_REJECTED for m in prior),
@@ -335,17 +337,25 @@ def application(request, pk):
         elif action == 'info':
             run(request, services.send_info_email, app, request.user,
                 ok=f'Confirmation email sent to {story.author.email or "the author"} — replies come to your email.')
+        elif action == 'recheck':
+            from apps.editorial.history import flag
+            flag(app)
+            messages.success(request, 'History re-checked: ' + (
+                f'{len(app.prior_matches)} earlier rejection(s) match.' if app.prior_matches else 'no earlier rejection matches.'))
         elif action == 'ce_contract':
             run(request, services.ce_send_contract, app, request.user,
                 contract_type=request.POST.get('contract_type', 'non_exclusive'), ok='Contract sent to the author.')
         return redirect('dashboard:editorial_application', app.pk)
 
-    chapters = list(story.chapters.filter(status=Chapter.STATUS_PUBLISHED).order_by('number'))
+    # The picker needs every chapter but only the open one's text.
+    chapters = list(story.chapters.filter(status=Chapter.STATUS_PUBLISHED).order_by('number').defer('content'))
     reading = next((chapter for chapter in chapters
                     if request.GET.get('chapter') and str(chapter.number) == request.GET['chapter']), None)
     if reading is None and chapters:
         reading = chapters[0]
     reading_index = chapters.index(reading) if reading else -1
+    if reading:
+        reading = Chapter.objects.get(pk=reading.pk)
     chapter_context = {
         'chapters': chapters,
         'reading': reading,

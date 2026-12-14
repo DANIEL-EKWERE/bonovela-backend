@@ -38,3 +38,8 @@
   {% endif %}
 </div></div>
 {% endif %}
+{% if prior_app %}
+<form method="post" action="{% url 'dashboard:editorial_application' prior_app.pk %}" class="row" style="justify-content:flex-end;margin:-4px 0 10px">{% csrf_token %}
+  <button class="btn sm ghost" name="action" value="recheck" title="Compare this submission with every earlier rejection again (takes a moment)"><i class="ph ph-arrows-clockwise"></i> Re-check submission history</button>
+</form>
+{% endif %}

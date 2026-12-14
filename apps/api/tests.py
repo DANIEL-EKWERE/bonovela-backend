@@ -376,3 +376,12 @@ class DramaAPITests(TestCase):
         self.assertEqual(User.objects.get(email='reader@bonovela.app').role, User.ROLE_READER)
         c.post('/api/auth/become-author/', {'agree': True}, format='json')
         self.assertEqual(User.objects.get(email='reader@bonovela.app').role, User.ROLE_AUTHOR)
+
+
+class HotTabTests(TestCase):
+    def test_hot_tab_and_old_discover_name_give_the_same_feed(self):
+        from apps.catalog import feeds
+        titles = lambda tab: [s['title'] for s in feeds.discover_feed(tab)]  # noqa: E731
+        self.assertEqual(titles('Hot'), ['Top Picks', 'Readers Love These', 'Just Updated'])
+        self.assertEqual(titles('Discover'), titles('Hot'))  # app versions before the rename
+        self.assertEqual(self.client.get('/api/books/discover/').status_code, 200)
