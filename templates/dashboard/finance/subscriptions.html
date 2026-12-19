@@ -25,7 +25,7 @@
 </div>
 {% if tab == 'subscriptions' %}
 <div class="f-card f-scroll"><table class="f-table"><tr><th>Reader</th><th>Plan</th><th>From</th><th>Until</th></tr>
-  {% for s in subs %}<tr><td>{{ s.user.email }}</td><td>{{ s.plan.name }}</td><td>{{ s.starts_at|date:"M j, Y" }}</td><td>{{ s.ends_at|date:"M j, Y" }}</td></tr>
+  {% for s in subs %}<tr><td>{{ s.user.email }}</td><td>{{ s.plan.name|default:'Free trial' }}</td><td>{{ s.starts_at|date:"M j, Y" }}</td><td>{{ s.ends_at|date:"M j, Y" }}</td></tr>
   {% empty %}<tr><td colspan="4" class="f-empty">No subscriptions this month.</td></tr>{% endfor %}</table></div>
 {% else %}
 <div class="f-card">

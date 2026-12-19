@@ -227,6 +227,19 @@ BONOVELA = {
 
 # AI Completion Review (optional). With no key the review runs the built-in
 # manuscript checks only.
+# In-app purchases: every purchase is verified with the store before coins or
+# membership are credited. Google Play: the app's package name and a service
+# account (JSON key file path or its contents) with access to the Play
+# Developer API. App Store: App Store Server API key (issuer ID, key ID, .p8
+# private key) and the app's bundle ID.
+GOOGLE_PLAY_PACKAGE_NAME = config('GOOGLE_PLAY_PACKAGE_NAME', default='com.bonovela.app.bonovela')
+GOOGLE_PLAY_SERVICE_ACCOUNT = config('GOOGLE_PLAY_SERVICE_ACCOUNT', default='')
+APPLE_BUNDLE_ID = config('APPLE_BUNDLE_ID', default='com.bonovela.app.bonovela')
+APPLE_ISSUER_ID = config('APPLE_ISSUER_ID', default='')
+APPLE_KEY_ID = config('APPLE_KEY_ID', default='')
+APPLE_PRIVATE_KEY = config('APPLE_PRIVATE_KEY', default='')
+APPLE_SANDBOX = config('APPLE_SANDBOX', default=False, cast=bool)
+
 ANTHROPIC_API_KEY = config('ANTHROPIC_API_KEY', default='')
 AI_REVIEW_MODEL = config('AI_REVIEW_MODEL', default='claude-opus-5-5')
 

@@ -318,8 +318,15 @@ class Chapter(models.Model):
 
     @property
     def price(self):
-        rules = settings.BONOVELA
-        return 0 if self.is_free else (rules['SHORT_CHAPTER_PRICE'] if self.story.is_short else rules['CHAPTER_PRICE'])
+        """Coins to unlock: 0 when free; a novel chapter's price follows its
+        word count (Store Settings price bands); None when its length is
+        outside every band (it can't be sold until fixed)."""
+        if self.is_free:
+            return 0
+        if self.story.is_short:  # Short Stories are read with the Short Story Membership
+            return settings.BONOVELA['SHORT_CHAPTER_PRICE']
+        from apps.wallet.models import StoreSettings
+        return StoreSettings.current().chapter_price(self.word_count)
 
     @staticmethod
     def length_error(words: int, publishing=True):

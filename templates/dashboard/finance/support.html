@@ -33,7 +33,7 @@
     <form method="post" style="display:grid;gap:6px;grid-template-columns:repeat(3,90px) auto;align-items:end">{% csrf_token %}<input type="hidden" name="ticket" value="{{ t.pk }}">
       <label class="f-field" style="margin:0"><span style="font-size:11px">Coins</span><input type="number" name="coins" min="0" value="0"></label>
       <label class="f-field" style="margin:0"><span style="font-size:11px">Bonus</span><input type="number" name="bonus" min="0" value="0"></label>
-      <label class="f-field" style="margin:0"><span style="font-size:11px">Plus days</span><input type="number" name="days" min="0" value="0"></label>
+      <label class="f-field" style="margin:0"><span style="font-size:11px">Membership days</span><input type="number" name="days" min="0" value="0"></label>
       <span style="display:flex;gap:6px"><button class="f-btn sm" name="action" value="credit">Credit</button><button class="f-btn sm ghost" name="action" value="close" title="Close without crediting">Close</button></span>
       <input type="text" name="note" placeholder="Note (optional)" style="grid-column:1 / -1">
     </form>

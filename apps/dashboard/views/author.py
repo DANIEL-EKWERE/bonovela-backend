@@ -297,6 +297,7 @@ def chapters(request, pk):
     return render(request, 'dashboard/author/chapters.html', {
         'story': story, 'tab': tab, 'chapters': qs, 'flagged': flagged,
         'application': story.applications.first(),
+        'ptr_pending': story.is_signed and story.pay_to_read_applications.filter(status='pending').exists(),
         'counts': {k: story.chapters.filter(status__in=v).count() for k, v in groups.items()},
         'min_contract_words': settings.BONOVELA['CONTRACT_MIN_WORDS'],
     })
@@ -460,16 +461,13 @@ def signing(request, pk):
     if request.method == 'POST':
         action = request.POST.get('action')
         if action == 'completion':
-            from apps.editorial.models import CompletionApplication as Completion
-            open_ = story.completion_applications.filter(
-                status__in=[Completion.STATUS_PENDING, Completion.STATUS_RECOMMENDED]).exists()
-            if not story.is_signed or (not story.is_short and story.status != Story.STATUS_COMPLETED):
-                messages.error(request, 'Only signed books can apply (long stories once marked Completed).')
-            elif open_:
-                messages.error(request, 'This book already has a completion review in progress.')
-            else:
-                Completion.objects.create(story=story, message=request.POST.get('message', '')[:2000])
-                messages.success(request, 'Applied! Your editor will review the full manuscript.')
+            from apps.editorial import completion as completion_rules
+            try:
+                completion_rules.request_completion(story, request.POST.get('message', ''))
+                messages.success(request, 'Completion requested. Your editor will review it; you can keep updating '
+                                          'your book meanwhile.')
+            except ValidationError as e:
+                messages.error(request, e.messages[0])
         elif action == 'sign' and app and app.status == ContractApplication.STATUS_CONTRACT_SENT:
             from apps.users.ip import client_ip
             if not request.POST.get('agree'):
@@ -483,6 +481,7 @@ def signing(request, pk):
                     messages.error(request, e.messages[0])
         return redirect('dashboard:author_signing', story.pk)
     completion = story.completion_applications.first()
+    from apps.editorial import completion as completion_rules
     from apps.editorial.models import ContractTemplate
     app = story.applications.first()
     # Originality Scanner: books that could apply are screened first.
@@ -499,9 +498,10 @@ def signing(request, pk):
         and reverse('dashboard:author_contract_pdf', args=[story.pk]),
         'completion': completion,
         'completion_open': completion and completion.status in ('pending', 'recommended'),
-        # Short stories can request completion once signed; long stories once marked Completed.
-        'can_complete': story.is_signed and not (completion and completion.status in ('pending', 'recommended'))
-        and (story.is_short or story.status == Story.STATUS_COMPLETED),
+        # Short stories: any time after signing. Long stories: from 150,000 published words.
+        'can_complete': not completion_rules.why_not(story),
+        'completion_why_not': completion_rules.why_not(story),
+        'completion_state': completion_rules.state(story),
         'min_words': settings.BONOVELA['CONTRACT_MIN_WORDS'],
     })
 

@@ -1,0 +1,44 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Bulk Email{% endblock %}
+{% block heading %}Bulk Email{% endblock %}
+{% block content %}
+<div class="notice" style="margin-bottom:12px">Send one email to many signed authors{% if not is_chief %} on your books{% endif %}. Each author receives their own copy from noreply@bonovela.com in your name (no one sees the other recipients); replies come to {{ user.email|default:'your email' }}. You'll see a preview and the recipient count before anything is sent.</div>
+<div class="grid" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)" id="bulkGrid">
+<form class="card stack" method="post" id="bulkForm">{% csrf_token %}
+  <div class="row between wrap" style="gap:8px"><h3>Compose</h3><a class="btn sm outline" href="?template=update{% if se_id %}&se={{ se_id }}{% endif %}">Use "Update your book" reminder</a></div>
+  <label class="field"><span class="label">Subject</span><input type="text" name="subject" maxlength="150" required value="{{ data.subject }}"></label>
+  <label class="field"><span class="label">Message</span><textarea name="body" rows="12" required>{{ data.body }}</textarea></label>
+  <div class="field"><div class="row between wrap" style="gap:8px"><span class="label">Recipients <span class="hint" style="display:inline">({{ authors|length }} signed author{{ authors|length|pluralize }}{% if is_chief and se_id %} of this SE{% endif %})</span></span>
+      <label class="check-row" style="margin:0"><input type="checkbox" id="selAll"> Select all</label></div>
+    {% if is_chief %}<div class="row" style="gap:6px;margin:6px 0"><select onchange="location.href='?se='+this.value" style="width:auto"><option value="">All signed authors</option>{% for e in editors %}<option value="{{ e.pk }}" {% if e.pk|stringformat:'s' == se_id %}selected{% endif %}>Authors of {{ e.display_name }}</option>{% endfor %}</select></div>{% endif %}
+    <input type="search" id="authorFilter" placeholder="Filter by name or email" style="margin:6px 0">
+    <div style="max-height:320px;overflow:auto;border:1px solid var(--divider);border-radius:10px;padding:4px 10px">
+      {% for a in authors %}<label class="check-row" data-author="{{ a.display_name|lower }} {{ a.email|lower }}" style="margin:4px 0"><input type="checkbox" name="authors" value="{{ a.pk }}" {% if a.pk|stringformat:'s' in data.authors %}checked{% endif %}> <span>{{ a.display_name }} <span class="hint" style="display:inline">· {{ a.email }}</span></span></label>
+      {% empty %}<p class="muted small" style="padding:10px">No signed authors{% if not is_chief %} on your books{% endif %} yet.</p>{% endfor %}
+    </div>
+    <span class="hint"><b id="selCount">0</b> selected · up to {{ max }} per email</span></div>
+  <button class="btn block" name="action" value="preview">Preview email</button>
+</form>
+<div class="card">
+  <h3 style="margin-bottom:8px">History</h3>
+  {% for b in history %}<a class="list-item" href="{% url 'dashboard:editorial_bulk_detail' b.pk %}" style="padding:10px 0">
+    <div class="grow" style="min-width:0"><b class="truncate" style="display:block">{{ b.subject }}</b><div class="hint">{{ b.sender.display_name|default:'—' }} · {{ b.created_at|date:"M d, Y H:i" }} · {{ b.recipient_count }} recipient{{ b.recipient_count|pluralize }}</div></div>
+    <span class="chip {% if b.status == 'sent' %}green{% elif b.status == 'sending' %}gold{% else %}red{% endif %}">{{ b.get_status_display }}</span></a>
+  {% empty %}<p class="muted small">No bulk emails yet.</p>{% endfor %}
+</div>
+</div>
+<style>@media (max-width: 860px) { #bulkGrid { grid-template-columns: 1fr !important; } }</style>
+<script>
+  (() => {
+    const boxes = () => [...document.querySelectorAll('input[name=authors]')].filter((b) => b.closest('label').style.display !== 'none');
+    const count = () => document.getElementById('selCount').textContent = document.querySelectorAll('input[name=authors]:checked').length;
+    document.getElementById('selAll').addEventListener('change', (e) => { boxes().forEach((b) => b.checked = e.target.checked); count(); });
+    document.querySelectorAll('input[name=authors]').forEach((b) => b.addEventListener('change', count));
+    document.getElementById('authorFilter').addEventListener('input', (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll('[data-author]').forEach((l) => l.style.display = !q || l.dataset.author.includes(q) ? '' : 'none');
+    });
+    count();
+  })();
+</script>
+{% endblock %}

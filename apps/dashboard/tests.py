@@ -347,7 +347,7 @@ class EditorialDashboardTests(TestCase):
         self.as_role('se')
         nav = [i['label'] for i in self.client.get('/editorial/').context['nav']]
         self.assertEqual(nav[:4], ['Overview', 'Authors & Accounts', 'Book Management', 'Submission History'])
-        self.assertIn('AI Completion Review', nav)
+        self.assertIn('Completion Requests', nav)
         self.assertNotIn('Senior Editors', nav)
         self.assertNotIn('Team Performance', nav)
         self.as_role('ce')
@@ -540,26 +540,70 @@ class EditorialDashboardTests(TestCase):
         self.assertContains(self.client.get(f'/editorial/plagiarism/?book={other.pk}'), self.story.title)
 
     def test_completion_review_flow(self):
+        from unittest import mock
         from apps.editorial.models import CompletionApplication
-        from apps.wallet.models import AuthorEarning
-        Story.objects.filter(pk=self.story.pk).update(status=Story.STATUS_COMPLETED, is_signed=True)
-        self.client.force_login(self.story.author)
-        self.client.post(f'/author/stories/{self.story.pk}/signing/', {'action': 'completion', 'message': 'Done!'})
+        from apps.engagement.models import InboxMessage
+        Story.objects.filter(pk=self.story.pk).update(status=Story.STATUS_ONGOING, is_signed=True, is_short=False)
+        self.story.refresh_from_db()
+        self.story.completion_applications.all().delete()  # seeded requests
+        author = self.story.author
+        url = f'/author/stories/{self.story.pk}/signing/'
+        self.client.force_login(author)
+        # A long story under 150,000 published words can't request completion yet.
+        self.assertContains(self.client.get(url), 'Long stories can request completion from 150,000 published words')
+        self.client.post(url, {'action': 'completion'})
+        self.assertFalse(CompletionApplication.objects.filter(story=self.story).exists())
+        with mock.patch('apps.editorial.completion.LONG_STORY_WORDS', self.story.total_words):
+            self.assertContains(self.client.get(url), 'Request Completion')
+            self.client.post(url, {'action': 'completion', 'message': 'Done!'})
         app = CompletionApplication.objects.get(story=self.story)
+        self.assertTrue(InboxMessage.objects.filter(user=author, title='Long Story completion request submitted').exists())
+        self.assertTrue(InboxMessage.objects.filter(user=self.se, kind='completion_requested').exists())
         self.as_role('se')
+        listing = self.client.get('/editorial/completion/')
+        for text in ('Long Story', 'published words', 'Approve Completion', 'Return for Revision'):
+            self.assertContains(listing, text)
         self.client.post(f'/editorial/completion/{app.pk}/', {'action': 'analyse'})
         app.refresh_from_db()
         self.assertTrue(app.analysis['checks'])
         self.assertEqual(app.ai_review, '')  # no API key in tests
-        self.client.post(f'/editorial/completion/{app.pk}/', {'action': 'recommend', 'note': 'Solid ending'})
-        self.client.post(f'/editorial/completion/{app.pk}/', {'action': 'approve', 'bonus': '50'})  # SE can't
+        # Returning needs feedback; chapters stay; the author may request again.
+        chapters = self.story.chapters.count()
+        self.client.post(f'/editorial/completion/{app.pk}/', {'action': 'changes', 'note': ''})
         app.refresh_from_db()
-        self.assertEqual(app.status, CompletionApplication.STATUS_RECOMMENDED)
-        self.as_role('ce')
-        self.client.post(f'/editorial/completion/{app.pk}/', {'action': 'approve', 'bonus': '50'})
+        self.assertEqual(app.status, CompletionApplication.STATUS_PENDING)
+        self.client.post(f'/editorial/completion/{app.pk}/', {'action': 'changes', 'note': 'Tie up the subplot.'})
         app.refresh_from_db()
-        self.assertEqual(app.status, CompletionApplication.STATUS_APPROVED)
-        self.assertFalse(AuthorEarning.objects.filter(author=self.story.author, type='completion').exists())
+        self.assertEqual(app.status, CompletionApplication.STATUS_CHANGES)
+        self.assertIn('Tie up the subplot.', InboxMessage.objects.get(user=author, kind='completion_returned').body)
+        self.assertEqual(self.story.chapters.count(), chapters)
+        with mock.patch('apps.editorial.completion.LONG_STORY_WORDS', self.story.total_words):
+            self.client.force_login(author)
+            self.assertContains(self.client.get(url), 'Completion Request Returned')
+            self.client.post(url, {'action': 'completion'})
+        again = CompletionApplication.objects.filter(story=self.story).first()
+        self.assertNotEqual(again.pk, app.pk)
+        # The SE approves: the book is Completed.
+        self.as_role('se')
+        self.client.post(f'/editorial/completion/{again.pk}/', {'action': 'approve'})
+        again.refresh_from_db()
+        self.story.refresh_from_db()
+        self.assertEqual((again.status, self.story.status), (CompletionApplication.STATUS_APPROVED, Story.STATUS_COMPLETED))
+        self.assertTrue(InboxMessage.objects.filter(user=author, kind='completion_approved').exists())
+        self.client.force_login(author)
+        self.assertContains(self.client.get(url), 'This book is already completed.')
+
+    def test_short_story_completion_any_length_after_signing(self):
+        from apps.editorial.models import CompletionApplication
+        Story.objects.filter(pk=self.story.pk).update(status=Story.STATUS_ONGOING, is_signed=False, is_short=True)
+        self.story.completion_applications.all().delete()  # seeded requests
+        url = f'/author/stories/{self.story.pk}/signing/'
+        self.client.force_login(self.story.author)
+        self.client.post(url, {'action': 'completion'})
+        self.assertFalse(self.story.completion_applications.exists())  # not signed yet
+        Story.objects.filter(pk=self.story.pk).update(is_signed=True)
+        self.client.post(url, {'action': 'completion'})
+        self.assertEqual(self.story.completion_applications.get().status, CompletionApplication.STATUS_PENDING)
 
     def test_commission_booking(self):
         from apps.editorial import team
@@ -579,7 +623,7 @@ class EditorialDashboardTests(TestCase):
 
     def test_shelves_page_se_suggests_ce_approves_and_renames(self):
         from apps.editorial.models import Shelf, ShelfBook
-        shelf = Shelf.objects.get(title='Love on Top')
+        shelf = Shelf.objects.get(title='Love On Top')
         story = Story.objects.filter(editor=self.se, is_signed=True, is_short=False).first()
         self.as_role('se')
         self.assertEqual(self.client.get('/editorial/shelves/').status_code, 200)
@@ -1507,13 +1551,15 @@ class NewDashboardTests(TestCase):
             self.client.post(f'/author/stories/{story.pk}/pay-to-read/', {'chapter': 2})
             self.assertFalse(PayToReadApplication.objects.exists())  # not 30,000 words yet
         with override_settings(BONOVELA={**settings.BONOVELA, 'PAY_TO_READ_MIN_WORDS': 1, 'MIN_LIVE_CHAPTERS': 1}):
-            self.assertContains(self.client.get('/author/'), 'Apply for Pay-to-Read')
+            # Pay-to-Read lives on the book's page (Monetization), not as a card on the Stories list.
+            self.assertNotContains(self.client.get('/author/'), 'Apply for Pay-to-Read')
+            self.assertContains(self.client.get(f'/author/stories/{story.pk}/chapters/'), 'Eligible')
             r = self.client.post(f'/author/stories/{story.pk}/pay-to-read/', {'chapter': 3, 'message': 'Please'},
                                  follow=True)
             app = PayToReadApplication.objects.filter(story=story).first()
             self.assertIsNotNone(app, [str(m) for m in r.context['messages']])
             self.assertEqual((app.status, app.requested_from), ('pending', 3))
-            self.assertContains(self.client.get('/author/'), 'Pending Review')
+            self.assertContains(self.client.get(f'/author/stories/{story.pk}/chapters/'), 'Pending review')
             free_books = [b['books'] for b in feeds.discover_feed('Free')]
             # The editor picks chapter 2 instead.
             self.as_role('se')
@@ -1526,7 +1572,7 @@ class NewDashboardTests(TestCase):
         c1.refresh_from_db(), c2.refresh_from_db()
         self.assertTrue(c1.is_free)
         self.assertFalse(c2.is_free)
-        self.assertTrue(story.author.inbox.filter(title__startswith='Pay-to-Read approved', body__contains='chapter 2').exists())
+        self.assertTrue(story.author.inbox.filter(title='Pay-to-Read Approved!', body__contains='chapter 2').exists())
         # It leaves the Free Reading Section.
         with override_settings(BONOVELA={**settings.BONOVELA, 'MIN_LIVE_CHAPTERS': 1}):
             ids = {b.id for sec in feeds.discover_feed('Free') for b in sec['books']}

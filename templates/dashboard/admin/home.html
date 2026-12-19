@@ -7,7 +7,7 @@
   <a class="kpi" href="{% url 'dashboard:admin_users' %}"><div class="l">Users</div><div class="v">{{ users_total|compact }}</div><div class="d">+{{ users_week }} this week · {{ authors }} authors</div></a>
   <a class="kpi" href="{% url 'dashboard:admin_books' %}?f=live"><div class="l">Books in app</div><div class="v">{{ books_live }}</div><div class="d">{{ books_total }} total · {{ chapters_week }} chapters this week</div></a>
   <a class="kpi" href="{% url 'dashboard:admin_money' %}"><div class="l">Revenue (30 days)</div><div class="v">{{ revenue_month|money }}</div><div class="d">{{ revenue_total|money }} all time</div></a>
-  <a class="kpi" href="{% url 'dashboard:admin_reports' %}"><div class="l">Open reports</div><div class="v">{{ open_reports }}</div><div class="d">{{ subs_active }} active Plus members</div></a>
+  <a class="kpi" href="{% url 'dashboard:admin_reports' %}"><div class="l">Open reports</div><div class="v">{{ open_reports }}</div><div class="d">{{ subs_active }} active Short Story Members</div></a>
 </div>
 
 <div class="section-title"><h2>Revenue · last 14 days</h2></div>

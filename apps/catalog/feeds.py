@@ -62,6 +62,28 @@ FILL_ORDER = ['views', 'avg_stars', 'updated_at', 'views', 'created_at']
 FILL_POOL = 300
 
 
+# Which shelves show books promoted in each Promotion section (by shelf title).
+PROMOTED_SHELVES = {
+    'featured': {'popular', 'top picks'},
+    'trending': {'trending'},
+    'editors_pick': {"editor's choice", "editor's pick", "editor's picks"},
+    'new_arrival': {'best newcomers', 'new arrivals', 'new arrival'},
+}
+
+
+def _promoted_by_shelf_title():
+    """{lowercase shelf title: [story ids promoted there now]}."""
+    now = timezone.now()
+    out = {}
+    for section, story_id in Promotion.objects.filter(starts_at__lte=now, ends_at__gt=now).order_by('starts_at') \
+            .values_list('section', 'story_id'):
+        for title in PROMOTED_SHELVES.get(section, ()):
+            out.setdefault(title, [])
+            if story_id not in out[title]:
+                out[title].append(story_id)
+    return out
+
+
 def shelf_sections(categories, base):
     """{category: [section, …]}. Each shelf shows the Chief Editor's approved
     picks in order, then books tagged like the shelf's name, then books from
@@ -72,7 +94,9 @@ def shelf_sections(categories, base):
     shelves = [sh for cat in categories for sh in cat.shelves.all()]
     pool = list(base.order_by('-views')[:FILL_POOL])
     by_id = {b.id: b for b in pool}
-    missing = {e.story_id for sh in shelves for e in sh.approved} - by_id.keys()
+    promoted = _promoted_by_shelf_title()
+    missing = ({e.story_id for sh in shelves for e in sh.approved}
+               | {i for sh in shelves for i in promoted.get(sh.title.strip().lower(), [])}) - by_id.keys()
     by_id.update({b.id: b for b in base.filter(id__in=missing)})
 
     def ranked(order):
@@ -84,7 +108,9 @@ def shelf_sections(categories, base):
         out[cat] = []
         shown = set()  # filled-in books aren't repeated across a category's shelves
         for i, shelf in enumerate(cat.shelves.all()):
-            picks = [by_id[e.story_id] for e in shelf.approved if e.story_id in by_id]
+            # Books promoted in this shelf's section come first, then the CE's picks.
+            ids = promoted.get(shelf.title.strip().lower(), []) + [e.story_id for e in shelf.approved]
+            picks = list({i: by_id[i] for i in ids if i in by_id}.values())
             seen = {b.id for b in picks}
             candidates = ranked(FILL_ORDER[i % len(FILL_ORDER)])
             tagged = [b for b in candidates if any(t.name == shelf.title for t in b.tags.all())]
@@ -109,13 +135,76 @@ def short_collections():
     return [{'title': cat.name, 'sections': sections} for cat, sections in cats.items()]
 
 
-def discover_feed(tab: str):
-    """Same tabs and section order as the app."""
+ENDLESS_PAGE = 20
+
+
+def _tab(tab: str):
+    """(category or None, the tab's books) — 'Discover' is the old name of Hot."""
+    tab = 'Hot' if tab == 'Discover' else tab
     novels = books().filter(is_short=False)
+    if tab == 'Free':
+        # The Free Reading Section: books with no Pay-to-Read chapters. Approved
+        # Pay-to-Read books leave it and stay in the normal sections.
+        novels = novels.filter(paid_from_chapter__isnull=True)
+    cat = ShelfCategory.objects.filter(kind=ShelfCategory.KIND_NOVEL, name__iexact=tab).first()
+    base = novels
+    if cat and cat.genres.exists():
+        base = novels.filter(genre__in=cat.genres.all())
+    elif not cat and tab not in ('Hot', 'Free', 'New'):
+        base = novels.filter(genre__name=tab)
+    return tab, cat, novels, base
+
+
+def endless_books(tab: str, first=()):
+    """The tab's endless list: the last section's own picks first, then the
+    rest of the tab's books, most-read first."""
+    _, _, _, base = _tab(tab)
+    seen = {b.id for b in first}
+    rest = [b for b in base.order_by('-views', '-updated_at') if b.id not in seen]
+    return list(first) + rest
+
+
+def _last_picks(tab, cat, novels):
+    """The curated picks that open a tab's endless list (none for tabs
+    without shelves, whose fallback sections are partly random). Shelves get
+    every novel: the CE may pick any book; empty spaces fill by genre."""
+    if cat and cat.shelves.exists():
+        return shelf_sections(ShelfCategory.objects.filter(pk=cat.pk), novels)[cat][-1]['books']
+    return []
+
+
+def discover_feed(tab: str):
+    """Same tabs and section order as the app. A tab with curated shelves (the
+    Chief Editor's App Shelves) shows them; the last section is the endless
+    list (marked endless=True, first ENDLESS_PAGE books, more via
+    discover_more)."""
+    tab, cat, novels, base = _tab(tab)
+    if cat and cat.shelves.exists():
+        sections = shelf_sections(ShelfCategory.objects.filter(pk=cat.pk), novels)[cat]
+        first = sections[-1]['books']
+    else:
+        sections, first = _fallback_sections(tab, novels, base), []
+    if sections:
+        last = sections[-1]
+        last['books'] = endless_books(tab, first)[:ENDLESS_PAGE]
+        last['endless'] = True
+        last['tab'] = tab
+    return sections
+
+
+def discover_more(tab: str, offset: int, limit: int = ENDLESS_PAGE):
+    """Next page of a tab's endless list: (books, next offset or None)."""
+    name, cat, novels, _ = _tab(tab)
+    everything = endless_books(name, _last_picks(name, cat, novels))
+    page = everything[offset:offset + limit]
+    return page, (offset + limit if offset + limit < len(everything) else None)
+
+
+def _fallback_sections(tab, novels, base):
+    """Tabs without curated shelves."""
     popular = novels.order_by('-views')
     fresh = novels.order_by('-updated_at')
-
-    if tab in ('Hot', 'Discover'):  # 'Discover' is what app versions before the rename send
+    if tab == 'Hot':
         return [
             section('Top Picks', 'cover_grid', with_promoted('featured', novels, popular, 8)),
             section('Readers Love These', 'cover_row', novels.order_by('?')[:8]),
@@ -127,15 +216,7 @@ def discover_feed(tab: str):
             section('Trending', 'compact_grid', with_promoted('trending', novels, popular, 6)),
             section('Picks for You', 'rated_list', novels.order_by('?')[:5]),
         ]
-
-    if tab == 'Free':
-        # The Free Reading Section: books with no Pay-to-Read chapters. Approved
-        # Pay-to-Read books leave it and stay in the normal sections.
-        novels = novels.filter(paid_from_chapter__isnull=True)
-    cats = shelf_sections(ShelfCategory.objects.filter(kind=ShelfCategory.KIND_NOVEL, name=tab), novels)
-    if cats:
-        return next(iter(cats.values()))
-    genre_books = novels.filter(genre__name=tab)
+    genre_books = base
     return [
         section('New Arrival', 'compact_grid', with_promoted('new_arrival', genre_books, genre_books.order_by('-updated_at'), 6)),
         section("Editor's Pick", 'hero', with_promoted('editors_pick', genre_books, genre_books.order_by('-avg_stars'), 8)),

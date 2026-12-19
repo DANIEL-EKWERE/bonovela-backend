@@ -70,19 +70,20 @@ class BonovelaAPITests(TestCase):
 
     def test_romance_discover_sections(self):
         sections = APIClient().get('/api/books/discover/?tab=Romance').data
-        self.assertEqual([s['title'] for s in sections], ['Love on Top', 'Best Romance', "Editor's Picks", 'Recommended'])
+        self.assertEqual([s['title'] for s in sections],
+                         ['Love On Top', 'Dark Romance', 'Burning In Love', 'Taming The Playboy'])
         self.assertEqual(sections[0]['layout'], 'cover_grid')
 
     def test_shelf_picks_need_ce_approval_and_come_first(self):
         from apps.editorial.models import Shelf, ShelfBook
-        shelf = Shelf.objects.get(title='Best Romance')
+        shelf = Shelf.objects.get(title='Dark Romance', category__name='Romance')  # Mafia has one too
         story = Story.objects.visible_in_app().filter(is_short=False).exclude(genre__name='Romance').first()
         se = User.objects.get(email='se@bonovela.app')
         ce = User.objects.get(email='ce@bonovela.app')
 
         def shelf_ids():
             data = APIClient().get('/api/books/discover/?tab=Romance').data
-            return [b['id'] for b in next(s for s in data if s['title'] == 'Best Romance')['books']]
+            return [b['id'] for b in next(s for s in data if s['title'] == 'Dark Romance')['books']]
 
         entry = editorial.add_to_shelf(se, shelf, story)
         self.assertEqual(entry.status, ShelfBook.STATUS_PENDING)
@@ -92,9 +93,9 @@ class BonovelaAPITests(TestCase):
 
     def test_free_tab_sections(self):
         sections = APIClient().get('/api/books/discover/?tab=Free').data
-        self.assertEqual([s['title'] for s in sections],
-                         ['Free for now', 'Free Reads', 'Rising Stars', 'Featured for you', 'New Arrivals'])
-        self.assertEqual(sections[2]['layout'], 'paged_list')
+        self.assertEqual([s['title'] for s in sections], ['Free Reads', 'Free For Now', 'Top Free'])
+        self.assertEqual(sections[1]['layout'], 'paged_list')
+        self.assertTrue(sections[-1]['endless'])
         # Earlier shelves don't crowd out later ones, and repeats come last.
         self.assertTrue(all(s['books'] for s in sections))
         first = {b['id'] for b in sections[0]['books']}
@@ -108,11 +109,11 @@ class BonovelaAPITests(TestCase):
         from apps.catalog import feeds
         with CaptureQueriesContext(connection) as q:
             cats = feeds.short_collections()
-        self.assertEqual(len(cats), 6)
-        self.assertLess(len(q), 12)  # not several per shelf (18 shelves)
+        self.assertEqual(len(cats), 5)
+        self.assertLess(len(q), 12)  # not several per shelf (16 shelves)
         with CaptureQueriesContext(connection) as q:
             feeds.discover_feed('Mafia')
-        self.assertLess(len(q), 12)
+        self.assertLess(len(q), 16)  # fixed per tab (promotions, endless list), not per shelf
 
     def test_tag_shelves_top_up_from_the_category_genre(self):
         mafia = APIClient().get('/api/books/discover/?tab=Mafia').data
@@ -185,7 +186,7 @@ class BonovelaAPITests(TestCase):
     def test_short_collections(self):
         data = APIClient().get('/api/shorts/collections/').data
         self.assertEqual(data[0]['title'], 'Love at First Sight')
-        self.assertEqual(data[0]['sections'][0]['title'], 'Hearts in Bloom')
+        self.assertEqual([s['title'] for s in data[0]['sections']], ['Love at First Sight', 'Love in Bed', 'Heart in Bloom'])
         self.assertTrue(all(b['is_short'] for b in data[0]['sections'][0]['books']))
 
     def test_book_fields_match_app_model(self):
@@ -198,6 +199,7 @@ class BonovelaAPITests(TestCase):
         c = self.login()
         story = Story.objects.filter(is_short=False).first()
         Story.objects.filter(pk=story.pk).update(paid_from_chapter=11)  # approved Pay-to-Read from chapter 11
+        story.chapters.filter(number__gte=11).update(word_count=650)  # 600–899 words: 18 coins
         locked = c.get(f'/api/books/{story.id}/chapters/11/').data
         self.assertTrue(locked['is_locked'])
         self.assertEqual(locked['content'], '')
@@ -206,16 +208,18 @@ class BonovelaAPITests(TestCase):
         self.assertFalse(r.data['is_locked'])
         self.assertTrue(r.data['content'])
         w = c.get('/api/wallet/').data
-        self.assertEqual((w['coins'], w['bonus']), (60, 5))  # 15 coins: all from the 20 bonus
+        self.assertEqual((w['coins'], w['bonus']), (60, 2))  # 18 coins: all from the 20 bonus
 
     def test_insufficient_balance_is_402(self):
         c = self.login()
         Wallet.objects.filter(user__email='reader@bonovela.app').update(coins=0)
         story = Story.objects.filter(is_short=False).first()
         Story.objects.filter(pk=story.pk).update(paid_from_chapter=11)
-        c.post(f'/api/books/{story.id}/chapters/11/unlock/')  # uses remaining bonus 20 → 5
+        story.chapters.filter(number__gte=11).update(word_count=650)  # 18 coins each
+        c.post(f'/api/books/{story.id}/chapters/11/unlock/')  # uses remaining bonus 20 → 2
         r = c.post(f'/api/books/{story.id}/chapters/12/unlock/')
         self.assertEqual(r.status_code, 402)
+        self.assertEqual((r.data['price'], r.data['needed']), (18, 16))
 
     def test_gift_sends_votes(self):
         c = self.login()
@@ -292,20 +296,38 @@ class BonovelaAPITests(TestCase):
         self.assertEqual(APIClient().get(f'/api/books/{sid}/').status_code, 200)
         self.assertEqual(c.get('/api/author/income/').data['month_cents'], 5000)
 
+    def test_endless_list_pages_without_repeats(self):
+        sections = APIClient().get('/api/books/discover/?tab=Hot').data
+        last = sections[-1]
+        self.assertTrue(last['endless'])
+        seen = [b['id'] for b in last['books']]
+        offset = last['next_offset']
+        while offset is not None:
+            page = APIClient().get(f'/api/books/discover/more/?tab=Hot&offset={offset}').data
+            seen += [b['id'] for b in page['books']]
+            offset = page['next_offset']
+        self.assertEqual(len(seen), len(set(seen)))
+        self.assertGreater(len(seen), len(last['books']) - 1)
+
     def test_se_cannot_promote_directly_ce_approves_request(self):
-        story = Story.objects.first()
         se = User.objects.get(email='se@bonovela.app')
         ce = User.objects.get(email='ce@bonovela.app')
+        story = Story.objects.filter(editor=se, is_signed=True).first()
         from django.core.exceptions import PermissionDenied
+        from django.utils import timezone
+        today = timezone.localdate()
         with self.assertRaises(PermissionDenied):
-            editorial.promote(se, story, 'editors_pick', 7)
-        req = editorial.request_promotion(se, story, ['editors_pick', 'trending'], 7, 'Strong reads')
+            editorial.promote(se, story, 'editors_pick', today, today)
+        req = editorial.request_promotion(se, story, ['editors_pick', 'trending'], today,
+                                          today + timezone.timedelta(days=6), 'Strong reads')
         editorial.decide_promotion(ce, req, approve=True)
         self.assertEqual(Promotion.objects.filter(story=story).count(), 2)
         self.assertEqual(req.status, PromotionRequest.STATUS_APPROVED)
-        romance = APIClient().get(f'/api/books/discover/?tab={story.genre.name}').data
-        picks = next(s for s in romance if s['title'] == "Editor's Pick")
-        self.assertEqual(picks['books'][0]['id'], story.id)
+        # Promoted books lead the matching shelves: Editor's Choice (New tab), Trending (Hot tab).
+        new = APIClient().get('/api/books/discover/?tab=New').data
+        self.assertEqual(next(s for s in new if s['title'] == "Editor's Choice")['books'][0]['id'], story.id)
+        hot = APIClient().get('/api/books/discover/?tab=Hot').data
+        self.assertEqual(next(s for s in hot if s['title'] == 'Trending')['books'][0]['id'], story.id)
 
 
 @FEW_CHAPTERS
@@ -382,6 +404,25 @@ class HotTabTests(TestCase):
     def test_hot_tab_and_old_discover_name_give_the_same_feed(self):
         from apps.catalog import feeds
         titles = lambda tab: [s['title'] for s in feeds.discover_feed(tab)]  # noqa: E731
-        self.assertEqual(titles('Hot'), ['Top Picks', 'Readers Love These', 'Just Updated'])
+        self.assertEqual(titles('Hot'), ['Popular', 'Trending', 'Recommend'])  # the specified Hot sections
         self.assertEqual(titles('Discover'), titles('Hot'))  # app versions before the rename
         self.assertEqual(self.client.get('/api/books/discover/').status_code, 200)
+
+    def test_specified_tabs_short_groups_and_endless_list(self):
+        from apps.catalog import feeds
+        from apps.editorial.models import ShelfCategory
+        expected = {
+            'Free': ['Free Reads', 'Free For Now', 'Top Free'],
+            'New': ['Top Picks', "Editor's Choice", 'Readers Choice'],
+            'Werewolf': ['Best Newcomers', "Luna's Revenge", 'Completed', 'Rising Stars'],
+            'Romance': ['Love On Top', 'Dark Romance', 'Burning In Love', 'Taming The Playboy'],
+            'LGBTQ+': ['Heart Without Limit [BL & GL]', 'MM Romance', 'Forbidden Desire', 'Unwanted Pleasure'],
+        }
+        for tab, titles in expected.items():
+            self.assertEqual([s['title'] for s in feeds.discover_feed(tab)], titles, tab)
+        self.assertEqual(list(ShelfCategory.objects.filter(kind='short').values_list('name', flat=True)[:5]),
+                         ['Love at First Sight', 'A Kiss to Remember', 'Werewolf Revenge', 'Beautifully Dangerous',
+                          'Enchanted Heart'])
+        last = feeds.discover_feed('Hot')[-1]
+        self.assertEqual((last['endless'], last['tab']), (True, 'Hot'))
+

@@ -123,23 +123,12 @@ class Command(BaseCommand):
             )
 
     def _store(self):
-        for i, (coins, bonus, cents, tag) in enumerate([
-            (50, 200, 55, 'Limited-Time Offer'), (100, 0, 105, ''), (500, 50, 525, ''),
-            (1000, 200, 1050, ''), (2000, 600, 2100, ''), (5000, 2000, 5250, ''),
-        ]):
-            CoinPackage.objects.update_or_create(
-                coins=coins, defaults={'bonus': bonus, 'price_cents': cents, 'tag': tag, 'order': i}
-            )
-        for i, (name, cents, old, period, days, note, badge) in enumerate([
-            ('Weekly', 290, 1122, 'week', 7, '$2.90 for 7 days, then $11.22/week', '70% OFF'),
-            ('Monthly', 2442, None, 'month', 30, 'Billed monthly', ''),
-            ('Yearly', 22285, None, 'year', 365, 'Billed yearly', ''),
-        ]):
-            SubscriptionPlan.objects.update_or_create(
-                name=name,
-                defaults={'price_cents': cents, 'old_price_cents': old, 'period': period, 'days': days,
-                          'billing_note': note, 'badge': badge, 'order': i},
-            )
+        # The Coin Store and Short Story Membership as specified (same data as
+        # wallet migration 0013).
+        import importlib
+        spec = importlib.import_module('apps.wallet.migrations.0013_final_corrections_store')
+        from django.apps import apps as django_apps
+        spec.apply(django_apps, None)
         for i, (name, emoji, price, votes) in enumerate([
             ('Donut', '🍩', 100, 1), ('Hamburger', '🍔', 200, 2), ('Cake', '🎂', 500, 6),
             ('Bouquet', '💐', 1000, 15), ('Diamond Ring', '💍', 1888, 26), ('Crown', '👑', 5000, 68),
@@ -280,7 +269,7 @@ class Command(BaseCommand):
             if rng.random() < 0.5:
                 plan = rng.choice(plans)
                 rows.append(Transaction(user=reader, kind=Transaction.KIND_SUBSCRIPTION,
-                                        title=f'[demo] Bonovela Plus · {plan.name}', price_cents=plan.price_cents))
+                                        title=f'[demo] Short Story Membership · {plan.name}', price_cents=plan.price_cents))
             for _ in range(rng.randint(5, 15)):
                 st = rng.choice(stories)
                 rows.append(Transaction(user=reader, kind=Transaction.KIND_UNLOCK, title=f'[demo] {st.title} · unlock',

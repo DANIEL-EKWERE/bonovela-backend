@@ -6,7 +6,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.editorial import completion, similarity, team
 from apps.editorial.models import CompletionApplication as Completion
-from apps.engagement.models import InboxMessage
 
 from .editorial import editor_area
 
@@ -17,9 +16,9 @@ def completion_list(request):
     qs = Completion.objects.filter(story__in=team.scope_books(request.user)).select_related(
         'story__author', 'story__editor', 'reviewer')
     if tab == 'open':
-        qs = qs.filter(status__in=[Completion.STATUS_PENDING, Completion.STATUS_RECOMMENDED])
+        qs = qs.filter(status__in=Completion.OPEN).order_by('created_at')
     else:
-        qs = qs.exclude(status__in=[Completion.STATUS_PENDING, Completion.STATUS_RECOMMENDED])
+        qs = qs.exclude(status__in=Completion.OPEN)
     return render(request, 'dashboard/editorial/completion_list.html', {
         'apps': qs, 'tab': tab, 'ai_enabled': completion.ai_enabled(), 'lv': request.level,
     })
@@ -37,25 +36,16 @@ def completion_detail(request, pk):
         if action == 'analyse':
             completion.run(app)
             messages.success(request, 'Manuscript analysed.' + (' AI review added.' if app.ai_review else ''))
-        elif action in ('recommend', 'changes') and app.status in (Completion.STATUS_PENDING, Completion.STATUS_RECOMMENDED):
-            app.reviewer, app.reviewer_note = request.user, note
-            app.status = Completion.STATUS_RECOMMENDED if action == 'recommend' else Completion.STATUS_CHANGES
-            app.save()
-            if action == 'changes':
-                InboxMessage.objects.create(user=story.author, story=story, title='Completion review: changes needed',
-                                            body=note or 'Your editor asked for changes before the completion review.')
-            messages.success(request, 'Recommended to the Chief Editor.' if action == 'recommend' else 'Sent back to the author.')
-        elif action in ('approve', 'reject') and lv == team.CE:
-            app.decided_by = request.user
-            app.status = Completion.STATUS_APPROVED if action == 'approve' else Completion.STATUS_REJECTED
-            app.reviewer_note = note or app.reviewer_note
-            app.save()
-            InboxMessage.objects.create(
-                user=story.author, story=story,
-                title='Completion review approved 🎉' if action == 'approve' else 'Completion review result',
-                body=note or (f'Congratulations on finishing "{story.title}".' if action == 'approve'
-                              else 'Not approved this time.'))
-            messages.success(request, f'Application {app.get_status_display().lower()}.')
+        elif action in ('approve', 'changes'):
+            from django.core.exceptions import PermissionDenied, ValidationError
+            try:
+                completion.decide(request.user, app, action == 'approve', note)
+                messages.success(request, 'Completion approved — the book is now Completed and the author was notified.'
+                                 if action == 'approve' else 'Returned to the author with your feedback.')
+            except (ValidationError, PermissionDenied) as e:
+                messages.error(request, e.messages[0] if hasattr(e, 'messages') else str(e))
+            if request.POST.get('next'):
+                return redirect(request.POST['next'])
         return redirect('dashboard:editorial_completion_detail', app.pk)
     if not app.analysed_at:
         app.analysis = completion.analyse(app.story)  # quick checks; AI runs on demand

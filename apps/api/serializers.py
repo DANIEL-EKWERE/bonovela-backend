@@ -98,14 +98,19 @@ class BookSerializer(serializers.ModelSerializer):
     word_count = serializers.IntegerField(read_only=True)
     is_completed = serializers.SerializerMethodField()
     age_rating = serializers.SerializerMethodField()
+    share_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Story
         fields = [
             'id', 'slug', 'title', 'author', 'author_id', 'synopsis', 'genre', 'tags', 'cover_url', 'cover_index',
             'rating', 'views', 'chapter_count', 'word_count', 'is_completed', 'is_short', 'age_rating', 'language',
-            'updated_at',
+            'updated_at', 'share_url',
         ]
+
+    def get_share_url(self, obj):
+        from apps.dashboard.views.public import share_url
+        return share_url(obj) if obj.slug else ''
 
     def get_tags(self, obj):
         return [t.name for t in obj.tags.all()]
@@ -244,15 +249,33 @@ class VoucherEntrySerializer(serializers.ModelSerializer):
 
 
 class CoinPackageSerializer(serializers.ModelSerializer):
+    """In the app the price comes from the store (local currency) by
+    product_id; first_purchase_* is shown only while the offer is open."""
+
+    total_coins = serializers.SerializerMethodField()
+    first_purchase_available = serializers.SerializerMethodField()
+
     class Meta:
         model = CoinPackage
-        fields = ['id', 'coins', 'bonus', 'price_cents', 'tag']
+        fields = ['id', 'coins', 'bonus', 'total_coins', 'price_cents', 'tag', 'product_id',
+                  'first_purchase_product_id', 'first_purchase_bonus', 'first_purchase_available']
+
+    def get_total_coins(self, obj):
+        return obj.coins + obj.bonus
+
+    def get_first_purchase_available(self, obj):
+        from apps.wallet.purchases import first_offer_open
+        request = self.context.get('request')
+        return first_offer_open(request.user, obj) if request else bool(obj.first_purchase_product_id)
 
 
 class PlanSerializer(serializers.ModelSerializer):
+    """A Short Story Membership plan (auto-renewing store subscription)."""
+
     class Meta:
         model = SubscriptionPlan
-        fields = ['id', 'name', 'price_cents', 'old_price_cents', 'period', 'days', 'billing_note', 'badge']
+        fields = ['id', 'name', 'price_cents', 'old_price_cents', 'period', 'days', 'billing_note', 'badge',
+                  'product_id']
 
 
 class GiftItemSerializer(serializers.ModelSerializer):
@@ -268,7 +291,7 @@ class InboxSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = InboxMessage
-        fields = ['id', 'title', 'body', 'date', 'book_id', 'read']
+        fields = ['id', 'title', 'body', 'date', 'book_id', 'read', 'kind', 'url']
 
 
 # ── Author tools ─────────────────────────────────────────────────────────────

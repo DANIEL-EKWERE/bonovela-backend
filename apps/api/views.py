@@ -1,5 +1,6 @@
 """Reader-facing API used by the Flutter app."""
 
+from django.core.exceptions import ValidationError
 from django.contrib.auth import get_user_model
 from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404
@@ -201,17 +202,34 @@ class BookListView(generics.ListAPIView):
 
 def _sections(request, sections):
     ctx = {'request': request}
-    return [
-        {'title': sec['title'], 'layout': sec['layout'], 'books': s.BookSerializer(sec['books'], many=True, context=ctx).data}
-        for sec in sections
-        if sec['books']
-    ]
+    out = []
+    for sec in sections:
+        if not sec['books']:
+            continue
+        row = {'title': sec['title'], 'layout': sec['layout'],
+               'books': s.BookSerializer(sec['books'], many=True, context=ctx).data}
+        if sec.get('endless'):  # the tab's endless list: load more from discover/more/
+            row.update(endless=True, tab=sec['tab'], next_offset=len(sec['books']))
+        out.append(row)
+    return out
 
 
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def discover(request):
     return Response(_sections(request, feeds.discover_feed(request.query_params.get('tab', 'Hot'))))
+
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def discover_more(request):
+    """More books for a tab's endless list: ?tab=Hot&offset=20 →
+    {"books": [...], "next_offset": 40 | null}."""
+    offset = request.query_params.get('offset', '0')
+    offset = int(offset) if offset.isdigit() else 0
+    page, nxt = feeds.discover_more(request.query_params.get('tab', 'Hot'), offset)
+    return Response({'books': s.BookSerializer(page, many=True, context={'request': request}).data,
+                     'next_offset': nxt})
 
 
 @api_view(['GET'])
@@ -325,7 +343,13 @@ def unlock(request, pk, number):
     try:
         services.unlock_chapter(request.user, chapter)
     except services.InsufficientBalance:
-        return Response({'detail': 'Not enough coins.', 'code': 'insufficient_balance'}, status=402)
+        balance = services.wallet_for(request.user).coins + services.bonus_balance(request.user)
+        price = chapter.price or 0
+        return Response({'detail': f'You need {max(0, price - balance)} more coins to unlock this chapter.',
+                         'code': 'insufficient_balance', 'price': price, 'balance': balance,
+                         'needed': max(0, price - balance), 'word_count': chapter.word_count}, status=402)
+    except ValidationError as e:
+        return Response({'detail': e.messages[0], 'code': 'not_for_sale'}, status=400)
     return Response(s.ChapterDetailSerializer(chapter, context={'request': request}).data)
 
 
@@ -505,15 +529,17 @@ def inbox_message(request, message_id):
     if request.method == 'DELETE':
         msg.delete()
         return Response(status=204)
-    msg.is_read = True
-    msg.save(update_fields=['is_read'])
+    from apps.engagement.notify import mark_read
+    mark_read(request.user, [msg.pk])
+    msg.refresh_from_db()
     return Response(s.InboxSerializer(msg).data)
 
 
 @api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])
 def inbox_read_all(request):
-    InboxMessage.objects.filter(user=request.user, is_read=False).update(is_read=True)
+    from apps.engagement.notify import mark_read
+    mark_read(request.user)
     return Response({'unread': 0})
 
 

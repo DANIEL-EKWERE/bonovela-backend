@@ -1,0 +1,40 @@
+{% load static %}<!doctype html>
+<html lang="en"><head>{% include 'dashboard/_theme.html' %}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ story.display_title }}{% endblock %} · Bonovela</title>
+<meta name="description" content="{{ story.synopsis|truncatechars:150 }}">
+<meta property="og:title" content="{{ story.display_title }} · Bonovela"><meta property="og:description" content="{{ story.synopsis|truncatechars:150 }}"><meta property="og:url" content="{{ share_url }}">
+{% if story.has_available_cover %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ story.cover.url }}">{% endif %}
+<link rel="icon" href="{% static 'img/app_icon.png' %}">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Lora:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<style>
+  :root { --p: #693695; --p2: #8F4FC4; --lp: #F3E8FB; --pink: #E91E7A; --fg: #1E1A22; --mu: #74656A; --bd: #EDE3F4; --pg: #FFFFFF; --cd: #FFFFFF; --chip: #FCE4F0; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --p: #A877D6; --p2: #C29BE6; --lp: #2A1F34; --pink: #F06AA5; --fg: #EEE8F2; --mu: #B2A6B6; --bd: #352D3C; --pg: #141118; --cd: #1D1822; --chip: #3A2233; color-scheme: dark; } }
+  :root[data-theme="dark"] { --p: #A877D6; --p2: #C29BE6; --lp: #2A1F34; --pink: #F06AA5; --fg: #EEE8F2; --mu: #B2A6B6; --bd: #352D3C; --pg: #141118; --cd: #1D1822; --chip: #3A2233; color-scheme: dark; }
+  * { box-sizing: border-box; } body { margin: 0; font: 15px/1.6 Poppins, system-ui, sans-serif; color: var(--fg); background: var(--pg); }
+  a { color: inherit; } .w { max-width: 720px; margin: 0 auto; padding: 0 16px 120px; }
+  .mu { color: var(--mu); font-size: 13px; } .chip { display: inline-block; background: var(--chip); color: var(--pink); border-radius: 999px; padding: 3px 12px; font-size: 13px; margin: 0 6px 6px 0; }
+  .hero { background: var(--lp); margin: 0 -16px; padding: 22px 16px; display: flex; gap: 18px; align-items: flex-start; }
+  .coverbox { background: linear-gradient(160deg, var(--p), var(--p2)); padding: 8px; border-radius: 14px; flex: none; }
+  .coverbox img, .coverbox .ph { display: block; width: 116px; aspect-ratio: 3/4; object-fit: cover; border-radius: 8px; background: linear-gradient(135deg, #4F2970, #251F2A); }
+  h1 { font: 700 22px/1.25 Poppins, sans-serif; margin: 2px 0 6px; } h2 { font: 600 18px Poppins, sans-serif; margin: 26px 0 10px; }
+  .stats { display: flex; gap: 0; margin-top: 10px; } .stats div { padding: 0 14px; border-left: 1px solid var(--bd); text-align: center; } .stats div:first-child { padding-left: 0; border: 0; text-align: left; }
+  .stats b { display: block; font-size: 16px; } .stats span { font-size: 12px; color: var(--mu); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 22px; border-radius: 999px; background: var(--pink); color: #fff; text-decoration: none; font-weight: 600; border: 0; cursor: pointer; font: 600 15px Poppins, sans-serif; }
+  .btn.alt { background: var(--cd); color: var(--p); border: 1.5px solid var(--p); } .btn.sm { padding: 7px 14px; font-size: 13px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--cd); border-top: 1px solid var(--bd); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 10px; justify-content: center; z-index: 5; }
+  .bar .btn { flex: 1; max-width: 320px; }
+  .card { background: var(--cd); border: 1px solid var(--bd); border-radius: 14px; padding: 16px; margin-top: 14px; }
+  textarea, select { width: 100%; font: inherit; color: inherit; background: var(--pg); border: 1px solid var(--bd); border-radius: 10px; padding: 10px; }
+  .msg { padding: 10px 14px; border-radius: 10px; margin: 12px 0; background: var(--lp); } .msg.error { background: #FDE2E4; color: #8A1C2B; }
+  .c { padding: 12px 0; border-bottom: 1px solid var(--bd); } .c:last-child { border: 0; } .av { width: 34px; height: 34px; border-radius: 50%; background: var(--chip); color: var(--pink); display: inline-grid; place-items: center; font-weight: 600; flex: none; }
+  .reply { margin: 8px 0 0 44px; font-size: 14px; }
+  details summary { cursor: pointer; }
+</style></head>
+<body>
+<div class="w">
+  {% if messages %}{% for m in messages %}<div class="msg {% if m.tags == 'error' %}error{% endif %}">{{ m }}</div>{% endfor %}{% endif %}
+  {% block content %}{% endblock %}
+</div>
+{% block bar %}{% endblock %}
+</body></html>

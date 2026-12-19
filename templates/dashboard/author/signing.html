@@ -104,19 +104,19 @@
   </div>
 {% endif %}
 
-<div class="card" style="margin-top:12px">
-  <h2>Completion review</h2>
+<div class="card" style="margin-top:12px" id="completion">
+  <div class="row between"><h2>Completion</h2><span class="chip {% if completion_state == 'Completed' %}green{% elif completion_state == 'Completion Requested' %}gold{% elif completion_state == 'Completion Request Returned' %}red{% else %}grey{% endif %}">{{ completion_state }}</span></div>
   {% if completion %}
-    <p class="small" style="margin-top:6px">Status: <span class="chip gold">{{ completion.get_status_display }}</span>{% if completion.bonus_cents %} · Bonus {{ completion.bonus_cents|money }}{% endif %}</p>
-    {% if completion.status == 'changes' and completion.reviewer_note %}<p class="small muted" style="margin-top:6px">Editor: {{ completion.reviewer_note }}</p>{% endif %}
+    <p class="small" style="margin-top:6px">Last request {{ completion.created_at|date:"M d, Y" }}: <b>{{ completion.get_status_display }}</b>{% if completion.bonus_cents %} · Bonus {{ completion.bonus_cents|money }}{% endif %}</p>
+    {% if completion.status == 'changes' and completion.reviewer_note %}<div class="notice warn small" style="margin-top:6px"><b>Editor's feedback:</b> {{ completion.reviewer_note }}</div>{% endif %}
   {% endif %}
   {% if can_complete %}
-    <p class="hint" style="margin:6px 0 10px">Finished your book? Apply for a completion review.</p>
-    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="completion">
-      <textarea name="message" rows="2" placeholder="Anything the editors should know (optional)"></textarea>
-      <button class="btn block" style="margin-top:8px">Apply for completion review</button></form>
-  {% elif not completion %}
-    <p class="hint" style="margin-top:6px">{% if story.is_short %}Available once your short story is signed.{% else %}Available once your book is signed and marked Completed.{% endif %}</p>
+    <p class="hint" style="margin:6px 0 10px">{% if story.is_short %}Short stories can request completion at any length once signed.{% else %}Your book has passed 150,000 published words.{% endif %} Request completion when you've decided to stop updating; you can keep adding chapters until your editor decides.</p>
+    <form method="post" onsubmit="return confirm('Request completion of this book? Your editor will review it.')">{% csrf_token %}<input type="hidden" name="action" value="completion">
+      <textarea name="message" rows="2" placeholder="Anything your editor should know (optional)"></textarea>
+      <button class="btn block" style="margin-top:8px">Request Completion</button></form>
+  {% elif completion_why_not %}
+    <p class="hint" style="margin-top:6px">{{ completion_why_not }}</p>
   {% endif %}
 </div>
 {% endblock %}

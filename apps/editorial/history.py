@@ -154,4 +154,6 @@ def submit(story, request=None, message='', form=None):
     app.save()
     if app.chosen_editor_id and not story.editor_id:
         Story.objects.filter(pk=story.pk).update(editor=app.chosen_editor, assigned_at=timezone.now())
+    from .services import log_event
+    log_event(app, 'submitted', story.author)
     return flag(app)

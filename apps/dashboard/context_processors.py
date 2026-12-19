@@ -18,8 +18,8 @@ EDITORIAL_NAV = [
     ('dashboard:editorial_authors', 'users', 'Authors & Accounts', {'short': 'Authors'}),
     ('dashboard:editorial_books', 'book-open', 'Book Management', {'short': 'Books'}),
     ('dashboard:editorial_queue', 'clock-counter-clockwise', 'Submission History', {'short': 'Submissions'}),
-    ('dashboard:editorial_completion', 'magnifying-glass', 'AI Completion Review',
-     {'badge': 'New', 'hint': 'Full manuscript analysis and completion applications'}),
+    ('dashboard:editorial_completion', 'flag-checkered', 'Completion Requests',
+     {'hint': 'Approve or return completion requests (with manuscript analysis)', 'short': 'Completion'}),
     ('dashboard:editorial_plagiarism', 'shield-check', 'Plagiarism Checker', {}),
     ('dashboard:editorial_duplicates', 'copy', 'Duplicate Chapter Detector', {}),
     ('dashboard:editorial_performance', 'chart-line-up', 'Team Performance', {'levels': 'ce'}),
@@ -31,6 +31,7 @@ EDITORIAL_NAV = [
     ('dashboard:editorial_commission', 'coins', 'Commission', {}),
     ('dashboard:editorial_escalations', 'warning-octagon', 'Escalations', {}),
     ('dashboard:editorial_messages', 'chat-centered-text', 'Messages', {}),
+    ('dashboard:editorial_bulk', 'envelope-simple', 'Bulk Email', {'hint': 'Email your signed authors at once'}),
     ('dashboard:editorial_reports', 'clipboard-text', 'Reports', {}),
     # Chief Editor workspace
     ('dashboard:editorial_contracts', 'signature', 'Contract Management', {'levels': 'ce', 'section': 'Chief Editor'}),
@@ -180,7 +181,15 @@ def dashboard_globals(request):
             areas.append(('Admin', reverse('dashboard:admin_home')))
 
     items = _items(nav, path, lv, counts)
+    # The bell: unread notifications, and the notification page of this area.
+    bell = None
+    if user and user.is_authenticated and area in ('Author Center', 'Chief Editor', 'Senior Editor', 'Editorial'):
+        from apps.engagement.models import InboxMessage
+        bell = {'unread': InboxMessage.objects.filter(user=user, is_read=False).count(),
+                'url': reverse('dashboard:author_notifications' if area == 'Author Center'
+                               else 'dashboard:editorial_notifications')}
     return {
+        'bell': bell,
         'brand_name': 'Bonovela',
         'finance_member': getattr(request, 'finance_member', None),
         'marketing_member': getattr(request, 'marketing_member', None),

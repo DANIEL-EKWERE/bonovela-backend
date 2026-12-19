@@ -68,17 +68,33 @@ class ReviewReply(models.Model):
 
 
 class InboxMessage(models.Model):
+    """A notification in the user's account (the app's inbox and the web
+    dashboards' bell). Created through apps.engagement.notify."""
+
+    EMAIL_NONE, EMAIL_PENDING, EMAIL_SENT, EMAIL_FAILED = '', 'pending', 'sent', 'failed'
+    EMAIL_CHOICES = [(EMAIL_NONE, 'No email'), (EMAIL_PENDING, 'Email pending'), (EMAIL_SENT, 'Email sent'),
+                     (EMAIL_FAILED, 'Email failed')]
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='inbox')
     title = models.CharField(max_length=120)
     body = models.TextField()
     story = models.ForeignKey('catalog.Story', on_delete=models.SET_NULL, null=True, blank=True)
     broadcast = models.ForeignKey('marketing.Broadcast', on_delete=models.SET_NULL, null=True, blank=True,
                                   related_name='messages')
+    # What happened (e.g. contract_sent) and where clicking it goes.
+    kind = models.CharField(max_length=40, blank=True, db_index=True)
+    url = models.CharField(max_length=300, blank=True)
+    # One notification per event: the same key is never sent twice.
+    event_key = models.CharField(max_length=120, blank=True)
+    email_status = models.CharField(max_length=10, choices=EMAIL_CHOICES, blank=True)
     is_read = models.BooleanField(default=False)
+    read_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ['-created_at']
+        constraints = [models.UniqueConstraint(fields=['user', 'event_key'], condition=~models.Q(event_key=''),
+                                               name='inbox_one_per_event')]
 
 
 class CheckIn(models.Model):

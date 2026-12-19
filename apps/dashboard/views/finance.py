@@ -764,7 +764,7 @@ def support(request):
             except ValueError:
                 coins = bonus = days = 0
             if not (coins or bonus or days):
-                messages.error(request, 'Enter coins, bonus or Plus days to credit.')
+                messages.error(request, 'Enter coins, bonus or membership days to credit.')
                 return redirect('dashboard:finance_support')
             parts = []
             if coins:
@@ -779,7 +779,7 @@ def support(request):
                 except ValueError as e:
                     messages.error(request, str(e))
                     return redirect('dashboard:finance_support')
-                parts.append(f'{days} Plus days')
+                parts.append(f'{days} Short Story Membership days')
             from apps.engagement.models import InboxMessage
             InboxMessage.objects.create(user=t.reader, title='We’ve credited your account',
                                         body=f'Sorry about that. We added {", ".join(parts)} to your account ({t.code}).')

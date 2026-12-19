@@ -88,7 +88,8 @@ def unlocked(request):
 @permission_classes([permissions.AllowAny])
 def store(request):
     return Response({
-        'packages': s.CoinPackageSerializer(CoinPackage.objects.filter(is_active=True), many=True).data,
+        'packages': s.CoinPackageSerializer(CoinPackage.objects.filter(is_active=True), many=True,
+                                            context={'request': request}).data,
         'plans': s.PlanSerializer(SubscriptionPlan.objects.filter(is_active=True), many=True).data,
         'gifts': s.GiftItemSerializer(GiftItem.objects.all(), many=True).data,
     })
@@ -115,6 +116,52 @@ def subscribe(request):
     plan = get_object_or_404(SubscriptionPlan, pk=request.data.get('plan'), is_active=True)
     sub = services.subscribe(request.user, plan)
     return Response({'plus_until': sub.ends_at}, status=201)
+
+
+@api_view(['POST'])
+@permission_classes(Auth)
+def purchase(request):
+    """A Google Play / App Store purchase: {"platform": "google"|"apple",
+    "product_id": "...", "token": purchase token (Google) or transaction ID
+    (Apple)}. Verified with the store, then credited once. Safe to repeat
+    (e.g. after a crash or when restoring purchases)."""
+    from django.core.exceptions import ValidationError
+
+    from apps.wallet import purchases, stores
+    platform, product_id = request.data.get('platform'), request.data.get('product_id', '')
+    token = str(request.data.get('token', '')).strip()
+    if platform not in ('google', 'apple') or not product_id or not token:
+        return Response({'detail': 'platform, product_id and token are required.'}, status=400)
+    try:
+        p = purchases.record(request.user, platform, product_id, token)
+    except ValidationError as e:
+        return Response({'detail': e.messages[0], 'code': 'not_confirmed'}, status=400)
+    except stores.StoreError as e:
+        return Response({'detail': str(e), 'code': 'store_unavailable'}, status=503)
+    return Response({'kind': p.kind, 'coins': p.coins, 'bonus': p.bonus, 'first_purchase': p.first_purchase,
+                     'wallet': _wallet_data(request.user), 'membership': purchases.status(request.user)})
+
+
+@api_view(['GET'])
+@permission_classes(Auth)
+def membership(request):
+    """Short Story Membership: active plan, expiry, time left, history."""
+    from apps.wallet import purchases
+    return Response(purchases.status(request.user))
+
+
+@api_view(['POST'])
+@permission_classes(Auth)
+def membership_trial(request):
+    """Claim the one free 24-hour Daily Membership (never charges)."""
+    from django.core.exceptions import ValidationError
+
+    from apps.wallet import purchases
+    try:
+        purchases.claim_trial(request.user)
+    except ValidationError as e:
+        return Response({'detail': e.messages[0], 'code': 'trial_used'}, status=400)
+    return Response(purchases.status(request.user), status=201)
 
 
 @api_view(['POST'])

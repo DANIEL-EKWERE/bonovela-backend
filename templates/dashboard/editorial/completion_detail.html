@@ -31,12 +31,9 @@
       <h3 style="margin-bottom:8px">Decision</h3>
       {% if app.reviewer %}<p class="small">Editor: <b>{{ app.reviewer.display_name }}</b>{% if app.reviewer_note %}: {{ app.reviewer_note }}{% endif %}</p>{% endif %}
       {% if app.status == 'pending' or app.status == 'recommended' %}
-        <label class="field"><span class="label">Note</span><textarea name="note" rows="3" placeholder="For the CE, or for the author if you ask for changes"></textarea></label>
-        {% if lv == 'ce' %}
-          <div class="grid cols-3"><button class="btn ghost" name="action" value="reject">Reject</button><button class="btn outline" name="action" value="changes">Needs changes</button><button class="btn" name="action" value="approve">Approve</button></div>
-        {% else %}
-          <div class="grid cols-2"><button class="btn outline" name="action" value="changes">Needs changes</button><button class="btn" name="action" value="recommend">Recommend to CE</button></div>
-        {% endif %}
+        <p class="small muted" style="margin-bottom:8px">{{ app.story.author.pen_name|default:app.story.author.display_name }} · {% if app.story.is_short %}Short Story{% else %}Long Story{% endif %} · {{ app.story.total_words|stringformat:'d' }} published words · requested {{ app.created_at|date:"M d, Y H:i" }}</p>
+        <label class="field"><span class="label">Feedback for the author <span class="hint" style="display:inline">(required to return)</span></span><textarea name="note" rows="3"></textarea></label>
+        <div class="grid cols-2"><button class="btn outline" name="action" value="changes" onclick="if(!this.form.note.value.trim()){alert('Write feedback for the author when returning a request.');return false}return confirm('Return this completion request to the author?')">Return for Revision</button><button class="btn" name="action" value="approve" onclick="return confirm('Approve completion? The book becomes Completed and the author is notified.')">Approve Completion</button></div>
       {% else %}<p class="muted small">Decided{% if app.decided_by %} by {{ app.decided_by.display_name }}{% endif %}.{% if app.bonus_cents %} Bonus {{ app.bonus_cents|money }}.{% endif %}</p>{% endif %}
     </form>
   </div>

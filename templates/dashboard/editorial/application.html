@@ -45,6 +45,8 @@
     </form>
     {% endif %}
 
+    {% include 'dashboard/editorial/_contract_control.html' %}
+
     <form class="card" method="post">{% csrf_token %}
       <h3 style="margin-bottom:10px">Editor notes <span class="hint">(internal)</span></h3>
       {% for n in notes %}<div style="padding:8px 0;border-bottom:1px solid var(--divider)" class="small"><b>{{ n.editor.display_name }}</b> <span class="hint">{{ n.created_at|date:"M d H:i" }}</span><p>{{ n.text }}</p></div>{% endfor %}

@@ -1,0 +1,17 @@
+{# Comments with replies; posting needs a free account. #}
+<div id="comments">
+  {% for c in list %}<div class="c">
+    <div style="display:flex;gap:10px"><span class="av">{{ c.user.display_name|first|upper }}</span>
+      <div style="flex:1;min-width:0"><b>{{ c.user.display_name }}</b> <span style="color:var(--pink)">{% for i in '12345'|make_list %}{% if forloop.counter <= c.stars %}★{% else %}☆{% endif %}{% endfor %}</span>
+        <div>{{ c.text }}</div><div class="mu">{{ c.created_at|timesince }} ago</div>
+        {% for r in c.replies.all %}<div class="reply"><b>{{ r.user.display_name }}</b> {{ r.text }} <span class="mu">· {{ r.created_at|timesince }} ago</span></div>{% endfor %}
+        <details style="margin-top:4px"><summary class="mu">Reply</summary>
+          <form method="post" style="margin-top:6px">{% csrf_token %}<input type="hidden" name="reply_to" value="{{ c.pk }}"><textarea name="text" rows="2" maxlength="1000" placeholder="Reply to {{ c.user.display_name }}" required></textarea><button class="btn sm" style="margin-top:6px">Reply</button></form></details>
+      </div></div>
+  </div>{% empty %}<p class="mu">No comments yet. Be the first!</p>{% endfor %}
+  <form method="post" style="margin-top:12px">{% csrf_token %}
+    <textarea name="text" rows="3" maxlength="2000" placeholder="What do you think?" required></textarea>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><select name="stars" style="width:auto">{% for n in '54321'|make_list %}<option value="{{ n }}">{{ n }} ★</option>{% endfor %}</select>
+      <button class="btn sm">Post comment</button>{% if not user.is_authenticated %}<span class="mu">You'll be asked to sign in.</span>{% endif %}</div>
+  </form>
+</div>

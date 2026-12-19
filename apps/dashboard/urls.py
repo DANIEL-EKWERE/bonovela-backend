@@ -5,6 +5,9 @@ from django.urls import path
 from .views import admin, author, auth, editorial, editorial_ce as ce, finance, finance_income, finance_records as fin, marketing, marketing_promo as promo
 from .views import editorial_people as people
 from .views import editorial_quality as quality
+from .views import notifications as notes
+from .views import editorial_bulk as bulk
+from .views import public
 
 app_name = 'dashboard'
 
@@ -23,6 +26,7 @@ urlpatterns = [
     path('author/appeal/', author.appeal, name='author_appeal'),
     path('author/', author.stories, name='author_stories'),
     path('author/home/', author.home, name='author_home'),
+    path('author/notifications/', notes.notifications, name='author_notifications'),
     path('author/profile/', author.profile, name='author_profile'),
     path('author/stories/new/', author.story_info, name='author_story_new'),
     path('author/stories/<int:pk>/info/', author.story_info, name='author_story_info'),
@@ -47,6 +51,10 @@ urlpatterns = [
 
     # Editorial (Editor / Senior Editor / Chief Editor)
     path('editorial/', editorial.home, name='editorial_home'),
+    path('editorial/notifications/', notes.notifications, name='editorial_notifications'),
+    path('editorial/bulk-email/', bulk.bulk_compose, name='editorial_bulk'),
+    path('editorial/bulk-email/<int:pk>/', bulk.bulk_detail, name='editorial_bulk_detail'),
+    path('notifications/<int:pk>/', notes.open_notification, name='open_notification'),
     path('editorial/team/', people.team_view, name='editorial_team'),
     path('editorial/team/<int:pk>/', people.editor_detail, name='editorial_editor'),
     path('editorial/authors/', people.authors, name='editorial_authors'),
@@ -125,6 +133,8 @@ urlpatterns = [
     path('marketing/reports/', marketing.reports, name='marketing_reports'),
     path('marketing/settings/', promo.settings_page, name='marketing_settings'),
     # Public: where ads and campaign links land.
+    path('book/<slug:slug>/', public.book_page, name='public_book'),
+    path('book/<slug:slug>/<int:number>/', public.read_chapter, name='public_chapter'),
     path('b/<str:book_id>/', promo.book_link, name='book_link'),
     path('b/<str:book_id>/store/', promo.book_link_store, name='book_link_store'),
 

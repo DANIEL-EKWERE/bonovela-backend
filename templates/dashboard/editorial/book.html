@@ -13,8 +13,50 @@
     <div class="row wrap" style="gap:6px;margin-top:6px"><span class="tag">{{ story.genre|default:'—' }}</span><span class="tag">{{ story.get_status_display }}</span><span class="tag">{{ story.content_rating|default:'—' }}</span>
       {% if story.needs_intervention %}<span class="chip red">Needs attention: {{ story.intervention_note|default:'flagged' }}</span>{% endif %}</div>
     {% if app %}<a class="small pink" href="{% url 'dashboard:editorial_application' app.pk %}" style="display:inline-block;margin-top:8px">Contract application: {{ app.get_status_display }} ›</a>{% endif %}
+    <div style="margin-top:8px"><button type="button" class="btn sm outline" data-open="coverSheet"><i class="ph ph-image"></i> Change Book Cover</button></div>
   </div>
 </div>
+
+<div class="sheet" id="coverSheet"><div class="panel" style="max-width:560px">
+  <div class="row between" style="margin-bottom:10px"><h2>Change Book Cover</h2><button class="icon-btn" data-close><i class="ph ph-x"></i></button></div>
+  <form method="post" enctype="multipart/form-data" action="{% url 'dashboard:editorial_book_action' story.pk %}" id="coverForm">{% csrf_token %}
+    <input type="hidden" name="action" value="change_cover"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <div class="row" style="gap:16px;align-items:flex-start;margin-bottom:10px">
+      <div style="text-align:center"><div class="hint">Current</div>{% cover story 110 %}</div>
+      <div style="text-align:center"><div class="hint">New</div><div id="coverPreview" style="width:110px;aspect-ratio:3/4;border:2px dashed var(--divider);border-radius:8px;display:grid;place-items:center;background-size:cover;background-position:center" class="hint">Preview</div></div>
+    </div>
+    <label class="field"><span class="label">New cover</span><input type="file" name="cover" accept="image/jpeg,image/png" required id="coverFile">
+      <span class="hint" id="coverInfo">.jpg or .png, under 1 MB, portrait (about 3:4 to 2:3), at least 300px wide.</span></label>
+    <label class="field"><span class="label">Reason for the author <span class="hint" style="display:inline">(optional — included in their notification)</span></span><textarea name="text" rows="2" maxlength="1000" placeholder="e.g. The previous cover didn't meet Bonovela's design requirements."></textarea></label>
+    <label class="check-row"><input type="checkbox" name="confirm" value="1" required id="coverConfirm" disabled> I've previewed this cover and it meets Bonovela's content and design requirements.</label>
+    <button class="btn block" style="margin-top:8px" onclick="return confirm('Replace the cover of {{ story.display_title|escapejs }}? It changes everywhere the book appears and the author is notified.')">Save new cover</button>
+  </form>
+  {% if cover_changes %}<h3 style="margin-top:16px">Cover history</h3>
+  {% for c in cover_changes %}<div class="row small" style="gap:10px;padding:8px 0;border-bottom:1px solid var(--divider);align-items:center">
+    {% if c.old_cover %}<img src="{{ c.old_cover_url }}" alt="Previous cover" style="width:36px;aspect-ratio:3/4;object-fit:cover;border-radius:4px">{% endif %}
+    <div class="grow">{% if c.restore_of %}Restored{% else %}Changed{% endif %} by <b>{{ c.editor.display_name|default:'—' }}</b> · {{ c.created_at|date:"M d, Y H:i" }}{% if c.reason %}<div class="hint">{{ c.reason }}</div>{% endif %}</div>
+    {% if c.old_cover or c.old_cover_index >= 0 %}<form method="post" action="{% url 'dashboard:editorial_book_action' story.pk %}">{% csrf_token %}<input type="hidden" name="action" value="restore_cover"><input type="hidden" name="change" value="{{ c.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn sm ghost" onclick="return confirm('Restore the cover from before this change? The author is notified.')">Restore previous</button></form>{% endif %}
+  </div>{% endfor %}{% endif %}
+</div></div>
+<script>
+  // Preview the chosen cover (and its size) before it can be confirmed.
+  document.getElementById('coverFile').addEventListener('change', (e) => {
+    const f = e.target.files[0], box = document.getElementById('coverPreview'), info = document.getElementById('coverInfo');
+    const ok = document.getElementById('coverConfirm');
+    ok.checked = false; ok.disabled = true;
+    if (!f) return;
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onload = () => {
+      box.style.backgroundImage = `url(${url})`; box.textContent = '';
+      const r = img.height / img.width, kb = Math.round(f.size / 1024);
+      const bad = f.size > 1048576 ? 'over 1 MB' : img.width < 300 ? 'narrower than 300px' : (r < 1.2 || r > 1.8) ? 'not a portrait cover' : '';
+      info.textContent = `${img.width}×${img.height}px · ${kb} KB` + (bad ? ` — ${bad}, choose another image.` : ' — looks good.');
+      info.style.color = bad ? 'var(--error)' : 'var(--success)';
+      ok.disabled = !!bad;
+    };
+    img.src = url;
+  });
+</script>
 
 <div class="section-title" style="margin-top:0"><h2>Performance</h2></div>
 <div class="grid cols-4">

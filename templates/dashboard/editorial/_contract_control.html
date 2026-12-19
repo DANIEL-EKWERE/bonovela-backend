@@ -1,0 +1,46 @@
+{# Reject / return / revoke / terminate, and the contract history. #}
+{% if can_control and app.status in 'se_approved contract_sent signed' %}
+<form class="card" method="post" data-contract-control>{% csrf_token %}
+  <h3 style="margin-bottom:6px">Contract control</h3>
+  {% if app.status == 'signed' and app.termination_requested_at %}
+    <div class="notice warn">Termination requested by {{ app.termination_requested_by.display_name|default:'the Chief Editor' }} on {{ app.termination_requested_at|date:"M d, Y H:i" }}.<br><b>Reason:</b> {{ app.termination_reason }}</div>
+    {% if user.is_platform_admin %}
+      <label class="field" style="margin-top:10px"><span class="label">Note (optional)</span><input type="text" name="reason" maxlength="500"></label>
+      <div class="grid cols-2"><button class="btn outline" name="action" value="cancel_termination" data-confirm="Withdraw this termination request? The contract stays signed.">Withdraw request</button>
+        <button class="btn danger" name="action" value="confirm_termination" data-confirm="Terminate this SIGNED contract? The book stops being signed and leaves the app. Chapters, earnings and history are kept.">Confirm termination</button></div>
+    {% else %}<p class="hint" style="margin-top:8px">A platform admin must confirm it.</p>{% endif %}
+  {% elif app.status != 'signed' or is_chief %}
+    <label class="field"><span class="label">Reason <span class="hint" style="display:inline">(required — {% if app.status == 'signed' %}kept in the contract history{% else %}the author sees it{% endif %})</span></span>
+      <textarea name="reason" rows="2" required maxlength="2000"></textarea></label>
+    {% if app.status == 'se_approved' %}
+      <div class="grid {% if is_chief %}cols-2{% endif %}">
+        <button class="btn danger" name="action" value="reject_approved" data-confirm="Reject this approved book? The author is notified with your reason.">Reject book</button>
+        {% if is_chief %}<button class="btn outline" name="action" value="return_to_se" data-confirm="Return this book to the Senior Editor for further review?">Return to SE</button>{% endif %}
+      </div>
+    {% elif app.status == 'contract_sent' %}
+      <button class="btn danger block" name="action" value="revoke" data-confirm="Revoke this unsigned contract? The author is notified with your reason.">Revoke contract</button>
+      <p class="hint" style="margin-top:6px">Only contracts the author hasn't signed yet can be revoked.</p>
+    {% elif app.status == 'signed' %}
+      <button class="btn danger block" name="action" value="request_termination" data-confirm="Request termination of this SIGNED contract? A platform admin must confirm it before anything changes.">Request termination</button>
+      <p class="hint" style="margin-top:6px">Signed contracts aren't revoked. Termination is a separate process a platform admin confirms.</p>
+    {% endif %}
+  {% endif %}
+</form>
+{% endif %}
+{% if events %}
+<div class="card">
+  <h3 style="margin-bottom:8px">Contract history</h3>
+  {% for e in events %}<div class="small" style="padding:7px 0;border-bottom:1px solid var(--divider)">
+    <b>{{ e.label }}</b> <span class="hint" style="display:inline">· {{ e.created_at|date:"M d, Y H:i" }} · {{ e.actor.display_name|default:'System' }}{% if e.actor_role %} ({{ e.actor_role }}){% endif %}</span>
+    {% if e.reason %}<div style="white-space:pre-line;margin-top:2px">{{ e.reason }}</div>{% endif %}
+  </div>{% endfor %}
+</div>
+{% endif %}
+<script>
+  // Every contract action asks for confirmation first.
+  document.querySelectorAll('[data-contract-control] [data-confirm]').forEach((b) => b.addEventListener('click', (e) => {
+    const reason = b.form.querySelector('textarea[name=reason]');
+    if (reason && !reason.value.trim()) { reason.reportValidity(); e.preventDefault(); return; }
+    if (!confirm(b.dataset.confirm)) e.preventDefault();
+  }));
+</script>

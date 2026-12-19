@@ -114,7 +114,7 @@ class Broadcast(models.Model):
         ('all', 'Everyone'),
         ('readers', 'Readers'),
         ('authors', 'Authors'),
-        ('plus', 'Plus members'),
+        ('plus', 'Short Story Members'),
         ('lapsed', 'Not active for 14 days'),
         ('new', 'Joined in the last 7 days'),
     ]

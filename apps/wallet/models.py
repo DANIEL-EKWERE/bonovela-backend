@@ -145,12 +145,25 @@ class AutoUnlock(models.Model):
 
 
 class CoinPackage(models.Model):
+    """A coin package. In the app it is bought through Google Play / the App
+    Store ([product_id]; the store sets each country's price, e.g. ₦715 in
+    Nigeria). [price_cents] is the web price in dollars. A package may have a
+    one-time first-purchase offer: a cheaper store product
+    ([first_purchase_product_id]) that can add [first_purchase_bonus] coins."""
+
     coins = models.PositiveIntegerField()
     bonus = models.PositiveIntegerField(default=0)
     price_cents = models.PositiveIntegerField()
     tag = models.CharField(max_length=30, blank=True)
     is_active = models.BooleanField(default=True)
     order = models.PositiveSmallIntegerField(default=0)
+    product_id = models.CharField(max_length=80, blank=True, help_text='Google Play / App Store product ID')
+    first_purchase_product_id = models.CharField(max_length=80, blank=True,
+                                                 help_text='Store product for the one-time first-purchase offer')
+    first_purchase_bonus = models.PositiveIntegerField(default=0,
+                                                       help_text='Extra coins on the first-purchase offer only')
+    local_price_note = models.CharField(max_length=60, blank=True,
+                                        help_text='Reference price in the main market, e.g. ₦715 (first ₦660)')
 
     class Meta:
         ordering = ['order', 'coins']
@@ -160,7 +173,13 @@ class CoinPackage(models.Model):
 
 
 class SubscriptionPlan(models.Model):
+    """A Short Story Membership plan (formerly Bonovela Plus): access to all
+    Short Stories while active. Auto-renewing store subscription
+    ([product_id]); it never unlocks regular novels or adds coins."""
+
     name = models.CharField(max_length=40)
+    product_id = models.CharField(max_length=80, blank=True, help_text='Google Play / App Store subscription ID')
+    local_price_note = models.CharField(max_length=60, blank=True, help_text='Reference price, e.g. ₦2,200')
     price_cents = models.PositiveIntegerField()
     old_price_cents = models.PositiveIntegerField(null=True, blank=True)
     period = models.CharField(max_length=10, default='month')  # week | month | year
@@ -178,10 +197,18 @@ class SubscriptionPlan(models.Model):
 
 
 class Subscription(models.Model):
+    """A period of Short Story Membership."""
+
+    SOURCE_STORE, SOURCE_TRIAL, SOURCE_OTHER = 'store', 'trial', 'other'
+    SOURCE_CHOICES = [(SOURCE_STORE, 'Store purchase'), (SOURCE_TRIAL, 'Free trial'), (SOURCE_OTHER, 'Other')]
+
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='subscriptions')
-    plan = models.ForeignKey(SubscriptionPlan, on_delete=models.PROTECT)
+    plan = models.ForeignKey(SubscriptionPlan, on_delete=models.PROTECT, null=True, blank=True)
     starts_at = models.DateTimeField(default=timezone.now)
     ends_at = models.DateTimeField()
+    source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default=SOURCE_OTHER)
+    purchase = models.ForeignKey('StorePurchase', on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='periods')
 
     class Meta:
         ordering = ['-ends_at']
@@ -471,3 +498,89 @@ class CodeRedemption(models.Model):
     code = models.ForeignKey(RedeemCode, on_delete=models.CASCADE, related_name='redemptions')
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class StoreSettings(models.Model):
+    """Coin Store rules admins change without a code release. One row."""
+
+    DEFAULT_BANDS = [[600, 899, 18], [900, 999, 22], [1000, 1299, 25], [1300, 1499, 28], [1500, 1699, 30],
+                     [1700, 2000, 35]]
+
+    # [[min words, max words, coins], ...] for regular novels' paid chapters.
+    chapter_price_bands = models.JSONField(default=list, blank=True)
+    trial_hours = models.PositiveSmallIntegerField(default=24, help_text='Free Short Story Membership trial')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = 'store settings'
+
+    @classmethod
+    def current(cls):
+        return cls.objects.first() or cls.objects.create(chapter_price_bands=cls.DEFAULT_BANDS)
+
+    def bands(self):
+        return self.chapter_price_bands or self.DEFAULT_BANDS
+
+    def chapter_price(self, words):
+        """Coins to unlock a novel chapter of [words] words; None outside the bands."""
+        for lo, hi, coins in self.bands():
+            if lo <= words <= hi:
+                return coins
+        return None
+
+
+class StorePurchase(models.Model):
+    """A Google Play / App Store purchase, verified with the store before
+    anything is credited. [order_id] is unique, so the same purchase is
+    never credited twice."""
+
+    PLATFORM_CHOICES = [('google', 'Google Play'), ('apple', 'App Store')]
+    KIND_COINS, KIND_MEMBERSHIP = 'coins', 'membership'
+    KIND_CHOICES = [(KIND_COINS, 'Coins'), (KIND_MEMBERSHIP, 'Short Story Membership')]
+    STATUS_VERIFIED, STATUS_FAILED, STATUS_REFUNDED = 'verified', 'failed', 'refunded'
+    STATUS_CHOICES = [(STATUS_VERIFIED, 'Verified'), (STATUS_FAILED, 'Failed'), (STATUS_REFUNDED, 'Refunded')]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='store_purchases')
+    platform = models.CharField(max_length=6, choices=PLATFORM_CHOICES)
+    product_id = models.CharField(max_length=80)
+    order_id = models.CharField(max_length=120, unique=True, help_text='Store order / transaction ID')
+    original_id = models.CharField(max_length=120, blank=True, db_index=True,
+                                   help_text='Subscription chain: purchase token / original transaction ID')
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES)
+    package = models.ForeignKey(CoinPackage, on_delete=models.SET_NULL, null=True, blank=True)
+    plan = models.ForeignKey(SubscriptionPlan, on_delete=models.SET_NULL, null=True, blank=True)
+    first_purchase = models.BooleanField(default=False)
+    coins = models.PositiveIntegerField(default=0)
+    bonus = models.PositiveIntegerField(default=0)
+    currency = models.CharField(max_length=3, blank=True)
+    price_micros = models.BigIntegerField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    auto_renewing = models.BooleanField(default=False)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_VERIFIED)
+    raw = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class FirstPurchaseClaim(models.Model):
+    """A first-purchase offer used by an account (once per package, only
+    after a verified payment)."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='first_purchase_claims')
+    package = models.ForeignKey(CoinPackage, on_delete=models.CASCADE)
+    purchase = models.OneToOneField(StorePurchase, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'package'], name='one_first_purchase_per_package')]
+
+
+class MembershipTrial(models.Model):
+    """The one free Daily Membership trial an account may claim. It never
+    renews or charges."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='membership_trial')
+    starts_at = models.DateTimeField(default=timezone.now)
+    ends_at = models.DateTimeField()

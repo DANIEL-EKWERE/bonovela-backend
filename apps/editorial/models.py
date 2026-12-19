@@ -49,14 +49,18 @@ class ContractApplication(models.Model):
     STATUS_AUTHOR_SIGNED = 'author_signed'  # author signed; waiting for Bonovela's signature
     STATUS_SIGNED = 'signed'
     STATUS_REJECTED = 'rejected'
+    STATUS_REVOKED = 'revoked'  # a sent, unsigned contract withdrawn by an editor
+    STATUS_TERMINATED = 'terminated'  # a signed contract ended through the termination process
     STATUS_CHOICES = [
         (STATUS_PENDING, 'Pending review'),
         (STATUS_REVISION, 'Needs revision'),
         (STATUS_SE_APPROVED, 'Approved'),
         (STATUS_CONTRACT_SENT, 'Contract sent'),
         (STATUS_AUTHOR_SIGNED, 'Signed by author'),
-        (STATUS_SIGNED, 'Signed'),
+        (STATUS_SIGNED, 'Contract signed'),
         (STATUS_REJECTED, 'Rejected'),
+        (STATUS_REVOKED, 'Contract revoked'),
+        (STATUS_TERMINATED, 'Contract terminated'),
     ]
     OPEN_STATUSES = (STATUS_PENDING, STATUS_SE_APPROVED, STATUS_CONTRACT_SENT, STATUS_AUTHOR_SIGNED)
 
@@ -121,6 +125,14 @@ class ContractApplication(models.Model):
     platform_signature_name = models.CharField(max_length=180, blank=True)
     platform_signed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     platform_signed_at = models.DateTimeField(null=True, blank=True)
+    # Ending a signed contract is its own process: the Chief Editor requests
+    # it with a reason, a platform admin confirms it.
+    termination_reason = models.TextField(blank=True)
+    termination_requested_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
+                                                 related_name='+')
+    termination_requested_at = models.DateTimeField(null=True, blank=True)
+    terminated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    terminated_at = models.DateTimeField(null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -185,8 +197,43 @@ class ContractApplication(models.Model):
                     'message': 'Bonovela will add its signature shortly.'}
         if self.status == self.STATUS_SIGNED:
             return {'kind': 'signed', 'label': 'Signed', 'title': 'Signed', 'message': ''}
+        if self.status == self.STATUS_REVOKED:
+            return {'kind': 'rejected', 'label': 'Contract revoked', 'title': 'Contract revoked:',
+                    'message': self.feedback or 'Your editor revoked this contract. You can apply again.'}
+        if self.status == self.STATUS_TERMINATED:
+            return {'kind': 'rejected', 'label': 'Contract terminated', 'title': 'Contract terminated:',
+                    'message': self.termination_reason or 'This contract has ended.'}
         return {'kind': 'rejected', 'label': 'Rejected', 'title': 'Application Closed:',
                 'message': self.feedback or self.AUTO_REJECTION}
+
+
+class ContractEvent(models.Model):
+    """The contract history: every action on an application, by whom,
+    when and why."""
+
+    application = models.ForeignKey(ContractApplication, on_delete=models.CASCADE, related_name='events')
+    action = models.CharField(max_length=30)
+    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    actor_role = models.CharField(max_length=20, blank=True)
+    reason = models.TextField(blank=True)
+    from_status = models.CharField(max_length=15, blank=True)
+    to_status = models.CharField(max_length=15, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    LABELS = {
+        'submitted': 'Submitted', 'se_approved': 'Approved for contract', 'revision': 'Sent back for revision',
+        'rejected': 'Rejected', 'returned_to_se': 'Returned to the Senior Editor', 'contract_sent': 'Contract sent',
+        'revoked': 'Contract revoked', 'author_signed': 'Signed by the author', 'signed': 'Signed for Bonovela',
+        'termination_requested': 'Termination requested', 'termination_cancelled': 'Termination request withdrawn',
+        'terminated': 'Contract terminated',
+    }
+
+    class Meta:
+        ordering = ['created_at', 'pk']
+
+    @property
+    def label(self):
+        return self.LABELS.get(self.action, self.action.replace('_', ' ').capitalize())
 
 
 class EditorialNote(models.Model):
@@ -219,6 +266,9 @@ class Promotion(models.Model):
     ends_at = models.DateTimeField()
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='+')
     request = models.ForeignKey('PromotionRequest', on_delete=models.SET_NULL, null=True, blank=True)
+    # When the author was told it went live / ended (promotion_tick).
+    live_notified_at = models.DateTimeField(null=True, blank=True)
+    ended_notified_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-starts_at']
@@ -226,6 +276,11 @@ class Promotion(models.Model):
     @property
     def is_active(self):
         return self.starts_at <= timezone.now() < self.ends_at
+
+    @property
+    def state(self):
+        now = timezone.now()
+        return 'scheduled' if now < self.starts_at else ('live' if now < self.ends_at else 'ended')
 
 
 class PromotionRequest(models.Model):
@@ -237,6 +292,9 @@ class PromotionRequest(models.Model):
     story = models.ForeignKey('catalog.Story', on_delete=models.CASCADE, related_name='promotion_requests')
     sections = models.JSONField(default=list, help_text='Promotion.SECTION_CHOICES keys')
     days = models.PositiveSmallIntegerField(default=7)
+    # The proposed period (both days included). Older requests only have [days].
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
     reason = models.TextField()
     requested_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='promotion_requests')
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_PENDING)
@@ -387,12 +445,13 @@ class CompletionApplication(models.Model):
     STATUS_APPROVED = 'approved'
     STATUS_REJECTED = 'rejected'
     STATUS_CHOICES = [
-        (STATUS_PENDING, 'Waiting for review'),
+        (STATUS_PENDING, 'Completion requested'),
         (STATUS_RECOMMENDED, 'Recommended to CE'),
-        (STATUS_CHANGES, 'Needs changes'),
-        (STATUS_APPROVED, 'Approved'),
+        (STATUS_CHANGES, 'Completion request returned'),
+        (STATUS_APPROVED, 'Completion approved'),
         (STATUS_REJECTED, 'Rejected'),
     ]
+    OPEN = (STATUS_PENDING, STATUS_RECOMMENDED)
 
     story = models.ForeignKey('catalog.Story', on_delete=models.CASCADE, related_name='completion_applications')
     message = models.TextField(blank=True)
@@ -458,6 +517,7 @@ class Shelf(models.Model):
         ('compact_grid', 'Compact grid'),
         ('detail_list', 'List with synopsis'),
         ('rated_list', 'List with rating'),
+        ('hero', 'Featured book + cover row'),
     ]
 
     category = models.ForeignKey(ShelfCategory, on_delete=models.CASCADE, related_name='shelves')
@@ -630,3 +690,70 @@ class AuthorAppeal(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+
+
+class BulkEmail(models.Model):
+    """One email an editor sends to many signed authors at once. Each author
+    gets their own copy (no one sees the other addresses); deliveries are
+    logged per recipient in BulkEmailRecipient."""
+
+    STATUS_SENDING, STATUS_SENT, STATUS_PARTIAL, STATUS_FAILED = 'sending', 'sent', 'partial', 'failed'
+    STATUS_CHOICES = [(STATUS_SENDING, 'Sending'), (STATUS_SENT, 'Sent'), (STATUS_PARTIAL, 'Partly sent'),
+                      (STATUS_FAILED, 'Failed')]
+
+    sender = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='bulk_emails')
+    subject = models.CharField(max_length=150)
+    body = models.TextField()
+    recipient_count = models.PositiveIntegerField(default=0)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_SENDING, db_index=True)
+    # The confirmation screen's one-time token: a double submit can't send twice.
+    token = models.CharField(max_length=40, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def counts(self):
+        rows = {s: 0 for s, _ in BulkEmailRecipient.STATUS_CHOICES}
+        for status, n in self.recipients.values_list('status').annotate(n=models.Count('id')):
+            rows[status] = n
+        return rows
+
+
+class BulkEmailRecipient(models.Model):
+    STATUS_PENDING, STATUS_SENT, STATUS_FAILED = 'pending', 'sent', 'failed'
+    STATUS_CHOICES = [(STATUS_PENDING, 'Pending'), (STATUS_SENT, 'Sent'), (STATUS_FAILED, 'Failed')]
+
+    bulk = models.ForeignKey(BulkEmail, on_delete=models.CASCADE, related_name='recipients')
+    author = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='+')
+    email = models.EmailField()
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+    error = models.CharField(max_length=300, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['pk']
+        constraints = [models.UniqueConstraint(fields=['bulk', 'email'], name='bulk_email_once_per_address')]
+
+
+class CoverChange(models.Model):
+    """An editor replacing (or restoring) a book's cover. The previous cover
+    is kept so it can be restored."""
+
+    story = models.ForeignKey('catalog.Story', on_delete=models.CASCADE, related_name='cover_changes')
+    editor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='+')
+    old_cover = models.CharField(max_length=255, blank=True)
+    old_cover_index = models.SmallIntegerField(default=-1)
+    new_cover = models.CharField(max_length=255, blank=True)
+    reason = models.TextField(blank=True)
+    restore_of = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    @property
+    def old_cover_url(self):
+        from apps.catalog.models import Story
+        return Story._meta.get_field('cover').storage.url(self.old_cover) if self.old_cover else ''

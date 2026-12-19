@@ -13,6 +13,7 @@ from . import similarity
 log = logging.getLogger(__name__)
 
 MIN_WORDS = 50_000  # completion bonus needs a full-length book
+LONG_STORY_WORDS = 150_000  # long stories request completion from here (published chapters only)
 MAX_GAP_DAYS = 30
 
 
@@ -34,9 +35,8 @@ def analyse(story):
         return {'key': key, 'label': label, 'status': 'pass' if ok else ('warn' if warn else 'fail'), 'detail': detail}
 
     checks = [
-        check('status', 'Marked complete', story.status == 'completed',
-              'Story status is Completed.' if story.status == 'completed' else 'The author has not marked the book complete.'),
-        check('length', f'At least {MIN_WORDS:,} words', total >= MIN_WORDS, f'{total:,} words in {len(chapters)} chapters.'),
+        check('length', 'Short story: no minimum length' if story.is_short else f'At least {LONG_STORY_WORDS:,} words',
+              story.is_short or total >= LONG_STORY_WORDS, f'{total:,} published words in {len(chapters)} chapters.'),
         check('numbering', 'No missing chapters', not missing,
               'Chapters run in order.' if not missing else f'Missing chapter numbers: {", ".join(map(str, missing[:12]))}.'),
         check('ending', 'Ending has substance', bool(last) and last.word_count >= avg * 0.6,
@@ -137,3 +137,98 @@ def run(application):
     application.analysed_at = timezone.now()
     application.save(update_fields=['analysis', 'ai_review', 'analysed_at', 'updated_at'])
     return application
+
+
+# ── Completion requests ───────────────────────────────────────────────────────
+def state(story):
+    """Ongoing · Completion Requested · Completion Request Returned · Completed."""
+    from .models import CompletionApplication as C
+    if story.status == story.STATUS_COMPLETED:
+        return 'Completed'
+    last = story.completion_applications.first()
+    if last and last.status in C.OPEN:
+        return 'Completion Requested'
+    if last and last.status == C.STATUS_CHANGES:
+        return 'Completion Request Returned'
+    return 'Ongoing'
+
+
+def why_not(story):
+    """'' when the author may request completion now, else the reason."""
+    from .models import CompletionApplication as C
+    if not story.is_signed:
+        return 'Available once your contract is signed.'
+    if story.status == story.STATUS_COMPLETED:
+        return 'This book is already completed.'
+    if story.completion_applications.filter(status__in=C.OPEN).exists():
+        return 'Your completion request is with your editor.'
+    if not story.is_short and story.total_words < LONG_STORY_WORDS:
+        return (f'Long stories can request completion from {LONG_STORY_WORDS:,} published words '
+                f'({story.total_words:,} so far).')
+    return ''
+
+
+def request_completion(story, message=''):
+    """The author asks their editor to mark the book completed."""
+    from django.core.exceptions import ValidationError
+    from django.urls import reverse
+
+    from apps.engagement.notify import notify
+
+    from .models import CompletionApplication as C
+    reason = why_not(story)
+    if reason:
+        raise ValidationError(reason)
+    app = C.objects.create(story=story, message=(message or '')[:2000])
+    kind = 'Short Story' if story.is_short else 'Long Story'
+    notify(story.author, f'{kind} completion request submitted',
+           f'Your completion request for {story.display_title} was sent to your editor. You can keep updating the '
+           'book while it is reviewed.', kind='completion_requested', story=story,
+           url=reverse('dashboard:author_signing', args=[story.pk]) + '#completion', key=f'completion_requested:{app.pk}')
+    if story.editor:
+        notify(story.editor, f'{kind} completion request submitted',
+               f'{story.author.display_name} asked to complete "{story.display_title}" '
+               f'({story.total_words:,} published words).', kind='completion_requested', story=story,
+               url=reverse('dashboard:editorial_completion_detail', args=[app.pk]))
+    return app
+
+
+def decide(editor, app, approve, note=''):
+    """The assigned editor (SE) or the Chief Editor approves the request
+    (the book becomes Completed) or returns it with feedback (the author
+    keeps writing and may request again). Chapters are never touched."""
+    from django.core.exceptions import PermissionDenied, ValidationError
+    from django.db import transaction
+    from django.urls import reverse
+
+    from apps.engagement.notify import notify
+
+    from . import team
+    from .models import CompletionApplication as C
+    if not team.can_manage_book(editor, app.story):
+        raise PermissionDenied('This book is not assigned to your team.')
+    if app.status not in C.OPEN:
+        raise ValidationError('This request has already been decided.')
+    note = (note or '').strip()
+    if not approve and not note:
+        raise ValidationError('Write feedback for the author when returning a completion request.')
+    story = app.story
+    with transaction.atomic():
+        app.reviewer, app.reviewer_note, app.decided_by = editor, note or app.reviewer_note, editor
+        app.status = C.STATUS_APPROVED if approve else C.STATUS_CHANGES
+        app.save()
+        if approve:
+            story.status = story.STATUS_COMPLETED
+            story.save(update_fields=['status', 'updated_at'])
+        url = reverse('dashboard:author_signing', args=[story.pk]) + '#completion'
+        if approve:
+            notify(story.author, 'Completion Approved',
+                   f'Congratulations! Your editor approved the completion of {story.display_title}. Your book is now '
+                   'marked Completed on Bonovela.' + (f'\n\nEditor\'s note: {note}' if note else ''),
+                   kind='completion_approved', story=story, url=url, key=f'completion_decided:{app.pk}', email=True)
+        else:
+            notify(story.author, 'Completion Request Returned',
+                   f'Your editor returned the completion request for {story.display_title}.\n\nFeedback: {note}\n\n'
+                   'Your chapters are unchanged. Keep updating your book and request completion again when ready.',
+                   kind='completion_returned', story=story, url=url, key=f'completion_decided:{app.pk}', email=True)
+    return app

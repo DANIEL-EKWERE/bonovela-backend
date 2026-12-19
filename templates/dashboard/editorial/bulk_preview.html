@@ -1,0 +1,21 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Preview · Bulk Email{% endblock %}
+{% block back %}<a class="back" href="{% url 'dashboard:editorial_bulk' %}"><i class="ph ph-caret-left"></i></a>{% endblock %}
+{% block heading %}Confirm bulk email{% endblock %}
+{% block content_class %}narrow{% endblock %}
+{% block content %}
+<div class="notice warn" style="margin-bottom:12px">This email will be sent to <b>{{ chosen|length }} signed author{{ chosen|length|pluralize }}</b>, each receiving their own copy. Check it carefully: it can't be unsent.</div>
+<div class="card">
+  <div class="hint">From</div><p>{{ user.get_full_name|default:user.display_name }} via Bonovela &lt;noreply@bonovela.com&gt;{% if user.email %} · replies to {{ user.email }}{% endif %}</p>
+  <div class="hint" style="margin-top:8px">Subject</div><p><b>{{ subject }}</b></p>
+  <div class="hint" style="margin-top:8px">Message</div><div style="white-space:pre-line;background:var(--surface);border-radius:10px;padding:14px;margin-top:4px">{{ body }}</div>
+  <details style="margin-top:12px"><summary class="small pink" style="cursor:pointer">Recipients ({{ chosen|length }})</summary>
+    <div class="small" style="margin-top:6px;max-height:240px;overflow:auto">{% for a in chosen %}{{ a.display_name }} · {{ a.email }}<br>{% endfor %}</div></details>
+</div>
+<form method="post" action="{% url 'dashboard:editorial_bulk' %}" class="row" style="gap:8px;margin-top:12px" onsubmit="this.querySelector('[value=send]').disabled=true">{% csrf_token %}
+  <input type="hidden" name="subject" value="{{ subject }}"><textarea name="body" hidden>{{ body }}</textarea><input type="hidden" name="token" value="{{ token }}">
+  {% for a in chosen %}<input type="hidden" name="authors" value="{{ a.pk }}">{% endfor %}
+  <button class="btn outline grow" name="action" value="edit" formnovalidate>Back to edit</button>
+  <button class="btn grow" name="action" value="send">Send to {{ chosen|length }} author{{ chosen|length|pluralize }}</button>
+</form>
+{% endblock %}

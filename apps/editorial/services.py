@@ -27,8 +27,60 @@ def _require_status(app, *statuses):
         raise ValidationError(f'Application is "{app.get_status_display()}".')
 
 
-def _notify(story, title, body):
-    InboxMessage.objects.create(user=story.author, story=story, title=title, body=body)
+def _notify(story, title, body, *, kind='', url='', key='', email=False, email_subject=''):
+    from apps.engagement.notify import notify
+    return notify(story.author, title, body, kind=kind, story=story, url=url, key=key, email=email,
+                  email_subject=email_subject)
+
+
+def _signing_url(story):
+    from django.urls import reverse
+    return reverse('dashboard:author_signing', args=[story.pk])
+
+
+def _who(editor):
+    """'Senior Editor' / 'Chief Editor' for the author's notification."""
+    from . import team
+    return 'Chief Editor' if team.level(editor) == team.CE else 'Senior Editor'
+
+
+def log_event(app, action, actor=None, reason='', from_status=''):
+    """Record one step in the contract history."""
+    from .models import ContractEvent
+    return ContractEvent.objects.create(application=app, action=action, actor=actor,
+                                        actor_role=actor.get_role_display() if actor else '', reason=reason,
+                                        from_status=from_status, to_status=app.status)
+
+
+def _require_reason(reason):
+    reason = (reason or '').strip()
+    if not reason:
+        raise ValidationError('Give a reason: the author sees it.')
+    return reason
+
+
+def _require_team(app, editor):
+    """An SE acts only on books in their team; the CE on every book."""
+    from . import team
+    if not team.can_manage_book(editor, app.story):
+        raise PermissionDenied('This book is not assigned to your team.')
+
+
+def notify_approved(app):
+    story = app.story
+    _notify(story, 'Book Approved for Contract',
+            f'Congratulations! Your book, {story.display_title}, has been approved for a publishing contract on '
+            'Bonovela. Please proceed to review and sign your contract.',
+            kind='contract_approved', url=_signing_url(story), key=f'contract_approved:{app.pk}', email=True)
+
+
+def notify_declined(app, editor, reason):
+    story = app.story
+    _notify(story, 'Contract Application Declined',
+            f'Your contract application for {story.display_title} has been declined by your editor.\n\n'
+            f'Reason: {reason or app.feedback}\n\nReview the feedback in your Author Dashboard, make the '
+            'corrections and apply again.',
+            kind='contract_declined', url=_signing_url(story), key=f'contract_declined:{app.pk}', email=True)
 
 
 def _mark_rejected(app, editor, reason):
@@ -41,24 +93,131 @@ def se_decide(app, editor, decision: str, feedback: str = ''):
     """Senior Editor reviews the application: approve (→ CE), revise, or reject."""
     _require(editor, User.ROLE_SE, User.ROLE_CE)
     _require_status(app, App.STATUS_PENDING)
+    before = app.status
     app.se = editor
     app.feedback = feedback
     if decision == 'approve':
         app.status = App.STATUS_SE_APPROVED
-        _notify(app.story, 'Your book was approved 🎉', 'Our Chief Editor will send your contract shortly.')
     elif decision == 'revise':
         app.status = App.STATUS_REVISION
         _mark_rejected(app, editor, feedback)
-        _notify(app.story, 'Your book needs a few changes', feedback or 'Please revise and apply again.')
     elif decision == 'reject':
         # No reason written: the author gets the standard rejection message.
         app.status = App.STATUS_REJECTED
         app.feedback = feedback or App.AUTO_REJECTION
         _mark_rejected(app, editor, feedback)
-        _notify(app.story, 'Application update', app.feedback)
     else:
         raise ValidationError('decision must be approve, revise or reject')
     app.save()
+    log_event(app, {'approve': 'se_approved', 'revise': 'revision', 'reject': 'rejected'}[decision], editor,
+              feedback, before)
+    if decision == 'approve':
+        notify_approved(app)
+    elif decision == 'revise':
+        _notify(app.story, 'Your book needs a few changes', feedback or 'Please revise and apply again.',
+                kind='contract_revision', url=_signing_url(app.story), email=True)
+    else:
+        notify_declined(app, editor, app.feedback)
+
+
+@transaction.atomic
+def reject_approved(app, editor, reason: str):
+    """Reject a book already approved at the SE stage, before the contract
+    is sent (the SE on their own books, the CE on any)."""
+    _require(editor, User.ROLE_SE, User.ROLE_CE)
+    _require_team(app, editor)
+    _require_status(app, App.STATUS_SE_APPROVED)
+    reason = _require_reason(reason)
+    before = app.status
+    app.status, app.feedback = App.STATUS_REJECTED, reason
+    _mark_rejected(app, editor, reason)
+    app.save()
+    log_event(app, 'rejected', editor, reason, before)
+    notify_declined(app, editor, reason)
+
+
+@transaction.atomic
+def return_to_se(app, editor, reason: str):
+    """The Chief Editor sends an approved book back to the Senior Editor
+    for another review. The author isn't notified: nothing changed for them."""
+    from apps.engagement.notify import notify
+    from django.urls import reverse
+    _require(editor, User.ROLE_CE)
+    _require_status(app, App.STATUS_SE_APPROVED)
+    reason = _require_reason(reason)
+    before = app.status
+    app.status = App.STATUS_PENDING
+    app.save()
+    log_event(app, 'returned_to_se', editor, reason, before)
+    se = app.se or app.story.editor
+    if se and se != editor:
+        notify(se, 'Book returned for further review',
+               f'The Chief Editor returned "{app.story.display_title}" to you for further review.\n\nReason: {reason}',
+               kind='returned_to_se', story=app.story, url=reverse('dashboard:editorial_application', args=[app.pk]))
+
+
+@transaction.atomic
+def revoke_contract(app, editor, reason: str):
+    """Withdraw a contract that was sent but not signed yet. A signed
+    contract can't be revoked: it goes through request_termination."""
+    _require(editor, User.ROLE_SE, User.ROLE_CE)
+    _require_team(app, editor)
+    if app.status in (App.STATUS_AUTHOR_SIGNED, App.STATUS_SIGNED):
+        raise ValidationError('This contract has been signed: use the termination process instead.')
+    _require_status(app, App.STATUS_CONTRACT_SENT)
+    reason = _require_reason(reason)
+    before = app.status
+    app.status, app.feedback = App.STATUS_REVOKED, reason
+    app.save()
+    log_event(app, 'revoked', editor, reason, before)
+    story = app.story
+    _notify(story, 'Contract Revoked',
+            f'Your pending contract for {story.display_title} has been revoked by your editor.\n\n'
+            f'Reason: {reason}\nRevoked by: {editor.display_name} ({_who(editor)})',
+            kind='contract_revoked', url=_signing_url(story), key=f'contract_revoked:{app.pk}', email=True)
+
+
+@transaction.atomic
+def request_termination(app, editor, reason: str):
+    """Step 1 of ending a SIGNED contract: the Chief Editor requests it with
+    a reason. Nothing changes for the author until an admin confirms."""
+    _require(editor, User.ROLE_CE)
+    _require_status(app, App.STATUS_SIGNED)
+    if app.termination_requested_at:
+        raise ValidationError('A termination request is already waiting for an admin.')
+    app.termination_reason = _require_reason(reason)
+    app.termination_requested_by, app.termination_requested_at = editor, timezone.now()
+    app.save()
+    log_event(app, 'termination_requested', editor, app.termination_reason, app.status)
+
+
+@transaction.atomic
+def decide_termination(app, admin, confirm: bool, note: str = ''):
+    """Step 2: a platform admin confirms (the contract ends, the book is no
+    longer signed; chapters, earnings and history stay) or withdraws it."""
+    if not admin.is_platform_admin:
+        raise PermissionDenied('Only a platform admin can confirm a termination.')
+    _require_status(app, App.STATUS_SIGNED)
+    if not app.termination_requested_at:
+        raise ValidationError('No termination was requested.')
+    before = app.status
+    if not confirm:
+        app.termination_requested_by = app.termination_requested_at = None
+        app.save()
+        log_event(app, 'termination_cancelled', admin, note, before)
+        return app
+    app.status, app.terminated_by, app.terminated_at = App.STATUS_TERMINATED, admin, timezone.now()
+    app.save()
+    story = app.story
+    story.is_signed, story.in_app = False, False
+    story.save(update_fields=['is_signed', 'in_app', 'updated_at'])
+    log_event(app, 'terminated', admin, note or app.termination_reason, before)
+    _notify(story, 'Contract Terminated',
+            f'Your publishing contract for {story.display_title} has been terminated.\n\n'
+            f'Reason: {app.termination_reason}\n\nYour chapters remain in your Author Dashboard. Contact '
+            'support@bonovela.com if you have questions.',
+            kind='contract_terminated', url=_signing_url(story), key=f'contract_terminated:{app.pk}', email=True)
+    return app
 
 
 @transaction.atomic
@@ -67,6 +226,7 @@ def ce_send_contract(app, editor, contract_type: str = 'non_exclusive', signing_
     straight from review when helping a busy editor."""
     _require(editor, User.ROLE_CE)
     _require_status(app, App.STATUS_SE_APPROVED, App.STATUS_PENDING)
+    before = app.status
     if app.status == App.STATUS_PENDING and not app.se_id:
         app.se = editor
     app.ce = editor
@@ -74,9 +234,15 @@ def ce_send_contract(app, editor, contract_type: str = 'non_exclusive', signing_
     app.signing_bonus_cents = max(0, signing_bonus_cents)
     app.status = App.STATUS_CONTRACT_SENT
     app.save()
-    _notify(app.story, 'Congratulations! Your contract has been approved ✍️',
-            f'We sent your {app.get_contract_type_display().lower()} contract to your email. You can also review '
-            'and sign it in Author Center.')
+    log_event(app, 'contract_sent', editor, '', before)
+    if before == App.STATUS_PENDING:  # approved and sent in one step
+        notify_approved(app)
+    story = app.story
+    # The contract email below carries the details, so this notification isn't emailed again.
+    _notify(story, 'Your Bonovela Contract Is Ready',
+            f'Your book, {story.display_title}, has received a publishing contract. Please visit your dashboard to '
+            'review and sign the agreement.',
+            kind='contract_sent', url=_signing_url(story), key=f'contract_sent:{app.pk}')
     from .emails import send_contract_approved
     transaction.on_commit(lambda: send_contract_approved(app))
 
@@ -156,8 +322,9 @@ def author_sign(app, name: str, drawing: str = '', ip=None):
     app.author_signed_at, app.author_signed_ip = timezone.now(), ip
     app.status = App.STATUS_AUTHOR_SIGNED
     app.save()
+    log_event(app, 'author_signed', app.story.author, '', App.STATUS_CONTRACT_SENT)
     _notify(app.story, 'Contract signed ✍️', f'Thanks for signing the contract for "{app.story.display_title}". '
-            'Bonovela will add its signature shortly.')
+            'Bonovela will add its signature shortly.', kind='contract_author_signed', url=_signing_url(app.story))
 
 
 @transaction.atomic
@@ -176,7 +343,11 @@ def countersign(app, editor):
     if app.signing_bonus_cents:
         AuthorEarning.objects.create(author=story.author, story=story, type='signing_bonus',
                                      amount_cents=app.signing_bonus_cents, note='Contract signed')
-    _notify(story, 'Welcome aboard 💗', f'"{story.display_title}" is now signed by you and Bonovela.')
+    log_event(app, 'signed', editor, '', App.STATUS_AUTHOR_SIGNED)
+    _notify(story, 'Contract Signed', f'Welcome aboard 💗 "{story.display_title}" is now signed by you and Bonovela. '
+            'Your signed contract is in your Author Dashboard.', kind='contract_signed', url=_signing_url(story),
+            key=f'contract_signed:{app.pk}', email=True)
+    transaction.on_commit(lambda: check_pay_to_read_eligibility(story.pk))
 
 
 # ── App Publishing Control ───────────────────────────────────────────────────
@@ -244,6 +415,26 @@ def decide_payout_change(editor, change, approve: bool, note: str = ''):
 
 # ── Pay-to-Read ──────────────────────────────────────────────────────────────
 @transaction.atomic
+def _ptr_url(story):
+    from django.urls import reverse
+    return reverse('dashboard:author_pay_to_read', args=[story.pk])
+
+
+def check_pay_to_read_eligibility(story):
+    """Tell the author once, the first time their signed book reaches the
+    Pay-to-Read word count. Applying stays optional and possible later."""
+    from apps.catalog.models import Story
+    if not isinstance(story, Story):
+        story = Story.objects.filter(pk=story).first()
+    if not story or not story.is_signed or story.paid_from_chapter or story.total_words < story.pay_to_read_min_words:
+        return None
+    words = f'{story.pay_to_read_min_words:,}'
+    return _notify(story, 'Your Book Is Eligible for Pay-to-Read!',
+                   f'Congratulations! Your book, {story.display_title}, has reached {words} words and is now eligible '
+                   'for Pay-to-Read. You can apply for Pay-to-Read now or continue updating your book and apply later.',
+                   kind='ptr_eligible', url=_ptr_url(story), key=f'ptr_eligible:{story.pk}')
+
+
 def apply_pay_to_read(story, from_chapter: int, message: str = '') -> PayToReadApplication:
     """Author: ask for chapters [from_chapter] onward to be paid."""
     if not story.can_apply_pay_to_read:
@@ -275,68 +466,193 @@ def decide_pay_to_read(editor, app, approve: bool, from_chapter: int | None = No
         story.save(update_fields=['paid_from_chapter', 'updated_at'])
         changed = '' if chapter == app.requested_from else \
             f' Your editor chose chapter {chapter} instead of chapter {app.requested_from}.'
-        _notify(story, 'Pay-to-Read approved 💰',
-                f'"{story.display_title}" is now Pay-to-Read. Chapters 1–{chapter - 1} stay free; chapter {chapter} '
-                f'and every future chapter are locked.{changed}' + (f'\n\nEditor\'s note: {note}' if note else ''))
     else:
         app.status = PayToReadApplication.STATUS_REJECTED
-        _notify(story, 'Pay-to-Read application update',
-                note or "Your book wasn't approved for Pay-to-Read this time. Keep improving it and apply again.")
     app.save()
+    if approve:
+        _notify(story, 'Pay-to-Read Approved!',
+                f"Great news! Your book, {story.display_title}, has been approved for Bonovela's Pay-to-Read programme. "
+                'Your book can now participate in the paid reading system.\n\n'
+                f'Chapters 1–{chapter - 1} stay free; chapter {chapter} and every future chapter are locked.{changed}'
+                + (f'\n\nEditor\'s note: {note}' if note else ''),
+                kind='ptr_approved', url=_ptr_url(story), key=f'ptr_decided:{app.pk}', email=True)
+    else:
+        _notify(story, 'Pay-to-Read Application Declined',
+                f'Your Pay-to-Read application for {story.display_title} has not been approved at this time.\n\n'
+                f'Reason: {note or "No reason was given."}\n\nYou can improve your book and apply again from its '
+                'Pay-to-Read page.',
+                kind='ptr_declined', url=_ptr_url(story), key=f'ptr_decided:{app.pk}', email=True)
     return app
 
 
 # ── Promotions ───────────────────────────────────────────────────────────────
 VALID_SECTIONS = {key for key, _ in Promotion.SECTION_CHOICES}
+PROMOTION_MAX_DAYS = 60
+
+
+def promotion_dates(start, end):
+    """Validate a proposed promotion period (dates, both days included)."""
+    from datetime import date
+    try:
+        start = start if isinstance(start, date) else date.fromisoformat(str(start))
+        end = end if isinstance(end, date) else date.fromisoformat(str(end))
+    except ValueError:
+        raise ValidationError('Choose a start date and an end date.')
+    if start < timezone.localdate():
+        raise ValidationError("The start date can't be in the past.")
+    if end < start:
+        raise ValidationError('The end date must be on or after the start date.')
+    if (end - start).days + 1 > PROMOTION_MAX_DAYS:
+        raise ValidationError(f'A promotion can run for at most {PROMOTION_MAX_DAYS} days.')
+    return start, end
+
+
+def _period(start, end):
+    """Aware datetimes: from the start day's midnight to the end of the end day."""
+    from datetime import datetime, time
+    tz = timezone.get_current_timezone()
+    return (timezone.make_aware(datetime.combine(start, time.min), tz),
+            timezone.make_aware(datetime.combine(end + timedelta(days=1), time.min), tz))
+
+
+def _day(d):
+    return d.strftime('%d %B %Y')
 
 
 @transaction.atomic
-def request_promotion(editor, story, sections, days: int, reason: str) -> PromotionRequest:
-    """SE → CE. SEs can't place books in sections themselves."""
+def request_promotion(editor, story, sections, start, end, reason: str) -> PromotionRequest:
+    """SE → CE with the sections and the proposed dates. SEs can't place
+    books in sections themselves."""
+    from . import team
     _require(editor, User.ROLE_SE)
     sections = [s for s in sections if s in VALID_SECTIONS]
     if not sections:
         raise ValidationError('Pick at least one section.')
     if not story.is_signed:
         raise ValidationError('Only signed books can be promoted.')
+    if not team.can_manage_book(editor, story):
+        raise PermissionDenied('This book is not assigned to you.')
+    start, end = promotion_dates(start, end)
     return PromotionRequest.objects.create(
-        story=story, sections=sections, days=max(1, min(days, 30)), reason=reason, requested_by=editor
-    )
+        story=story, sections=sections, start_date=start, end_date=end, days=(end - start).days + 1,
+        reason=reason, requested_by=editor)
+
+
+def notify_promotion_approved(story, sections, start, end):
+    """In-app notification and the approval email, with the real section(s)
+    and dates. Called only once the promotion has been scheduled."""
+    from apps.engagement.notify import notify
+    names = dict(Promotion.SECTION_CHOICES)
+    where = ', '.join(names.get(s, s) for s in sections)
+    title = story.display_title
+    details = (f'Promotion Details\nBook Title: {title}\nPromotion Section: {where}\n'
+               f'Start Date: {_day(start)}\nEnd Date: {_day(end)}')
+    body = (f'Congratulations! Your book, {title}, has been approved for promotion on Bonovela.\n\n'
+            f'Your book will be featured in the following section:\n\n{details}\n\n'
+            'We look forward to helping more readers discover your story!')
+    email_body = (f'We are pleased to inform you that your book, {title}, has been approved for promotion on '
+                  'Bonovela.\n\nYour book will be featured in the following section of our platform:\n\n'
+                  f'Promotion Details\nBook Title: {title}\nPromotion Section: {where}\n'
+                  f'Promotion Start Date: {_day(start)}\nPromotion End Date: {_day(end)}\n\n'
+                  'Your book will be displayed in the selected promotional section during the approved period.\n\n'
+                  'Congratulations, and thank you for publishing with Bonovela!')
+    from django.urls import reverse
+    return notify(story.author, 'Your Book Has Been Selected for Promotion!', body, kind='promotion_approved',
+                  story=story, url=reverse('dashboard:author_chapters', args=[story.pk]), email=True,
+                  email_subject='Congratulations! Your Book Has Been Approved for Promotion on Bonovela',
+                  email_body=email_body, email_greeting='Hello Dear Author,')
 
 
 @transaction.atomic
-def decide_promotion(editor, req, approve: bool, note: str = '', sections=None):
-    """CE approves (optionally adjusting sections) or rejects."""
+def decide_promotion(editor, req, approve: bool, note: str = '', sections=None, start=None, end=None):
+    """CE approves (optionally adjusting sections or dates) or declines. The
+    author hears only about an approved, scheduled promotion; a decline goes
+    back to the SE with the reason."""
+    from apps.engagement.notify import notify
     _require(editor, User.ROLE_CE)
     if req.status != PromotionRequest.STATUS_PENDING:
         raise ValidationError('Already decided.')
+    if approve:
+        if sections is not None:
+            req.sections = [s for s in sections if s in VALID_SECTIONS] or req.sections
+        start = start or req.start_date or timezone.localdate()
+        end = end or req.end_date or (start + timedelta(days=req.days - 1))
+        start, end = promotion_dates(start, end)
+        req.start_date, req.end_date, req.days = start, end, (end - start).days + 1
+    elif not (note or '').strip():
+        raise ValidationError('Give a reason for declining: the Senior Editor sees it.')
     req.status = PromotionRequest.STATUS_APPROVED if approve else PromotionRequest.STATUS_REJECTED
-    req.decided_by = editor
-    req.decision_note = note
-    req.decided_at = timezone.now()
-    if approve and sections is not None:
-        req.sections = [s for s in sections if s in VALID_SECTIONS] or req.sections
+    req.decided_by, req.decision_note, req.decided_at = editor, note, timezone.now()
     req.save()
     if approve:
         for section in req.sections:
-            promote(editor, req.story, section, req.days, request=req)
+            promote(editor, req.story, section, req.start_date, req.end_date, request=req)
+        notify_promotion_approved(req.story, req.sections, req.start_date, req.end_date)
+    else:
+        from django.urls import reverse
+        notify(req.requested_by, 'Promotion request declined',
+               f'The Chief Editor declined your promotion request for "{req.story.display_title}" '
+               f'({", ".join(req.section_labels)}).\n\nReason: {note}',
+               kind='promotion_declined', story=req.story, url=reverse('dashboard:editorial_promotions'),
+               key=f'promotion_declined:{req.pk}')
+    return req
 
 
-def promote(editor, story, section: str, days: int, request=None) -> Promotion:
+def promote(editor, story, section: str, start, end, request=None) -> Promotion:
     _require(editor, User.ROLE_CE)
     if section not in VALID_SECTIONS:
         raise ValidationError('Unknown section.')
-    now = timezone.now()
-    return Promotion.objects.create(
-        story=story, section=section, starts_at=now, ends_at=now + timedelta(days=days), created_by=editor,
-        request=request,
-    )
+    starts_at, ends_at = _period(start, end)
+    return Promotion.objects.create(story=story, section=section, starts_at=starts_at, ends_at=ends_at,
+                                    created_by=editor, request=request)
+
+
+@transaction.atomic
+def promote_now(editor, story, sections, start, end):
+    """The CE places a book directly (no SE request)."""
+    sections = [s for s in sections if s in VALID_SECTIONS]
+    if not sections:
+        raise ValidationError('Pick at least one section.')
+    if not story.is_signed:
+        raise ValidationError('Only signed books can be promoted.')
+    start, end = promotion_dates(start, end)
+    promos = [promote(editor, story, section, start, end) for section in sections]
+    notify_promotion_approved(story, sections, start, end)
+    return promos
 
 
 def end_promotion(editor, promotion):
     _require(editor, User.ROLE_CE)
     promotion.ends_at = timezone.now()
     promotion.save(update_fields=['ends_at'])
+    promotion_tick()
+
+
+def promotion_tick():
+    """Tell authors when a promotion goes live and when it ends. Runs from
+    publish_scheduled (every few minutes) and when the promotions page loads;
+    each promotion is announced once."""
+    from django.urls import reverse
+    now = timezone.now()
+    live = ended = 0
+    for p in Promotion.objects.filter(live_notified_at__isnull=True, starts_at__lte=now, ends_at__gt=now
+                                      ).select_related('story__author'):
+        _notify(p.story, 'Your Promotion Is Live!',
+                f'Your book, {p.story.display_title}, is now featured in {p.get_section_display()} on Bonovela until '
+                f'{_day(timezone.localtime(p.ends_at - timedelta(seconds=1)))}.',
+                kind='promotion_live', url=reverse('dashboard:author_chapters', args=[p.story_id]),
+                key=f'promotion_live:{p.pk}')
+        Promotion.objects.filter(pk=p.pk).update(live_notified_at=now)
+        live += 1
+    for p in Promotion.objects.filter(ended_notified_at__isnull=True, ends_at__lte=now).select_related('story__author'):
+        _notify(p.story, 'Your Promotion Has Ended',
+                f'The promotion of {p.story.display_title} in {p.get_section_display()} has ended. Thank you for '
+                'publishing with Bonovela!',
+                kind='promotion_ended', url=reverse('dashboard:author_chapters', args=[p.story_id]),
+                key=f'promotion_ended:{p.pk}')
+        Promotion.objects.filter(pk=p.pk).update(ended_notified_at=now, live_notified_at=p.live_notified_at or now)
+        ended += 1
+    return live, ended
 
 
 # ── Curated shelves ──────────────────────────────────────────────────────────

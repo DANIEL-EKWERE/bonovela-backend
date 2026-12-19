@@ -55,7 +55,10 @@ def contracts(request):
     tabs = [('send', 'To send', App.objects.filter(status__in=[App.STATUS_SE_APPROVED, App.STATUS_PENDING])),
             ('sent', 'Contract sent · awaiting signature', App.objects.filter(status=App.STATUS_CONTRACT_SENT)),
             ('countersign', 'Signed by author · sign for Bonovela', App.objects.filter(status=App.STATUS_AUTHOR_SIGNED)),
-            ('signed', 'Signed', App.objects.filter(status=App.STATUS_SIGNED))]
+            ('signed', 'Signed', App.objects.filter(status=App.STATUS_SIGNED)),
+            ('revoked', 'Revoked', App.objects.filter(status=App.STATUS_REVOKED)),
+            ('terminations', 'Terminations', App.objects.filter(
+                Q(status=App.STATUS_SIGNED, termination_requested_at__isnull=False) | Q(status=App.STATUS_TERMINATED)))]
     rows = next((qs for k, _, qs in tabs if k == tab), None)
     template = ContractTemplate.current()
     sample = Story.objects.filter(is_signed=True).first() or Story.objects.filter(applications__isnull=False).first()

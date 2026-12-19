@@ -4,6 +4,7 @@ always leave a Transaction / history row behind."""
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
@@ -235,6 +236,10 @@ def unlock_chapter(user, chapter) -> ChapterUnlock:
     existing = ChapterUnlock.objects.filter(user=user, chapter=chapter).first()
     if existing:
         return existing
+    if chapter.is_free:
+        return None  # free chapters never cost coins
+    if chapter.price is None:
+        raise ValidationError("This chapter's length is outside Bonovela's price bands, so it can't be unlocked yet.")
     coins, bonus = spend(
         user,
         chapter.price,
@@ -291,6 +296,6 @@ def subscribe(user, plan) -> Subscription:
     start = current.ends_at if current else now
     sub = Subscription.objects.create(user=user, plan=plan, starts_at=start, ends_at=start + timedelta(days=plan.days))
     Transaction.objects.create(
-        user=user, kind=Transaction.KIND_SUBSCRIPTION, title=f'Bonovela Plus · {plan.name}', price_cents=plan.price_cents
+        user=user, kind=Transaction.KIND_SUBSCRIPTION, title=f'Short Story Membership · {plan.name}', price_cents=plan.price_cents
     )
     return sub

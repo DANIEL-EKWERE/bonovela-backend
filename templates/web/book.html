@@ -1,0 +1,32 @@
+{% extends 'web/_base.html' %}
+{% block content %}
+<div class="hero">
+  <div class="coverbox">{% if story.has_available_cover %}<img src="{{ story.cover.url }}" alt="{{ story.display_title }}">{% else %}<span class="ph"></span>{% endif %}</div>
+  <div style="min-width:0">
+    <h1>{{ story.display_title }}</h1>
+    <div style="color:var(--pink);font-weight:500">{{ story.author.display_name }}</div>
+    {% if story.genre %}<span class="chip" style="margin-top:6px">{{ story.genre.name }}</span>{% endif %}
+    <div class="stats"><div><b><i class="ph-fill ph-eye" style="color:var(--pink)"></i> {{ story.views }}</b><span>Reads</span></div><div><b><i class="ph-fill ph-book-open" style="color:var(--pink)"></i> {{ chapters|length }}</b><span>Chapters</span></div><div><b><i class="ph-fill ph-star" style="color:var(--pink)"></i> {{ rating }}</b><span>Rating</span></div></div>
+  </div>
+</div>
+<h2>Synopsis</h2>
+<div id="syn" style="white-space:pre-line;max-height:7.2em;overflow:hidden">{{ story.synopsis }}</div>
+<a href="#" style="color:var(--pink);font-size:14px" onclick="const s=document.getElementById('syn');const o=s.style.maxHeight!=='none';s.style.maxHeight=o?'none':'7.2em';this.textContent=o?'Less ▲':'…More ▼';return false">…More ▼</a>
+<div style="margin-top:12px">{% for t in tags %}<span class="chip">{{ t.name }}</span>{% endfor %}</div>
+
+<h2>Chapters</h2>
+<div class="card" style="padding:4px 16px">
+  {% for c in chapters %}<a href="{% url 'dashboard:public_chapter' story.slug c.number %}" style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--bd);text-decoration:none">
+    <span>Chapter {{ c.number }}{% if c.title and 'Chapter' not in c.title %}: {{ c.title }}{% endif %}</span>{% if not c.is_free %}<i class="ph ph-lock-simple" style="color:var(--mu)" title="Read in the app"></i>{% endif %}</a>
+  {% empty %}<p class="mu">No chapters yet.</p>{% endfor %}
+</div>
+
+<h2>Share</h2>
+<div class="card"><div id="shareText" style="white-space:pre-line;font-size:14px">{{ share_text }}</div>
+  <button class="btn sm alt" style="margin-top:10px" onclick="navigator.clipboard.writeText(document.getElementById('shareText').innerText).then(()=>this.textContent='Copied!')"><i class="ph ph-copy"></i> Copy</button>
+  {% if share_text %}<a class="btn sm alt" style="margin-top:10px" href="https://wa.me/?text={{ share_text|urlencode }}" target="_blank" rel="noopener"><i class="ph ph-whatsapp-logo"></i> WhatsApp</a>{% endif %}</div>
+
+<h2>Comments</h2>
+{% include 'web/_comments.html' with list=comments %}
+{% endblock %}
+{% block bar %}<div class="bar">{% if free %}<a class="btn" href="{% url 'dashboard:public_chapter' story.slug free.0.number %}"><i class="ph ph-book-open"></i> Read Now</a>{% endif %}<a class="btn alt" href="{{ play }}">Get the app</a></div>{% endblock %}

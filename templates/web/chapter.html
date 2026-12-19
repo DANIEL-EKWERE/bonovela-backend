@@ -1,0 +1,43 @@
+{% extends 'web/_base.html' %}
+{% block title %}Chapter {{ chapter.number }} · {{ story.display_title }}{% endblock %}
+{% block content %}
+<div style="display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--bd)">
+  <a href="{% url 'dashboard:public_book' story.slug %}" aria-label="Back to the book"><i class="ph ph-arrow-left" style="font-size:22px"></i></a>
+  <b style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ story.display_title }}</b>
+</div>
+<h2 style="font-family:Lora,serif">Chapter {{ chapter.number }}{% if chapter.title and 'Chapter' not in chapter.title %}: {{ chapter.title }}{% endif %}</h2>
+{% if locked %}
+  <div class="card" style="text-align:center;background:var(--lp)"><i class="ph-fill ph-lock-simple" style="font-size:34px;color:var(--p)"></i>
+    <p><b>Keep reading {{ story.display_title }} in the Bonovela app.</b><br><span class="mu">This chapter is part of Bonovela's paid reading. Download the app to unlock it and continue the story.</span></p>
+    <a class="btn" href="{{ play }}">Google Play</a> <a class="btn alt" href="{{ appstore }}">App Store</a></div>
+{% else %}
+  <div style="font:17px/1.85 Lora,Georgia,serif;white-space:pre-line">{{ chapter.content }}</div>
+{% endif %}
+
+<div style="display:flex;gap:10px;margin:26px 0 6px">
+  {% if prev %}<a class="btn alt" style="flex:1" href="{% url 'dashboard:public_chapter' story.slug prev.number %}"><i class="ph ph-caret-left"></i> Previous Chapter</a>{% else %}<span class="btn alt" style="flex:1;opacity:.45">Previous Chapter</span>{% endif %}
+  {% if next and next_free %}<a class="btn" style="flex:1" href="{% url 'dashboard:public_chapter' story.slug next.number %}">Next Chapter <i class="ph ph-caret-right"></i></a>{% elif next %}<a class="btn" style="flex:1" href="#download">Next Chapter <i class="ph ph-lock-simple"></i></a>{% else %}<span class="btn" style="flex:1;opacity:.45">Next Chapter</span>{% endif %}
+</div>
+
+{% if not locked and not next_free %}
+<div class="card" id="download" style="text-align:center;background:var(--lp)">
+  <b>{% if next %}You've read all the free chapters!{% else %}You're all caught up!{% endif %}</b>
+  <p class="mu" style="margin:6px 0 12px">Download the Bonovela app to {% if next %}continue {{ story.display_title }}{% else %}get notified when the next chapter is out{% endif %}, add it to your library and discover more stories.</p>
+  <a class="btn" href="{{ play }}"><i class="ph ph-google-play-logo"></i> Google Play</a> <a class="btn alt" href="{{ appstore }}"><i class="ph ph-apple-logo"></i> App Store</a>
+</div>
+{% endif %}
+
+{% if not locked %}
+<div class="card" id="gift">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Send a gift to {{ story.author.display_name }}</h2>{% if balance is not None %}<span class="mu">{{ balance }} coins</span>{% endif %}</div>
+  <form method="post" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">{% csrf_token %}<input type="hidden" name="action" value="gift">
+    {% for g in gifts %}<button class="btn alt sm" name="item" value="{{ g.pk }}" onclick="return confirm('Send {{ g.name|escapejs }} for {{ g.price }} coins?')">{{ g.emoji }} {{ g.name }} · {{ g.price }}</button>{% empty %}<span class="mu">Gifts are coming soon.</span>{% endfor %}
+  </form>
+  {% if not user.is_authenticated %}<p class="mu" style="margin-top:8px">Sign in to send gifts with your Bonovela coins.</p>{% endif %}
+</div>
+
+<h2>Comments on this chapter</h2>
+{% include 'web/_comments.html' with list=chapter_comments %}
+{% endif %}
+{% endblock %}
+{% block bar %}<div class="bar"><a class="btn alt" href="{% url 'dashboard:public_book' story.slug %}">Book page</a><a class="btn" href="{{ play }}">Get the app</a></div>{% endblock %}

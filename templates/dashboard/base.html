@@ -54,6 +54,7 @@
       {% block back %}{% endblock %}
       <h1>{% block heading %}{{ area }}{% endblock %}</h1>
       {% block actions %}{% endblock %}
+      {% if bell %}<a class="icon-btn" href="{{ bell.url }}" title="Notifications" aria-label="Notifications{% if bell.unread %}, {{ bell.unread }} unread{% endif %}" style="position:relative"><i class="ph ph-bell"></i>{% if bell.unread %}<span class="nav-dot" style="top:1px;right:-2px">{{ bell.unread|stringformat:'d' }}</span>{% endif %}</a>{% endif %}
       <button type="button" class="icon-btn hide-desktop" data-theme-toggle title="Theme"><i class="ph ph-circle-half"></i></button>
       {% if user.is_authenticated %}
       <details class="hide-desktop" style="position:relative">

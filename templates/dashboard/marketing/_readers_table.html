@@ -14,7 +14,7 @@
       <td style="white-space:nowrap">{{ u.date_joined|date:'d M Y' }}</td>
       <td style="white-space:nowrap">{% if u.seen %}{{ u.seen|date:'d M Y' }}{% elif u.last_login %}{{ u.last_login|date:'d M Y' }}{% else %}—{% endif %}</td>
       <td class="num">{{ u.books|default:0 }}</td><td class="num">{{ u.chapters|default:0 }}</td><td class="num">{{ u.spent|default:0|money }}</td>
-      <td>{% if u.subscribed %}<span class="f-chip ok">Plus</span>{% else %}None{% endif %}</td>
+      <td>{% if u.subscribed %}<span class="f-chip ok">Member</span>{% else %}None{% endif %}</td>
       <td>{% if p and not p.marketing_consent %}<span class="f-chip bad">No</span>{% else %}<span class="f-chip ok">Yes</span>{% endif %}</td>
     </tr>{% endwith %}{% empty %}<tr><td colspan="11"><div class="f-empty">No readers match.</div></td></tr>{% endfor %}</tbody>
   </table></div>

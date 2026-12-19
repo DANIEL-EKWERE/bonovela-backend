@@ -204,6 +204,7 @@ def book(request, pk):
         'notes': story.editorial_notes.select_related('editor', 'chapter')[:30], 'app': story.applications.first(),
         'editors': team.assignable_editors(request.user), 'other_editors': others,
         'transfers': story.transfers.select_related('from_editor', 'to_editor', 'by')[:10],
+        'cover_changes': story.cover_changes.select_related('editor')[:20],
         'recs': Recommendation.objects.filter(story=story, status=Recommendation.STATUS_PENDING),
         **_prior_context(story.applications.exclude(prior_flag='').first()),
         'pending_reviews': chapters.filter(status=Chapter.STATUS_PUBLISHED, review_status=Chapter.REVIEW_PENDING).count(),
@@ -277,6 +278,15 @@ def book_action(request, pk):
     elif action == 'recommend_suspend':
         Recommendation.objects.create(kind='suspend_book', story=story, note=text, recommended_by=user)
         messages.success(request, 'Suspension recommended to the Chief Editor.')
+    elif action == 'change_cover':
+        from apps.editorial import covers
+        run(request, covers.change_cover, user, story, request.FILES.get('cover'), text,
+            bool(request.POST.get('confirm')), ok='Cover updated everywhere the book appears. The author was notified.')
+    elif action == 'restore_cover':
+        from apps.editorial import covers
+        from apps.editorial.models import CoverChange
+        change = get_object_or_404(CoverChange, pk=request.POST.get('change'), story=story)
+        run(request, covers.restore_cover, user, change, text, ok='Previous cover restored. The author was notified.')
     return back
 
 
@@ -342,6 +352,20 @@ def application(request, pk):
             flag(app)
             messages.success(request, 'History re-checked: ' + (
                 f'{len(app.prior_matches)} earlier rejection(s) match.' if app.prior_matches else 'no earlier rejection matches.'))
+        elif action in ('reject_approved', 'revoke', 'return_to_se', 'request_termination'):
+            reason = request.POST.get('reason', '')
+            fn, ok = {
+                'reject_approved': (services.reject_approved, 'Rejected — the author was notified.'),
+                'revoke': (services.revoke_contract, 'Contract revoked — the author was notified.'),
+                'return_to_se': (services.return_to_se, 'Returned to the Senior Editor for further review.'),
+                'request_termination': (services.request_termination,
+                                        'Termination requested — a platform admin must confirm it.'),
+            }[action]
+            run(request, fn, app, request.user, reason, ok=ok)
+        elif action in ('confirm_termination', 'cancel_termination'):
+            run(request, services.decide_termination, app, request.user, action == 'confirm_termination',
+                request.POST.get('reason', ''),
+                ok='Contract terminated.' if action == 'confirm_termination' else 'Termination request withdrawn.')
         elif action == 'ce_contract':
             run(request, services.ce_send_contract, app, request.user,
                 contract_type=request.POST.get('contract_type', 'non_exclusive'), ok='Contract sent to the author.')
@@ -373,6 +397,8 @@ def application(request, pk):
         **chapter_context,
         'notes': story.editorial_notes.select_related('editor')[:30],
         'can_act': app.status in ACTIONABLE[lv],
+        'events': app.events.select_related('actor'),
+        'can_control': team.can_manage_book(request.user, story),
         'info_message': services.info_message(request.user),
     }
     return render(request, 'dashboard/editorial/application.html', context)
@@ -432,26 +458,26 @@ def promotions(request):
         if action == 'request':
             story = get_object_or_404(Story, pk=request.POST.get('story'))
             run(request, services.request_promotion, request.user, story, request.POST.getlist('sections'),
-                _int(request.POST.get('days')), request.POST.get('reason', '').strip() or '—',
-                ok='Request sent to the Chief Editor.')
+                request.POST.get('start_date'), request.POST.get('end_date'),
+                request.POST.get('reason', '').strip() or '—', ok='Request sent to the Chief Editor.')
         elif action in ('approve', 'reject'):
             req = get_object_or_404(PromotionRequest, pk=request.POST.get('request'))
             run(request, services.decide_promotion, request.user, req, approve=action == 'approve',
                 note=request.POST.get('note', ''), sections=request.POST.getlist('sections') or None,
-                ok='Promotion is live.' if action == 'approve' else 'Request rejected.')
+                start=request.POST.get('start_date') or None, end=request.POST.get('end_date') or None,
+                ok='Approved and scheduled — the author was notified.' if action == 'approve'
+                else 'Declined — the Senior Editor was told why.')
         elif action == 'promote':
             story = get_object_or_404(Story, pk=request.POST.get('story'))
-            if not request.POST.getlist('sections'):
-                messages.error(request, 'Pick at least one section.')
-            for section in request.POST.getlist('sections'):
-                if not run(request, services.promote, request.user, story, section, _int(request.POST.get('days')),
-                           ok='Promotion is live.'):
-                    break
+            run(request, services.promote_now, request.user, story, request.POST.getlist('sections'),
+                request.POST.get('start_date'), request.POST.get('end_date'),
+                ok='Promotion scheduled — the author was notified.')
         elif action == 'end':
             promo = get_object_or_404(Promotion, pk=request.POST.get('promotion'))
             run(request, services.end_promotion, request.user, promo, ok='Promotion ended.')
         return redirect('dashboard:editorial_promotions')
 
+    services.promotion_tick()  # live / ended notices, in case the scheduled job hasn't run yet
     signed = team.scope_books(request.user).filter(is_signed=True, is_removed=False).order_by('title')
     return render(request, 'dashboard/editorial/promotions.html', {
         'role': request.user.role, 'is_chief': lv == team.CE, 'lv': lv,
@@ -459,7 +485,8 @@ def promotions(request):
         'pending': PromotionRequest.objects.filter(status=PromotionRequest.STATUS_PENDING).select_related('story', 'requested_by'),
         'recent': PromotionRequest.objects.exclude(status=PromotionRequest.STATUS_PENDING).select_related(
             'story', 'requested_by', 'decided_by')[:20],
-        'live': Promotion.objects.filter(ends_at__gt=now).select_related('story', 'created_by').order_by('ends_at'),
+        'live': Promotion.objects.filter(ends_at__gt=now).select_related('story', 'created_by').order_by('starts_at'),
+        'today': timezone.localdate().isoformat(),
         'signed': signed,
     })
 

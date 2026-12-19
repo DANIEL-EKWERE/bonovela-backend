@@ -225,19 +225,110 @@ def report_action(request, pk):
     return redirect('dashboard:admin_reports')
 
 
+def _bands(text):
+    """'600-899: 18' per line → [[600, 899, 18], ...]; checks they don't overlap."""
+    import re
+    bands = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        m = re.fullmatch(r'\s*(\d+)\s*[-–]\s*(\d+)\s*:\s*(\d+)\s*', line)
+        if not m:
+            raise ValueError(f'Write each band as "600-899: 18" (this line: "{line.strip()}").')
+        lo, hi, coins = map(int, m.groups())
+        if lo > hi or coins < 1:
+            raise ValueError(f'Check the band "{line.strip()}".')
+        bands.append([lo, hi, coins])
+    bands.sort()
+    for a, b in zip(bands, bands[1:]):
+        if b[0] <= a[1]:
+            raise ValueError(f'Bands {a[0]}–{a[1]} and {b[0]}–{b[1]} overlap.')
+    if not bands:
+        raise ValueError('Add at least one band.')
+    return bands
+
+
+def _int_field(request, name, default=0):
+    v = request.POST.get(name, '').strip()
+    return int(v) if v.isdigit() else default
+
+
+def _cents_field(request, name):
+    from decimal import Decimal, InvalidOperation
+    try:
+        return int(Decimal(request.POST.get(name, '0').strip() or '0') * 100)
+    except InvalidOperation:
+        return 0
+
+
 @admin_area
 def store(request):
+    """Coin packages, Short Story Membership plans, chapter price bands and
+    the purchase records. Price changes apply to future purchases only (each
+    purchase keeps what it credited)."""
+    from apps.wallet.models import ChapterUnlock, MembershipTrial, StorePurchase, StoreSettings
+    cfg = StoreSettings.current()
     if request.method == 'POST':
-        model = {'package': CoinPackage, 'plan': SubscriptionPlan, 'code': RedeemCode}.get(request.POST.get('kind'))
-        if model:
+        kind = request.POST.get('kind')
+        model = {'package': CoinPackage, 'plan': SubscriptionPlan, 'code': RedeemCode}.get(kind)
+        if request.POST.get('action') == 'save' and kind == 'package':
+            p = get_object_or_404(CoinPackage, pk=request.POST.get('id')) if request.POST.get('id') else CoinPackage()
+            p.coins, p.bonus = _int_field(request, 'coins', p.coins or 0), _int_field(request, 'bonus')
+            p.first_purchase_bonus = _int_field(request, 'first_purchase_bonus')
+            p.product_id = request.POST.get('product_id', '').strip()
+            p.first_purchase_product_id = request.POST.get('first_purchase_product_id', '').strip()
+            p.local_price_note = request.POST.get('local_price_note', '').strip()[:60]
+            p.tag = request.POST.get('tag', '').strip()[:30]
+            p.price_cents = _cents_field(request, 'price')
+            if not p.coins or not p.product_id:
+                messages.error(request, 'A package needs coins and a store product ID.')
+            else:
+                p.save()
+                messages.success(request, f'{p.coins}-coin package saved. It applies to new purchases.')
+        elif request.POST.get('action') == 'save' and kind == 'plan':
+            p = get_object_or_404(SubscriptionPlan, pk=request.POST.get('id'))
+            p.name = request.POST.get('name', p.name).strip()[:40] or p.name
+            p.days = _int_field(request, 'days', p.days) or p.days
+            p.product_id = request.POST.get('product_id', '').strip()
+            p.local_price_note = request.POST.get('local_price_note', '').strip()[:60]
+            p.price_cents = _cents_field(request, 'price')
+            p.save()
+            messages.success(request, f'{p.name} plan saved. It applies to new purchases.')
+        elif kind == 'bands':
+            try:
+                cfg.chapter_price_bands = _bands(request.POST.get('bands', ''))
+                cfg.trial_hours = _int_field(request, 'trial_hours', cfg.trial_hours) or cfg.trial_hours
+                cfg.save()
+                messages.success(request, 'Chapter prices saved. Chapters already unlocked are not affected.')
+            except ValueError as e:
+                messages.error(request, str(e))
+        elif model:
             obj = get_object_or_404(model, pk=request.POST.get('id'))
             obj.is_active = not obj.is_active
             obj.save(update_fields=['is_active'])
             messages.success(request, f'{obj} {"enabled" if obj.is_active else "disabled"}.')
-        return redirect('dashboard:admin_store')
+        return redirect(request.get_full_path())
+    reader = None
+    q = request.GET.get('q', '').strip()
+    if q:
+        reader = User.objects.filter(user_q(q) | Q(email__iexact=q)).select_related('wallet').first()
+    from apps.wallet import purchases as purchase_rules
+    from apps.wallet.services import bonus_balance
     return render(request, 'dashboard/admin/store.html', {
         'packages': CoinPackage.objects.all(),
         'plans': SubscriptionPlan.objects.all(),
         'gifts': GiftItem.objects.all(),
         'codes': RedeemCode.objects.annotate(n_uses=Count('redeemed_by')),
+        'bands_text': '\n'.join(f'{lo}-{hi}: {coins}' for lo, hi, coins in cfg.bands()),
+        'trial_hours': cfg.trial_hours,
+        'purchases': StorePurchase.objects.select_related('user', 'package', 'plan')[:50],
+        'trials': MembershipTrial.objects.select_related('user').order_by('-starts_at')[:20],
+        'trial_count': MembershipTrial.objects.count(),
+        'unlocks': ChapterUnlock.objects.select_related('user', 'chapter__story').order_by('-created_at')[:20],
+        'q': q, 'reader': reader,
+        'reader_info': reader and {
+            'bonus': bonus_balance(reader), 'membership': purchase_rules.status(reader),
+            'purchases': reader.store_purchases.all()[:20],
+            'unlocks': reader.unlocks.select_related('chapter__story').order_by('-created_at')[:20],
+        },
     })

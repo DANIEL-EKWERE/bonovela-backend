@@ -65,7 +65,7 @@ def subscription_pool(month):
     for sub in Subscription.objects.filter(starts_at__lt=end, ends_at__gt=start).select_related('plan'):
         span = (sub.ends_at - sub.starts_at).total_seconds()
         overlap = (min(sub.ends_at, end) - max(sub.starts_at, start)).total_seconds()
-        if span > 0 and overlap > 0:
+        if span > 0 and overlap > 0 and sub.plan:  # free trials earn nothing
             revenue += round(sub.plan.price_cents * overlap / span)
             active += 1
     fs = FinanceSettings.current()

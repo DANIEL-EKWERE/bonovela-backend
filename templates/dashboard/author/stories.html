@@ -74,7 +74,7 @@
       {% endif %}
     {% endif %}
     {% endwith %}
-    {% if s.is_signed %}{% if s.paid_from_chapter %}<div class="app-panel ok"><b>Approved – Pay-to-Read</b><p>Chapters from {{ s.paid_from_chapter }} onward are locked.</p></div>{% elif c.ptr_pending %}<div class="app-panel"><b>Pay-to-Read: Pending Review</b><p>Your editor is reviewing your application.</p></div>{% elif s.can_apply_pay_to_read %}<div class="app-panel"><b>Pay-to-Read Application</b><p>Your book has reached {{ s.pay_to_read_min_words|stringformat:'d' }} words. You can now apply to monetize it.</p><div style="text-align:right"><a class="btn sm" href="{% url 'dashboard:author_pay_to_read' s.pk %}">Apply for Pay-to-Read</a></div></div>{% endif %}{% endif %}
+    {# Pay-to-Read lives in the book's own page (Monetization) and the notifications, not here. #}
   </div>
 {% endwith %}{% endif %}
 <a class="fab income hide-desktop" href="{% url 'dashboard:author_story_new' %}" aria-label="New story"><i class="ph ph-plus"></i></a>

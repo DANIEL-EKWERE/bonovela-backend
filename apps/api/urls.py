@@ -26,6 +26,7 @@ urlpatterns = [
     path('taxonomy/', v.taxonomy),
     path('books/', v.BookListView.as_view()),
     path('books/discover/', v.discover),
+    path('books/discover/more/', v.discover_more),
     path('books/rankings/', v.rankings),
     path('shorts/collections/', v.short_collections),
     path('books/<int:pk>/', v.BookDetailView.as_view()),
@@ -70,6 +71,9 @@ urlpatterns = [
     path('wallet/top-up/', w.top_up),
     path('wallet/subscribe/', w.subscribe),
     path('wallet/redeem/', w.redeem),
+    path('wallet/purchase/', w.purchase),
+    path('wallet/membership/', w.membership),
+    path('wallet/membership/trial/', w.membership_trial),
     path('store/', w.store),
     # Rewards
     path('rewards/', w.rewards),

@@ -1,0 +1,5 @@
+{% extends 'emails/base.html' %}
+{% block body %}<h2 style="color:#693695;margin:0 0 10px">{{ title }}</h2>
+<p>{{ greeting }}</p>
+<div style="white-space:pre-line">{{ body }}</div>
+<p style="margin-top:18px">Best regards,<br>Bonovela Editorial Team</p>{% endblock %}
