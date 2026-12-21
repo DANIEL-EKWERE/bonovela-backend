@@ -144,6 +144,28 @@ def purchase(request):
 
 @api_view(['GET'])
 @permission_classes(Auth)
+def referral(request):
+    """Invite Friends & Earn: {code, link, qualified, required, reward,
+    claimable, claimed}."""
+    from apps.users import referrals
+    return Response(referrals.status(request.user))
+
+
+@api_view(['POST'])
+@permission_classes(Auth)
+def referral_claim(request):
+    from django.core.exceptions import ValidationError
+
+    from apps.users import referrals
+    try:
+        bonus = referrals.claim(request.user)
+    except ValidationError as e:
+        return Response({'detail': e.messages[0], 'code': 'not_claimable'}, status=400)
+    return Response({'bonus': bonus, **referrals.status(request.user), 'wallet': _wallet_data(request.user)})
+
+
+@api_view(['GET'])
+@permission_classes(Auth)
 def membership(request):
     """Short Story Membership: active plan, expiry, time left, history."""
     from apps.wallet import purchases
@@ -176,8 +198,19 @@ def redeem(request):
 
 # ── Rewards ──────────────────────────────────────────────────────────────────
 DAILY_TASKS = {'video': (1, 5), 'visit': (2, 3), 'share': (3, 1)}  # key: (bonus, times per day)
-ONE_TIME_TASKS = {'facebook': 3, 'instagram': 3, 'tiktok': 3, 'invite': 50}
-READING_MILESTONES = {15: (5, 0), 30: (10, 1), 60: (20, 1)}  # minutes: (bonus, vouchers)
+ONE_TIME_TASKS = {'facebook': 3, 'instagram': 3, 'tiktok': 3, 'invite': 50, 'notifications': 10, 'verify_email': 20}
+
+
+def _task_ready(user, key):
+    """'' when [user] may claim one-time task [key], otherwise why not."""
+    if key == 'verify_email' and not (user.email_verified or user.provider != 'email'):
+        return 'Confirm your email first: open the link we sent you.'
+    if key == 'notifications':
+        from apps.marketing.models import ReaderProfile
+        if not ReaderProfile.objects.filter(user=user, push_consent=True).exists():
+            return 'Turn on notifications first.'
+    return ''
+READING_MILESTONES = {30: (5, 0), 60: (10, 1), 120: (20, 1)}  # minutes: (bonus, vouchers)
 
 
 def _streak(user, today):
@@ -238,10 +271,14 @@ def complete_task(request, key):
         bonus = ONE_TIME_TASKS[key]
         if TaskClaim.objects.filter(user=user, key=key, date=None).exists():
             return Response({'detail': 'Already claimed.'}, status=400)
+        why = _task_ready(user, key)
+        if why:
+            return Response({'detail': why, 'code': 'not_ready'}, status=400)
         TaskClaim.objects.create(user=user, key=key, date=None, bonus=bonus)
     else:
         return Response({'detail': 'Unknown task.'}, status=404)
-    services.grant_bonus(user, bonus, key.replace('_', ' ').title())
+    names = {'notifications': 'Turn on notifications', 'verify_email': 'Verify your email'}
+    services.grant_bonus(user, bonus, names.get(key, key.replace('_', ' ').title()))
     return Response({'bonus': bonus})
 
 

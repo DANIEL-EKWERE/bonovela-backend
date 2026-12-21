@@ -1,0 +1,25 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Invite Friends & Earn{% endblock %}
+{% block heading %}Invite Friends & Earn{% endblock %}
+{% block content_class %}narrow{% endblock %}
+{% block content %}
+<div class="card">
+  <h2 style="font-size:24px">Invite Friends &amp; Earn</h2>
+  <div style="font-size:34px;font-weight:700;color:var(--success);margin:6px 0">{{ r.reward }} Bonus</div>
+  <p class="muted">Invite {{ r.required }} friends and complete all referral requirements to unlock your reward. A friend counts once they sign up with your link or code <b>and</b> make their first purchase in the Bonovela app.</p>
+  <div class="row between" style="margin-top:16px"><b>Referral progress</b><span class="muted">{{ r.qualified }} / {{ r.required }}</span></div>
+  <div style="height:10px;border-radius:99px;background:var(--surface);margin:8px 0 14px;overflow:hidden"><div style="height:100%;width:{{ pct }}%;background:var(--primary);border-radius:99px"></div></div>
+  <form method="post">{% csrf_token %}
+    {% if r.claimed %}<button class="btn block" disabled>Reward claimed ✓</button>
+    {% else %}<button class="btn block" {% if not r.claimable %}disabled{% endif %}>Claim {{ r.reward }} Bonus</button>{% endif %}
+  </form>
+  {% if not r.claimed %}<p class="hint" style="margin-top:8px">The claim button unlocks after {{ r.required }} successful referrals.{% if r.invited %} {{ r.invited }} friend{{ r.invited|pluralize }} signed up with your code so far.{% endif %}</p>{% endif %}
+</div>
+<div class="card">
+  <h3>Your referral code</h3>
+  <div class="row" style="gap:8px;margin-top:8px"><input type="text" value="{{ r.code }}" readonly id="refCode" style="font-family:monospace;font-size:18px;letter-spacing:2px"><button type="button" class="btn sm outline" onclick="navigator.clipboard.writeText(document.getElementById('refCode').value);this.textContent='Copied!'">Copy</button></div>
+  <h3 style="margin-top:14px">Your invite link</h3>
+  <div class="row" style="gap:8px;margin-top:8px"><input type="text" value="{{ r.link }}" readonly id="refLink"><button type="button" class="btn sm outline" onclick="navigator.clipboard.writeText(document.getElementById('refLink').value);this.textContent='Copied!'">Copy</button></div>
+  <a class="btn block" style="margin-top:12px" href="https://wa.me/?text={{ 'Join me on Bonovela and read amazing stories! Sign up with my link: '|urlencode }}{{ r.link|urlencode }}" target="_blank" rel="noopener"><i class="ph ph-whatsapp-logo"></i> Share on WhatsApp</a>
+</div>
+{% endblock %}

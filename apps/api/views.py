@@ -40,6 +40,9 @@ class RegisterView(APIView):
         ser.is_valid(raise_exception=True)
         user = ser.save()
         record_ip(user, request, 'signup')
+        from apps.users import referrals
+        from apps.users.ip import client_ip
+        referrals.attach(user, ser.validated_data.get('referral_code'), client_ip(request))
         # The account activates from the link emailed by noreply@bonovela.com.
         from apps.users.emails import needs_verification, send_verification
         if needs_verification(user):

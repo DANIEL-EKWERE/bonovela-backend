@@ -55,13 +55,44 @@ class PublicBookTests(TestCase):
         item = GiftItem.objects.order_by('price').first() or GiftItem.objects.create(name='Rose', emoji='🌹', price=10,
                                                                                      votes=1)
         r = self.client.post(f'{url}1/', {'action': 'gift', 'item': item.pk}, follow=True)
-        if item.price > 80:  # a new reader's starter coins don't cover it
-            self.assertContains(r, f'You need {item.price} coins')
-            reader.wallet.coins = 10_000
-            reader.wallet.save()
-            self.client.post(f'{url}1/', {'action': 'gift', 'item': item.pk})
+        self.assertContains(r, f'You need {item.price} coins')  # new accounts start with no coins
+        reader.wallet.coins = 10_000
+        reader.wallet.save()
+        self.client.post(f'{url}1/', {'action': 'gift', 'item': item.pk})
         self.assertTrue(Gift.objects.filter(sender=reader, story=self.story).exists())
         # Unknown book → 404; the API gives the app the share link.
         self.assertEqual(self.client.get('/book/no-such-book/').status_code, 404)
         data = APIClient().get(f'/api/books/{self.story.pk}/').data
         self.assertTrue(data['share_url'].endswith(f'/book/{self.story.slug}/'))
+
+
+@FEW
+class PublicSiteTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_bonovela', chapters=3, episodes=1, verbosity=0)
+
+    def test_home_browse_rankings_and_protected_reader(self):
+        page = self.client.get('/')
+        self.assertEqual(page.status_code, 200)
+        for text in ('Featured This Week', 'Recommended', 'New Releases', 'You Might Like', 'Write on Bonovela',
+                     'Short Stories', 'Bestsellers', 'Top Rated', '/browse/', '/rankings/', '/signup/', '/terms/'):
+            self.assertContains(page, text)
+        top = Story.objects.visible_in_app().filter(is_short=False).exclude(slug='').order_by('-views').first()
+        self.assertContains(page, f'/book/{top.slug}/')
+        self.assertEqual(self.client.get(f'/?genre={top.genre.name}&sort=completed').status_code, 200)
+        # Browse & search.
+        found = self.client.get('/browse/', {'q': top.title[:8]})
+        self.assertContains(found, f'/book/{top.slug}/')
+        self.assertContains(self.client.get('/browse/?kind=shorts'), 'Short Stories')
+        # Rankings, numbered.
+        ranks = self.client.get('/rankings/?type=bestsellers')
+        self.assertContains(ranks, 'Rankings')
+        self.assertContains(ranks, 'class="n top"')
+        # The reader can't select, copy or print chapters and carries a watermark.
+        chapter = self.client.get(f'/book/{top.slug}/1/')
+        for text in ('class="protected"', 'user-select: none', "'copy', 'cut', 'contextmenu'", 'bonovela.com ·'):
+            self.assertContains(chapter, text)
+        # Signed-in users still go to their dashboard.
+        self.client.force_login(top.author)
+        self.assertEqual(self.client.get('/').status_code, 302)

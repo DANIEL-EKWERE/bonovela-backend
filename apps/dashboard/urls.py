@@ -15,6 +15,7 @@ urlpatterns = [
     path('', auth.home, name='home'),
     path('login/', auth.LoginView.as_view(), name='login'),
     path('signup/', auth.signup, name='signup'),
+    path('author/invite/', auth.invite, name='invite'),
     path('logout/', LogoutView.as_view(next_page='dashboard:login'), name='logout'),
     path('verify-email/<uidb64>/<token>/', auth.verify_email, name='verify_email'),
     path('password-reset/', auth.password_reset_request, name='password_reset'),
@@ -133,6 +134,8 @@ urlpatterns = [
     path('marketing/reports/', marketing.reports, name='marketing_reports'),
     path('marketing/settings/', promo.settings_page, name='marketing_settings'),
     # Public: where ads and campaign links land.
+    path('browse/', public.browse, name='public_browse'),
+    path('rankings/', public.rankings, name='public_rankings'),
     path('book/<slug:slug>/', public.book_page, name='public_book'),
     path('book/<slug:slug>/<int:number>/', public.read_chapter, name='public_chapter'),
     path('b/<str:book_id>/', promo.book_link, name='book_link'),

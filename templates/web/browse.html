@@ -1,0 +1,17 @@
+{% extends 'web/_site.html' %}
+{% block title %}{% if q %}“{{ q }}” · {% endif %}Browse · Bonovela{% endblock %}
+{% block content %}
+<main class="w">
+  <section>
+    <div class="head"><h2>{% if q %}Results for “{{ q }}”{% elif genre %}{{ genre }}{% else %}Browse{% endif %}{% if kind == 'shorts' %} · Short Stories{% elif kind == 'novels' %} · Novels{% endif %}</h2><span class="mu">{{ page.paginator.count }} stor{{ page.paginator.count|pluralize:"y,ies" }}</span></div>
+    <form class="tabs" style="margin-bottom:10px" method="get">
+      <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="genre" value="{{ genre }}">
+      <button name="kind" value="" class="{% if not kind %}on{% endif %}">All</button><button name="kind" value="novels" class="{% if kind == 'novels' %}on{% endif %}">Novels</button><button name="kind" value="shorts" class="{% if kind == 'shorts' %}on{% endif %}">Short Stories</button>
+    </form>
+    <div class="tabs" style="margin-bottom:10px"><a class="{% if not genre %}on{% endif %}" href="?q={{ q|urlencode }}&kind={{ kind }}&sort={{ sort }}">All genres</a>{% for g in genres %}<a class="{% if genre == g.name %}on{% endif %}" href="?q={{ q|urlencode }}&kind={{ kind }}&sort={{ sort }}&genre={{ g.name|urlencode }}">{{ g.name }}</a>{% endfor %}</div>
+    <div class="tabs plain" style="gap:16px;margin-bottom:18px">{% for key, label in sorts %}<a class="{% if sort == key %}on{% endif %}" href="?q={{ q|urlencode }}&kind={{ kind }}&genre={{ genre|urlencode }}&sort={{ key }}">{{ label }}</a>{% endfor %}</div>
+    <div class="grid">{% for b in page %}{% include 'web/_card.html' %}{% empty %}<p class="mu">No stories match. Try another word or genre.</p>{% endfor %}</div>
+    {% if page.has_other_pages %}<div style="display:flex;justify-content:space-between;margin-top:22px">{% if page.has_previous %}<a class="btn alt sm" href="?q={{ q|urlencode }}&kind={{ kind }}&genre={{ genre|urlencode }}&sort={{ sort }}&page={{ page.previous_page_number }}">‹ Previous</a>{% else %}<span></span>{% endif %}{% if page.has_next %}<a class="btn sm" href="?q={{ q|urlencode }}&kind={{ kind }}&genre={{ genre|urlencode }}&sort={{ sort }}&page={{ page.next_page_number }}">Next ›</a>{% endif %}</div>{% endif %}
+  </section>
+</main>
+{% endblock %}

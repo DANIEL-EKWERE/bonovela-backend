@@ -117,3 +117,93 @@ def _gift(request, story, back):
     except InsufficientBalance:
         messages.error(request, f'You need {item.price} coins for {item.name}. Top up in the Bonovela app.')
     return redirect(back)
+
+
+SORTS = [('popular', 'Popular'), ('bestsellers', 'Bestsellers'), ('top_rated', 'Top Rated'), ('completed', 'Completed')]
+
+
+def _site():
+    """What every public page's header and footer need."""
+    from apps.catalog.models import Genre
+    genres = list(Genre.objects.filter(is_active=True, show_in_app=True).order_by('name'))
+    return {'genres': genres, 'play': settings.BONOVELA['PLAY_STORE_URL'],
+            'appstore': settings.BONOVELA['APP_STORE_URL']}
+
+
+def _rated(items):
+    """Ratings out of 10, as the app shows them."""
+    items = list(items)
+    for b in items:
+        b.rating = round((getattr(b, 'avg_stars', None) or 4.5) * 2, 1)
+    return items
+
+
+def _sorted(qs, sort):
+    from apps.catalog.models import Story
+    if sort == 'bestsellers':
+        return qs.order_by('-word_count', '-views')  # most-read long books first
+    if sort == 'top_rated':
+        return qs.order_by(F('avg_stars').desc(nulls_last=True), '-views')
+    if sort == 'completed':
+        return qs.filter(status=Story.STATUS_COMPLETED).order_by('-views')
+    return qs.order_by('-views')
+
+
+def landing(request):
+    """bonovela.com: featured carousel, genre + sort tabs over a book grid,
+    the app download, Featured This Week, Recommended, Short Stories, an
+    endless "You Might Like" feed and an invitation to write."""
+    from apps.catalog.feeds import books, promoted
+    listed = books().exclude(slug='')
+    novels = listed.filter(is_short=False)
+    tab = request.GET.get('genre', 'Hot')
+    sort = request.GET.get('sort', 'popular') if request.GET.get('sort') in dict(SORTS) else 'popular'
+    tab_books = novels if tab in ('Hot', '') else novels.filter(genre__name=tab)
+    featured = promoted('featured', novels)[:5] or list(novels.order_by('-views')[:5])
+    picks = promoted('editors_pick', novels)[:3]
+    picks += [b for b in novels.order_by(F('avg_stars').desc(nulls_last=True), '-views')[:6] if b not in picks]
+    return render(request, 'web/landing.html', {
+        **_site(), 'tab': tab, 'sort': sort, 'sorts': SORTS,
+        'featured': featured, 'grid': _rated(_sorted(tab_books, sort)[:16]), 'picks': _rated(picks[:3]),
+        'completed': _rated(_sorted(novels, 'completed')[:6]),
+        'new_releases': _rated(novels.order_by('-created_at')[:6]),
+        'shorts': _rated(listed.filter(is_short=True).order_by('-views')[:6]),
+    })
+
+
+def browse(request):
+    """Browse & search: words in the title, author or tags; genre; novels or
+    Short Stories; sorted like the home page."""
+    from django.core.paginator import Paginator
+    from django.db.models import Q
+
+    from apps.catalog.feeds import books
+    qs = books().exclude(slug='')
+    q = request.GET.get('q', '').strip()[:80]
+    if q:
+        qs = qs.filter(Q(title__icontains=q) | Q(author__pen_name__icontains=q) | Q(tags__name__icontains=q)
+                       | Q(synopsis__icontains=q)).distinct()
+    genre = request.GET.get('genre', '')
+    if genre:
+        qs = qs.filter(genre__name=genre)
+    kind = request.GET.get('kind', '')
+    if kind in ('novels', 'shorts'):
+        qs = qs.filter(is_short=kind == 'shorts')
+    sort = request.GET.get('sort', 'popular') if request.GET.get('sort') in dict(SORTS) else 'popular'
+    page = Paginator(_sorted(qs, sort), 24).get_page(request.GET.get('page'))
+    page.object_list = _rated(page.object_list)
+    return render(request, 'web/browse.html', {**_site(), 'page': page, 'q': q, 'genre': genre, 'kind': kind,
+                                               'sort': sort, 'sorts': SORTS})
+
+
+def rankings(request):
+    """Numbered rankings, the same lists as the app's Rank tab."""
+    from apps.catalog.feeds import RANK_TYPES, ranking
+    names = {'bestsellers': 'Bestsellers', 'rising_stars': 'Rising Stars', 'completed': 'Completed',
+             'hottest_new': 'Hottest New', 'readers_choice': "Readers' Choice"}
+    kind = request.GET.get('type', 'bestsellers')
+    kind = kind if kind in RANK_TYPES else 'bestsellers'
+    genre = request.GET.get('genre') or None
+    rows = _rated([b for b in ranking(kind, genre)[:60] if b.slug][:50])
+    return render(request, 'web/rankings.html', {**_site(), 'rows': rows, 'kind': kind, 'genre': genre or '',
+                                                 'types': [(k, names[k]) for k in RANK_TYPES]})

@@ -1,0 +1,130 @@
+{% extends 'web/_site.html' %}{% load bv %}
+{% block style %}
+  .hero { position: relative; overflow: hidden; border-radius: 22px; margin-top: 18px; height: 300px; background: linear-gradient(120deg, #2A1238, var(--p)); }
+  .slide { position: absolute; inset: 0; display: flex; align-items: center; gap: 28px; padding: 26px 40px; color: #fff; opacity: 0; transition: opacity .8s ease; }
+  .slide.on { opacity: 1; z-index: 1; }
+  .slide .bg { position: absolute; inset: -30px; background-size: cover; background-position: center; filter: blur(26px) brightness(.45); z-index: -1; }
+  .slide .cv { width: 160px; flex: none; aspect-ratio: 3/4; border-radius: 12px; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,.45); background: linear-gradient(160deg, var(--p), var(--pink)); display: grid; place-items: center; padding: 10px; text-align: center; font: 600 15px 'Playfair Display', serif; position: relative; }
+  .slide .cv img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .slide h3 { font: 700 clamp(22px, 3vw, 32px)/1.15 'Playfair Display', serif; margin: 0 0 8px; } .slide p { opacity: .85; max-width: 560px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 0 0 16px; }
+  .dots { position: absolute; bottom: 14px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; z-index: 2; } .dots button { width: 8px; height: 8px; border-radius: 99px; border: 0; background: rgba(255,255,255,.5); cursor: pointer; padding: 0; transition: width .3s; } .dots button.on { width: 22px; background: #fff; }
+  .write { background: var(--lp); border-radius: 22px; padding: 30px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 26px; align-items: center; }
+  .feat { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .feat div { background: var(--cd); border-radius: 14px; padding: 14px; } .feat i { font-size: 24px; color: var(--pink); } .feat b { display: block; margin: 4px 0 2px; }
+  .picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 960px) { .hero { height: 260px; } .slide { padding: 20px; gap: 16px; } .slide .cv { width: 110px; } .write { grid-template-columns: 1fr; padding: 22px; } .picks { grid-template-columns: 1fr; } }
+  @media (max-width: 520px) { .feat { grid-template-columns: 1fr; } .slide p { -webkit-line-clamp: 2; } }
+{% endblock %}
+{% block content %}
+<main class="w">
+  {% if featured %}
+  <div class="hero" id="hero" aria-roledescription="carousel">
+    {% for b in featured %}<div class="slide {% if forloop.first %}on{% endif %}">
+      {% if b.has_available_cover %}<div class="bg" style="background-image:url('{{ b.cover.url }}')"></div>{% endif %}
+      <a class="cv" href="{% url 'dashboard:public_book' b.slug %}">{% if b.has_available_cover %}<img src="{{ b.cover.url }}" alt="">{% endif %}{{ b.display_title }}</a>
+      <div style="min-width:0"><h3>{{ b.display_title }}</h3><p>{{ b.synopsis }}</p><a class="btn" href="{% url 'dashboard:public_book' b.slug %}"><i class="ph ph-book-open"></i> Read Now</a></div>
+    </div>{% endfor %}
+    {% if featured|length > 1 %}<div class="dots">{% for b in featured %}<button type="button" class="{% if forloop.first %}on{% endif %}" aria-label="Show {{ b.display_title }}"></button>{% endfor %}</div>{% endif %}
+  </div>
+  {% endif %}
+
+  <section id="browse">
+    <div class="tabs plain" style="gap:18px;margin-bottom:10px;border-bottom:1px solid var(--bd)">
+      <a class="{% if tab == 'Hot' %}on{% endif %}" href="?genre=Hot&sort={{ sort }}#browse">Hot</a>
+      {% for g in genres|slice:":6" %}<a class="{% if tab == g.name %}on{% endif %}" href="?genre={{ g.name|urlencode }}&sort={{ sort }}#browse">{{ g.name }}</a>{% endfor %}
+      <a href="{% url 'dashboard:public_browse' %}" title="More filters"><i class="ph ph-sliders-horizontal"></i></a>
+    </div>
+    <div class="tabs" style="margin-bottom:16px">{% for key, label in sorts %}<a class="{% if sort == key %}on{% endif %}" href="?genre={{ tab|urlencode }}&sort={{ key }}#browse">{{ label }}</a>{% endfor %}</div>
+    <div class="grid">{% for b in grid %}{% include 'web/_card.html' %}{% empty %}<p class="mu">No stories here yet.</p>{% endfor %}</div>
+  </section>
+
+  <div class="band">
+    <div><h2 style="color:#fff">Read anywhere with the Bonovela app</h2><div style="opacity:.9">Pick up where you left off, unlock new chapters and get updates from your favourite authors.</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn store" href="{{ play }}"><i class="ph-fill ph-google-play-logo"></i><span><small>GET IT ON</small><br>Google Play</span></a><a class="btn store" href="{{ appstore }}"><i class="ph-fill ph-apple-logo"></i><span><small>DOWNLOAD ON THE</small><br>App Store</span></a></div>
+  </div>
+
+  {% if picks %}
+  <section>
+    <div class="head"><div><h2>Featured This Week</h2><div class="mu">Editor's Picks</div></div></div>
+    <div class="picks">{% for b in picks %}<div class="wide">
+      <a class="card" href="{% url 'dashboard:public_book' b.slug %}" style="width:110px;flex:none"><div class="cv">{% if b.has_available_cover %}<img src="{{ b.cover.url }}" alt="">{% else %}{{ b.display_title }}{% endif %}</div></a>
+      <div style="min-width:0"><b style="font-size:16px">{{ b.display_title }}</b><div class="card"><div class="tags">{% for t in b.tags.all|slice:":3" %}{{ t.name }}{% if not forloop.last %} · {% endif %}{% endfor %}</div></div>
+        <p>{{ b.synopsis }}</p><div class="meta mu" style="font-size:12px;margin-bottom:8px"><span class="star">★</span> {{ b.rating }} · {{ b.views|compact }} views</div>
+        <a class="btn sm" href="{% url 'dashboard:public_book' b.slug %}">Read</a></div>
+    </div>{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  <section>
+    <div class="head"><h2>Recommended</h2><div class="tabs" id="recTabs"><button type="button" class="on" data-show="recCompleted">Completed</button><button type="button" data-show="recNew">New Releases</button></div></div>
+    <div class="grid six" id="recCompleted">{% for b in completed %}{% include 'web/_card.html' %}{% empty %}<p class="mu">No completed stories yet.</p>{% endfor %}</div>
+    <div class="grid six" id="recNew" hidden>{% for b in new_releases %}{% include 'web/_card.html' %}{% endfor %}</div>
+  </section>
+
+  {% if shorts %}
+  <section>
+    <div class="head"><div><h2>Short Stories</h2><div class="mu">Complete stories you can finish in one sitting</div></div><a class="more" href="{% url 'dashboard:public_browse' %}?kind=shorts">More ›</a></div>
+    <div class="grid six">{% for b in shorts %}{% include 'web/_card.html' %}{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  <section id="write">
+    <div class="write">
+      <div><h2 style="font:700 30px/1.2 'Playfair Display',serif">Write on Bonovela</h2>
+        <p class="mu" style="font-size:16px;margin:10px 0 18px">Share your story with readers, work with a dedicated editor and earn from your chapters once your book is signed.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="{% url 'dashboard:signup' %}">Start writing</a><a class="btn alt" href="{% url 'dashboard:login' %}">Author sign in</a></div></div>
+      <div class="feat">
+        <div><i class="ph-fill ph-user-circle-check"></i><b>Your own editor</b><span class="mu">A Senior Editor reviews your book and guides you to a contract.</span></div>
+        <div><i class="ph-fill ph-signature"></i><b>Publishing contracts</b><span class="mu">Signed books are published in the Bonovela app.</span></div>
+        <div><i class="ph-fill ph-coins"></i><b>Earn from your story</b><span class="mu">Profit share from chapter unlocks and reward share from readers' gifts.</span></div>
+        <div><i class="ph-fill ph-chart-line-up"></i><b>Author dashboard</b><span class="mu">Chapters, statistics, income and notifications in one place.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>You Might Like</h2></div>
+    <div class="grid" id="mightLike"></div>
+    <div id="mightMore" class="mu" style="text-align:center;padding:18px">Loading…</div>
+  </section>
+</main>
+{% endblock %}
+{% block script %}
+<script>
+  // Featured carousel: each book stays 5 seconds.
+  (() => {
+    const slides = [...document.querySelectorAll('#hero .slide')], dots = [...document.querySelectorAll('#hero .dots button')];
+    if (slides.length < 2) return;
+    let i = 0, timer;
+    const show = (n) => { slides[i].classList.remove('on'); dots[i].classList.remove('on'); i = n % slides.length; slides[i].classList.add('on'); dots[i].classList.add('on'); };
+    const start = () => { clearInterval(timer); timer = setInterval(() => show(i + 1), 5000); };
+    dots.forEach((d, n) => d.addEventListener('click', () => { show(n); start(); }));
+    start();
+  })();
+  // Recommended tabs.
+  document.querySelectorAll('#recTabs button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#recTabs button').forEach((x) => x.classList.toggle('on', x === b));
+    ['recCompleted', 'recNew'].forEach((id) => document.getElementById(id).hidden = id !== b.dataset.show);
+  }));
+  // You Might Like: an endless list, loaded as you scroll.
+  (() => {
+    const grid = document.getElementById('mightLike'), more = document.getElementById('mightMore');
+    let offset = 0, busy = false;
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    const fmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : n;
+    const card = (b) => `<a class="card" href="/book/${encodeURIComponent(b.slug)}/"><div class="cv">${b.cover_url ? `<img src="${esc(b.cover_url)}" alt="" loading="lazy">` : esc(b.title)}</div><b>${esc(b.title)}</b><div class="tags">${esc((b.tags || []).slice(0, 3).join(' · ') || b.genre)}</div><div class="meta"><span class="star">★</span> ${esc(b.rating)} · ${fmt(b.views)} views</div></a>`;
+    const load = async () => {
+      if (busy || offset === null) return;
+      busy = true;
+      try {
+        const r = await fetch(`/api/books/discover/more/?tab=Hot&offset=${offset}`);
+        const data = await r.json();
+        grid.insertAdjacentHTML('beforeend', data.books.filter((b) => b.slug).map(card).join(''));
+        offset = data.next_offset;
+        if (offset === null) more.textContent = grid.children.length ? "You've reached the end." : '';
+      } catch (e) { more.textContent = ''; offset = null; }
+      busy = false;
+    };
+    new IntersectionObserver((es) => es[0].isIntersecting && load(), {rootMargin: '400px'}).observe(more);
+  })();
+</script>
+{% endblock %}

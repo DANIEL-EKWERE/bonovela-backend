@@ -15,6 +15,11 @@ from apps.wallet.models import GiftItem, Wallet
 FEW_CHAPTERS = override_settings(BONOVELA={**settings.BONOVELA, 'MIN_LIVE_CHAPTERS': 1})
 
 
+def give_bonus(user, amount):
+    from apps.wallet.services import grant_bonus
+    grant_bonus(user, amount, 'Test bonus', days=7)
+
+
 @FEW_CHAPTERS
 class BonovelaAPITests(TestCase):
     @classmethod
@@ -48,8 +53,25 @@ class BonovelaAPITests(TestCase):
         r = c.post('/api/auth/token/', {'email': 'new@x.com', 'password': 'pink_reads27'}, format='json')
         c.credentials(HTTP_AUTHORIZATION='Bearer ' + r.data['access'])
         w = c.get('/api/wallet/').data
-        self.assertEqual((w['coins'], w['bonus']), (60, 20))
+        self.assertEqual((w['coins'], w['bonus']), (0, 0))  # no welcome coins or bonus
         self.assertEqual(c.get('/api/inbox/').data['unread'], 1)
+
+    def test_notifications_and_email_tasks_pay_once_when_ready(self):
+        c = self.login()
+        r = c.post('/api/rewards/tasks/notifications/')
+        self.assertEqual((r.status_code, r.data['code']), (400, 'not_ready'))
+        c.post('/api/auth/me/marketing/', {'platform': 'android', 'push_consent': True}, format='json')
+        self.assertEqual(c.post('/api/rewards/tasks/notifications/').data['bonus'], 10)
+        self.assertEqual(c.post('/api/rewards/tasks/notifications/').status_code, 400)
+
+        User.objects.filter(email='reader@bonovela.app').update(email_verified=False)
+        r = c.post('/api/rewards/tasks/verify_email/')
+        self.assertEqual((r.status_code, r.data['code']), (400, 'not_ready'))
+        User.objects.filter(email='reader@bonovela.app').update(email_verified=True)
+        self.assertEqual(c.post('/api/rewards/tasks/verify_email/').data['bonus'], 20)
+        self.assertEqual(c.post('/api/rewards/tasks/verify_email/').status_code, 400)
+        tasks = c.get('/api/rewards/').data['one_time_tasks']
+        self.assertTrue(tasks['notifications']['done'] and tasks['verify_email']['done'])
 
     def test_password_reset_link_sets_new_password(self):
         from django.core import mail
@@ -197,6 +219,10 @@ class BonovelaAPITests(TestCase):
 
     def test_locked_chapter_unlock_spends_bonus_first(self):
         c = self.login()
+        reader = User.objects.get(email='reader@bonovela.app')
+        Wallet.objects.filter(user=reader).update(coins=60)
+        reader.bonus_batches.all().delete()
+        give_bonus(reader, 20)
         story = Story.objects.filter(is_short=False).first()
         Story.objects.filter(pk=story.pk).update(paid_from_chapter=11)  # approved Pay-to-Read from chapter 11
         story.chapters.filter(number__gte=11).update(word_count=650)  # 600–899 words: 18 coins
@@ -213,6 +239,9 @@ class BonovelaAPITests(TestCase):
     def test_insufficient_balance_is_402(self):
         c = self.login()
         Wallet.objects.filter(user__email='reader@bonovela.app').update(coins=0)
+        reader = User.objects.get(email='reader@bonovela.app')
+        reader.bonus_batches.all().delete()
+        give_bonus(reader, 20)
         story = Story.objects.filter(is_short=False).first()
         Story.objects.filter(pk=story.pk).update(paid_from_chapter=11)
         story.chapters.filter(number__gte=11).update(word_count=650)  # 18 coins each
@@ -231,7 +260,7 @@ class BonovelaAPITests(TestCase):
 
     def test_check_in_once_per_day(self):
         c = self.login()
-        self.assertEqual(c.post('/api/rewards/check-in/').data['bonus'], 15)
+        self.assertEqual(c.post('/api/rewards/check-in/').data['bonus'], 5)
         self.assertEqual(c.post('/api/rewards/check-in/').status_code, 400)
 
     def test_onboarding_fills_shelf(self):
@@ -365,12 +394,13 @@ class DramaAPITests(TestCase):
         self.assertFalse(APIClient().get(f'/api/dramas/{d.pk}/episodes/1/').data['is_locked'])
 
         c = self.login()
+        Wallet.objects.filter(user__email='reader@bonovela.app').update(coins=100)  # accounts start with no coins
         coins = c.get('/api/wallet/').data['coins']
         r = c.post(f'/api/dramas/{d.pk}/episodes/6/unlock/')
         self.assertEqual(r.status_code, 200, r.content)
         self.assertFalse(r.data['is_locked'])
         w = c.get('/api/wallet/').data
-        self.assertEqual(coins + 20, w['coins'] + w['bonus'] + 10)  # bonus first; 10 coins spent overall
+        self.assertEqual(coins, w['coins'] + w['bonus'] + 10)  # 10 coins spent overall
         self.assertTrue(AuthorEarning.objects.filter(author=d.creator, note__contains='EP 6').exists())
         # Unlocking twice doesn't charge again.
         c.post(f'/api/dramas/{d.pk}/episodes/6/unlock/')
@@ -425,4 +455,6 @@ class HotTabTests(TestCase):
                           'Enchanted Heart'])
         last = feeds.discover_feed('Hot')[-1]
         self.assertEqual((last['endless'], last['tab']), (True, 'Hot'))
+        for tab in ('Hot', 'Free', 'New', 'Werewolf', 'Romance', 'Mafia', 'Fantasy'):
+            self.assertIn(feeds.discover_feed(tab)[-1]['layout'], ('detail_list', 'rated_list'), tab)
 

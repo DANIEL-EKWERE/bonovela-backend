@@ -1,13 +1,14 @@
-{% extends 'web/_base.html' %}
+{% extends 'web/_base.html' %}{% load bv %}
 {% block content %}
 <div class="hero">
+  {% if story.has_available_cover %}<div class="backdrop" style="background-image:url('{{ story.cover.url }}')" aria-hidden="true"></div>{% endif %}
   <div class="coverbox">{% if story.has_available_cover %}<img src="{{ story.cover.url }}" alt="{{ story.display_title }}">{% else %}<span class="ph"></span>{% endif %}</div>
-  <div style="min-width:0">
+  <div class="info">
     <h1>{{ story.display_title }}</h1>
-    <div style="color:var(--pink);font-weight:500">{{ story.author.display_name }}</div>
+    <div class="by">{{ story.author.display_name }} ›</div>
     {% if story.genre %}<span class="chip" style="margin-top:6px">{{ story.genre.name }}</span>{% endif %}
-    <div class="stats"><div><b><i class="ph-fill ph-eye" style="color:var(--pink)"></i> {{ story.views }}</b><span>Reads</span></div><div><b><i class="ph-fill ph-book-open" style="color:var(--pink)"></i> {{ chapters|length }}</b><span>Chapters</span></div><div><b><i class="ph-fill ph-star" style="color:var(--pink)"></i> {{ rating }}</b><span>Rating</span></div></div>
   </div>
+  <div class="stats"><div><b><i class="ph-fill ph-eye"></i> {{ story.views|compact }}</b><span>Reads</span></div><div><b><i class="ph-fill ph-book-open"></i> {{ chapters|length }}</b><span>Chapters</span></div><div><b><i class="ph-fill ph-star"></i> {{ rating }}</b><span>Rating</span></div></div>
 </div>
 <h2>Synopsis</h2>
 <div id="syn" style="white-space:pre-line;max-height:7.2em;overflow:hidden">{{ story.synopsis }}</div>

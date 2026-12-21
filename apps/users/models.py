@@ -191,3 +191,29 @@ def author_policy():
             grouped.append(b)
     data['grouped'] = grouped
     return data
+
+
+class Referral(models.Model):
+    """A reader invited another person. It counts toward the referrer's
+    reward only once the invited account makes its first verified paid
+    purchase ([qualified_at]); signing up alone doesn't count."""
+
+    referrer = models.ForeignKey(User, on_delete=models.CASCADE, related_name='referrals')
+    referred = models.OneToOneField(User, on_delete=models.CASCADE, related_name='referred_by')
+    signup_ip = models.GenericIPAddressField(null=True, blank=True)
+    # Not counted (e.g. signed up from the referrer's own IP address).
+    blocked_reason = models.CharField(max_length=120, blank=True)
+    qualified_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class ReferralReward(models.Model):
+    """The referral reward, claimed once per reader."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='referral_reward')
+    bonus = models.PositiveIntegerField()
+    referrals = models.PositiveIntegerField()
+    claimed_at = models.DateTimeField(auto_now_add=True)

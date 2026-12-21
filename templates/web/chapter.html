@@ -11,7 +11,7 @@
     <p><b>Keep reading {{ story.display_title }} in the Bonovela app.</b><br><span class="mu">This chapter is part of Bonovela's paid reading. Download the app to unlock it and continue the story.</span></p>
     <a class="btn" href="{{ play }}">Google Play</a> <a class="btn alt" href="{{ appstore }}">App Store</a></div>
 {% else %}
-  <div style="font:17px/1.85 Lora,Georgia,serif;white-space:pre-line">{{ chapter.content }}</div>
+  <div class="protected" style="font:17px/1.85 Lora,Georgia,serif;white-space:pre-line">{{ chapter.content }}</div>
 {% endif %}
 
 <div style="display:flex;gap:10px;margin:26px 0 6px">
@@ -39,5 +39,6 @@
 <h2>Comments on this chapter</h2>
 {% include 'web/_comments.html' with list=chapter_comments %}
 {% endif %}
+{% include 'web/_protect.html' %}
 {% endblock %}
 {% block bar %}<div class="bar"><a class="btn alt" href="{% url 'dashboard:public_book' story.slug %}">Book page</a><a class="btn" href="{{ play }}">Get the app</a></div>{% endblock %}

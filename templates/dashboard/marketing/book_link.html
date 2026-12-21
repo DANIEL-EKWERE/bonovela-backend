@@ -24,8 +24,9 @@
   <div class="top">{% if story.has_available_cover %}<img src="{{ story.cover.url }}" alt="">{% else %}<span class="ph"></span>{% endif %}
     <div><h1>{{ story.display_title }}</h1><div class="mu">{{ story.author.display_name }}{% if story.genre %} · {{ story.genre.name }}{% endif %}</div></div></div>
   <p>{{ story.synopsis }}</p>
-  {% for c in chapters %}<h2>Chapter {{ c.number }}{% if c.title and 'Chapter' not in c.title %}: {{ c.title }}{% endif %}</h2><div class="ch">{{ c.content }}</div>{% endfor %}
+  {% for c in chapters %}<h2>Chapter {{ c.number }}{% if c.title and 'Chapter' not in c.title %}: {{ c.title }}{% endif %}</h2><div class="ch protected">{{ c.content }}</div>{% endfor %}
   <div class="end"><b>Keep reading {{ story.display_title }} in the Bonovela app.</b><div class="mu">Install the app and it opens straight to this book.</div></div>
 </div>
 <div class="bar"><a href="{{ android }}">Google Play</a><a class="alt" href="{{ ios }}">App Store</a></div>
+{% include 'web/_protect.html' %}
 </body></html>

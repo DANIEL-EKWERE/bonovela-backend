@@ -202,7 +202,7 @@ BONOVELA = {
     'FREE_SHORT_CHAPTERS': 3,
     'SHORT_CHAPTER_PRICE': 10,
     'PROMOTION_DAYS': 7,  # default length of a CE-approved promotion
-    'CHECKIN_REWARDS': [15, 20, 20, 20, 20, 20, 20],
+    'CHECKIN_REWARDS': [5, 5, 5, 5, 5, 5, 5],
     'BONUS_EXPIRY_DAYS': 3,
     'FREE_EPISODES': 5,  # dramas: episodes 1–5 free
     'EPISODE_PRICE': 10,  # coins per locked episode (free with Plus)

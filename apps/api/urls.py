@@ -73,6 +73,8 @@ urlpatterns = [
     path('wallet/redeem/', w.redeem),
     path('wallet/purchase/', w.purchase),
     path('wallet/membership/', w.membership),
+    path('referral/', w.referral),
+    path('referral/claim/', w.referral_claim),
     path('wallet/membership/trial/', w.membership_trial),
     path('store/', w.store),
     # Rewards

@@ -189,6 +189,8 @@ def discover_feed(tab: str):
         last['books'] = endless_books(tab, first)[:ENDLESS_PAGE]
         last['endless'] = True
         last['tab'] = tab
+        if last['layout'] not in ('detail_list', 'rated_list'):
+            last['layout'] = 'detail_list'  # the endless list is always a long vertical list
     return sections
 
 

@@ -27,6 +27,8 @@
     <label class="field"><span class="label">Confirm password</span>
       <input type="password" name="password2" autocomplete="new-password" required>
       {% if errors.password2 %}<span class="hint" style="color:var(--bad-fg)">{{ errors.password2 }}</span>{% endif %}</label>
+    <label class="field"><span class="label">Referral code <span class="hint" style="display:inline">(optional)</span></span>
+      <input type="text" name="ref" value="{{ ref }}" maxlength="20" autocomplete="off" style="text-transform:uppercase"></label>
     <label class="check-row" style="margin:4px 0 12px"><input type="checkbox" name="agree" value="1" {% if request.POST.agree %}checked{% endif %} required>
       <span>I agree to Bonovela's <a class="pink" href="{% url 'terms' %}" target="_blank">Terms of Service</a> and <a class="pink" href="{% url 'privacy' %}" target="_blank">Privacy Policy</a>.</span></label>
     {% if errors.agree %}<p class="hint" style="color:var(--bad-fg);margin:-6px 0 12px">{{ errors.agree }}</p>{% endif %}

@@ -1,0 +1,84 @@
+{% load static %}<!doctype html>
+<html lang="en"><head>{% include 'dashboard/_theme.html' %}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Bonovela · Stories that stay with you{% endblock %}</title>
+<meta name="description" content="{% block description %}Read romance, werewolf, mafia, fantasy and short stories on Bonovela, and publish your own stories as a Bonovela author.{% endblock %}">
+<meta property="og:title" content="Bonovela · Stories that stay with you"><meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/bonovela-logo.jpg' %}">
+<link rel="icon" href="{% static 'img/app_icon.png' %}">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<style>
+  /* Bonovela app colours: plum & pink on white, blush surfaces. */
+  :root { --p: #693695; --p2: #8F4FC4; --lp: #F7EEFC; --pink: #E91E7A; --gold: #F5A623; --fg: #1E1A22; --mu: #74656A; --bd: #EFE6F5; --pg: #FFFFFF; --cd: #FFFFFF; --chip: #FCE4F0; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --p: #A877D6; --p2: #C29BE6; --lp: #221A2B; --pink: #F06AA5; --fg: #EEE8F2; --mu: #B2A6B6; --bd: #332B3A; --pg: #141118; --cd: #1D1822; --chip: #3A2233; color-scheme: dark; } }
+  :root[data-theme="dark"] { --p: #A877D6; --p2: #C29BE6; --lp: #221A2B; --pink: #F06AA5; --fg: #EEE8F2; --mu: #B2A6B6; --bd: #332B3A; --pg: #141118; --cd: #1D1822; --chip: #3A2233; color-scheme: dark; }
+  * { box-sizing: border-box; } body { margin: 0; font: 15px/1.6 Poppins, system-ui, sans-serif; color: var(--fg); background: var(--pg); }
+  a { color: inherit; text-decoration: none; } img { display: block; } button { font: inherit; } [hidden] { display: none !important; }
+  .w { max-width: 1160px; margin: 0 auto; padding: 0 16px; }
+  .nav { position: sticky; top: 0; z-index: 20; background: var(--pg); border-bottom: 1px solid var(--bd); }
+  .nav .w { display: flex; align-items: center; gap: 16px; height: 62px; }
+  .nav .logo img { height: 30px; } .nav .links { display: flex; gap: 4px; align-items: center; }
+  .nav .links > a, .nav .drop > button { color: var(--fg); font-weight: 500; font-size: 14px; padding: 8px 10px; border-radius: 10px; background: none; border: 0; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+  .nav .links > a:hover, .nav .drop:hover > button { color: var(--pink); }
+  .drop { position: relative; } .drop .menu { display: none; position: absolute; top: 100%; left: 0; background: var(--cd); border: 1px solid var(--bd); border-radius: 14px; box-shadow: 0 14px 40px rgba(60,20,90,.15); padding: 14px; min-width: 360px; z-index: 30; }
+  .drop:hover .menu, .drop:focus-within .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+  .menu h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--mu); } .menu a { display: block; padding: 4px 0; font-size: 14px; } .menu a:hover { color: var(--pink); }
+  .search { flex: 1; max-width: 340px; display: flex; align-items: center; gap: 8px; background: var(--lp); border-radius: 999px; padding: 0 14px; height: 40px; }
+  .search input { border: 0; background: none; outline: none; font: inherit; color: inherit; width: 100%; }
+  .grow { flex: 1; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border-radius: 999px; background: linear-gradient(90deg, var(--pink), #FF5FA2); color: #fff; font-weight: 600; border: 0; cursor: pointer; white-space: nowrap; }
+  .btn.alt { background: transparent; color: var(--p); border: 1.5px solid var(--p); } .btn.sm { padding: 6px 14px; font-size: 13px; }
+  .btn.store { background: #111; padding: 9px 16px; border-radius: 12px; } .btn.store i { font-size: 22px; } .btn.store span { text-align: left; line-height: 1.1; } .btn.store small { font-size: 10px; opacity: .8; }
+  section { padding: 30px 0; } h2 { font: 700 22px Poppins, sans-serif; margin: 0; } .mu { color: var(--mu); font-size: 14px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; } .head .more { color: var(--pink); font-size: 14px; font-weight: 500; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; } .tabs a, .tabs button { padding: 7px 16px; border-radius: 999px; background: var(--lp); color: var(--fg); font-size: 14px; font-weight: 500; border: 0; cursor: pointer; }
+  .tabs a.on, .tabs button.on { background: var(--pink); color: #fff; } .tabs.plain a { background: none; padding: 6px 4px; border-radius: 0; color: var(--mu); } .tabs.plain a.on { color: var(--fg); font-weight: 700; border-bottom: 3px solid var(--pink); background: none; }
+  .grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 18px 14px; } .grid.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .card .cv { aspect-ratio: 3/4; border-radius: 10px; overflow: hidden; background: linear-gradient(160deg, var(--p), var(--p2)); display: grid; place-items: center; padding: 8px; color: #fff; font: 600 13px/1.25 'Playfair Display', serif; text-align: center; box-shadow: 0 6px 16px rgba(60,20,90,.12); transition: transform .15s; position: relative; }
+  .card:hover .cv { transform: translateY(-3px); } .card .cv img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .card b { display: block; font-size: 14px; margin-top: 8px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .tags { font-size: 12px; color: var(--p); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .card .meta { font-size: 12px; color: var(--mu); }
+  .star { color: var(--gold); }
+  .wide { display: flex; gap: 14px; background: var(--cd); border: 1px solid var(--bd); border-radius: 16px; padding: 14px; }
+  .wide .cv { width: 110px; flex: none; } .wide p { margin: 6px 0; font-size: 13px; color: var(--mu); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .band { background: linear-gradient(120deg, var(--p), var(--pink)); color: #fff; border-radius: 22px; padding: 26px 30px; display: flex; gap: 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  footer { background: var(--lp); margin-top: 30px; padding: 34px 0 40px; font-size: 14px; }
+  footer .cols { display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 22px; } footer h4 { margin: 0 0 8px; font-size: 14px; } footer a { display: block; color: var(--mu); padding: 3px 0; } footer a:hover { color: var(--pink); }
+  .burger { display: none; background: none; border: 0; font-size: 26px; color: var(--fg); cursor: pointer; }
+  @media (max-width: 960px) {
+    .nav .links { display: none; position: absolute; top: 62px; left: 0; right: 0; background: var(--pg); border-bottom: 1px solid var(--bd); flex-direction: column; align-items: stretch; padding: 10px 16px 16px; }
+    .nav.open .links { display: flex; } .burger { display: block; } .drop .menu { position: static; box-shadow: none; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; border: 0; padding: 4px 10px; }
+    .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .grid.six { grid-template-columns: repeat(3, minmax(0, 1fr)); } footer .cols { grid-template-columns: 1fr 1fr; }
+    .search { max-width: none; } .hide-sm { display: none !important; }
+  }
+  @media (max-width: 520px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; } .wide .cv { width: 86px; } }
+  {% block style %}{% endblock %}
+</style></head>
+<body>
+<nav class="nav" id="nav"><div class="w">
+  <a class="logo" href="/" aria-label="Bonovela home"><img src="{% static 'img/logo_wordmark.png' %}" alt="Bonovela"></a>
+  <form class="search" action="{% url 'dashboard:public_browse' %}" role="search"><i class="ph ph-magnifying-glass" style="color:var(--mu)"></i><input name="q" value="{{ q|default:'' }}" placeholder="Search stories, authors, tags" aria-label="Search"></form>
+  <div class="links">
+    <div class="drop"><button type="button">Browse <i class="ph ph-caret-down"></i></button>
+      <div class="menu"><div><h4>Novels</h4><a href="{% url 'dashboard:public_browse' %}?kind=novels">All novels</a>{% for g in genres %}<a href="{% url 'dashboard:public_browse' %}?kind=novels&genre={{ g.name|urlencode }}">{{ g.name }}</a>{% endfor %}</div>
+        <div><h4>Short Stories</h4><a href="{% url 'dashboard:public_browse' %}?kind=shorts">All short stories</a>{% for g in genres %}<a href="{% url 'dashboard:public_browse' %}?kind=shorts&genre={{ g.name|urlencode }}">{{ g.name }}</a>{% endfor %}</div></div></div>
+    <a href="{% url 'dashboard:public_rankings' %}">Ranking</a>
+    <a href="/#write">Writer Benefits</a>
+    <a href="{% url 'dashboard:author_stories' %}"><i class="ph ph-pencil-simple-line"></i> Write</a>
+    <a href="{% url 'dashboard:login' %}">Library</a>
+    {% if user.is_authenticated %}<a class="btn sm" href="/">My dashboard</a>{% else %}<a href="{% url 'dashboard:login' %}">Sign in</a><a class="btn sm" href="{% url 'dashboard:signup' %}">Join free</a>{% endif %}
+  </div>
+  <button class="burger" type="button" aria-label="Menu" onclick="document.getElementById('nav').classList.toggle('open')"><i class="ph ph-list"></i></button>
+</div></nav>
+
+{% block content %}{% endblock %}
+
+<footer><div class="w cols">
+  <div><img src="{% static 'img/logo_wordmark.png' %}" alt="Bonovela" style="height:28px;margin-bottom:10px"><div class="mu">Stories that stay with you.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><a class="btn store" href="{{ play }}" style="color:#fff"><i class="ph-fill ph-google-play-logo"></i><span><small>GET IT ON</small><br>Google Play</span></a><a class="btn store" href="{{ appstore }}" style="color:#fff"><i class="ph-fill ph-apple-logo"></i><span><small>DOWNLOAD ON THE</small><br>App Store</span></a></div></div>
+  <div><h4>Hot Genres</h4>{% for g in genres|slice:":6" %}<a href="{% url 'dashboard:public_browse' %}?genre={{ g.name|urlencode }}">{{ g.name }}</a>{% endfor %}<a href="{% url 'dashboard:public_browse' %}?kind=shorts">Short Stories</a></div>
+  <div><h4>Read</h4><a href="{% url 'dashboard:public_rankings' %}">Rankings</a><a href="{% url 'dashboard:public_browse' %}?sort=completed">Completed stories</a><a href="{% url 'dashboard:public_browse' %}">Browse all</a><a href="{{ play }}">Download the app</a></div>
+  <div><h4>Write</h4><a href="{% url 'dashboard:signup' %}">Become an author</a><a href="/#write">Writer benefits</a><a href="{% url 'dashboard:author_policy' %}">Content policy</a><a href="{% url 'dashboard:login' %}">Author sign in</a></div>
+  <div><h4>Bonovela</h4><a href="mailto:support@bonovela.com">Contact &amp; help</a><a href="{% url 'terms' %}">Terms of Service</a><a href="{% url 'privacy' %}">Privacy Policy</a></div>
+</div><div class="w mu" style="margin-top:22px">© Bonovela. All rights reserved.</div></footer>
+{% block script %}{% endblock %}
+</body></html>

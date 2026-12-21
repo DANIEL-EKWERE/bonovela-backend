@@ -1,0 +1,27 @@
+{% load bv %}{# Anti-plagiarism for chapter text: no selecting, copying, printing or saving; a watermark with the reader's ID; the text blurs when the page loses focus (snipping and recording tools). Browsers can't fully block screenshots — the watermark makes leaks traceable. #}
+<style>
+  .protected { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .protected::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .07;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='140'><text x='0' y='80' transform='rotate(-24 130 70)' font-family='Arial' font-size='15' fill='%23693695'>bonovela.com · {% if user.is_authenticated %}{{ user|rd }}{% else %}protected{% endif %}</text></svg>"); }
+  .protected.shield { filter: blur(9px); transition: filter .15s; }
+  @media print { .protected, .protected * { display: none !important; } body::before { content: "Printing Bonovela chapters is not allowed."; } }
+</style>
+<script>
+  (() => {
+    const zones = () => document.querySelectorAll('.protected');
+    const inside = (e) => e.target && e.target.closest && e.target.closest('.protected');
+    ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'].forEach((ev) => document.addEventListener(ev, (e) => {
+      if (ev === 'copy' || ev === 'cut' || inside(e)) { e.preventDefault(); }
+    }));
+    document.addEventListener('keydown', (e) => {
+      const k = (e.key || '').toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && ['c', 'x', 'a', 's', 'p', 'u'].includes(k)) e.preventDefault();
+      if (k === 'printscreen') { navigator.clipboard && navigator.clipboard.writeText('').catch(() => {}); shield(true); setTimeout(() => shield(false), 1500); }
+    });
+    const shield = (on) => zones().forEach((z) => z.classList.toggle('shield', on));
+    // Snipping / recording tools usually take focus away from the page.
+    window.addEventListener('blur', () => shield(true));
+    window.addEventListener('focus', () => shield(false));
+    document.addEventListener('visibilitychange', () => shield(document.hidden));
+  })();
+</script>

@@ -9,6 +9,7 @@ AUTHOR_NAV = [
     ('dashboard:author_income', 'wallet', 'Income'),
     ('dashboard:author_calendar', 'calendar-blank', 'Calendar'),
     ('dashboard:author_home', 'user-circle', 'My profile'),
+    ('dashboard:invite', 'user-plus', 'Invite Friends', {'hint': 'Earn 350 bonus'}),
 ]
 
 # Editorial nav, by level. 4th item: extras (badge, hint, short label, levels).

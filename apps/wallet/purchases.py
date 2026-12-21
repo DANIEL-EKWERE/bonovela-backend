@@ -48,6 +48,8 @@ def record(user, platform, product_id, token):
         return done
     try:
         with transaction.atomic():
+            from apps.users.referrals import purchase_made
+            purchase_made(user)  # a paid purchase makes a referral count
             if kind == StorePurchase.KIND_COINS:
                 return _credit_coins(user, platform, item, first, info)
             return _credit_membership(user, platform, item, info)

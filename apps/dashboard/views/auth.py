@@ -1,6 +1,5 @@
 from django.contrib import messages
 from django.contrib.auth import logout, views as auth_views
-from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect
 
 # Drama Studio is closed for now: drama creators can't sign in to the dashboard.
@@ -60,6 +59,9 @@ def signup(request):
             user.first_name, user.last_name = data['first_name'][:150], data['last_name'][:150]
             user.save(update_fields=['first_name', 'last_name'])
             record(user, request, 'signup')
+            from apps.users import referrals
+            from apps.users.ip import client_ip
+            referrals.attach(user, request.POST.get('ref', ''), client_ip(request))
             if needs_verification(user):
                 if not send_verification(user):
                     return render(request, 'dashboard/account_message.html', {
@@ -73,12 +75,15 @@ def signup(request):
             from django.contrib.auth import login
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
             return redirect('dashboard:home')
-    return render(request, 'dashboard/signup.html', {'data': data, 'errors': errors})
+    return render(request, 'dashboard/signup.html', {
+        'data': data, 'errors': errors, 'ref': (request.POST.get('ref') or request.GET.get('ref', ''))[:20]})
 
 
-@login_required
 def home(request):
-    """Send each role to its own area."""
+    """Visitors see the public home page; signed-in users go to their area."""
+    if not request.user.is_authenticated:
+        from .public import landing
+        return landing(request)
     user = request.user
     if user.is_platform_admin:
         return redirect('dashboard:admin_home')
@@ -154,3 +159,24 @@ def password_reset_confirm(request, uidb64, token):
         return render(request, 'dashboard/account_message.html', {
             'title': 'Password changed', 'message': 'You can now sign in with your new password.'})
     return render(request, 'dashboard/password_reset_confirm.html', {'form': form, 'valid': valid})
+
+
+def invite(request):
+    """Invite Friends & Earn, for signed-in readers (not on the public site)."""
+    from django.contrib.auth.views import redirect_to_login
+    from django.core.exceptions import ValidationError
+    from django.shortcuts import render
+
+    from apps.users import referrals
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path())
+    if request.method == 'POST':
+        try:
+            bonus = referrals.claim(request.user)
+            messages.success(request, f'+{bonus} bonus added to your wallet. Thank you for spreading Bonovela!')
+        except ValidationError as e:
+            messages.error(request, e.messages[0])
+        return redirect('dashboard:invite')
+    info = referrals.status(request.user)
+    return render(request, 'dashboard/invite.html', {
+        'r': info, 'pct': round(info['qualified'] * 100 / info['required'])})
