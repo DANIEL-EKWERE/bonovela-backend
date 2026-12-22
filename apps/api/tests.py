@@ -257,6 +257,10 @@ class BonovelaAPITests(TestCase):
         Wallet.objects.filter(user__email='reader@bonovela.app').update(coins=500)
         self.assertEqual(c.post(f'/api/books/{story.id}/gift/', {'item': donut.id}).status_code, 201)
         self.assertEqual(c.get(f'/api/books/{story.id}/').data['votes'], 1)
+        # Supporters counts readers, not gifts: a second gift from the same reader doesn't add one.
+        self.assertEqual(c.get(f'/api/books/{story.id}/').data['supporters'], 1)
+        c.post(f'/api/books/{story.id}/gift/', {'item': donut.id})
+        self.assertEqual(c.get(f'/api/books/{story.id}/').data['supporters'], 1)
 
     def test_check_in_once_per_day(self):
         c = self.login()

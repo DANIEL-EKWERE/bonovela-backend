@@ -5,7 +5,7 @@ the end of the free chapters readers are asked to download the app."""
 from django.conf import settings
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Avg, F
+from django.db.models import Avg, F, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -31,10 +31,14 @@ def share_text(story):
 
 def book_context(request, story):
     chapters = list(story.published_chapters().order_by('number').only('id', 'number', 'title', 'story_id'))
-    avg = story.reviews.filter(is_hidden=False).aggregate(a=Avg('stars'))['a']
+    author = story.author
     return {
         'story': story, 'chapters': chapters, 'free': [c for c in chapters if c.is_free],
-        'rating': round((avg or 4.5) * 2, 1), 'tags': list(story.tags.all()),
+        'tags': list(story.tags.all()),
+        'words': story.published_chapters().aggregate(n=Sum('word_count'))['n'] or 0,
+        'age': story.content_rating or '16+',
+        'author_followers': author.follower_set.count(),
+        'author_stories': Story.objects.visible_in_app().filter(author=author).count(),
         'comments': story.reviews.filter(is_hidden=False, chapter__isnull=True).select_related('user')
         .prefetch_related('replies__user')[:10],
         'share_text': share_text(story), 'share_url': share_url(story),
