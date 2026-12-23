@@ -69,7 +69,8 @@ def read_chapter(request, slug, number):
     next_ch = chapters[i + 1] if i + 1 < len(chapters) else None
     locked = not current.is_free
     if not locked:
-        Story.objects.filter(pk=story.pk).update(views=F('views') + 1)
+        from apps.catalog.views_count import count_view
+        count_view(request, story)
     return render(request, 'web/chapter.html', {
         **book_context(request, story),
         'chapter': story.chapters.get(pk=current.pk) if not locked else current, 'locked': locked,

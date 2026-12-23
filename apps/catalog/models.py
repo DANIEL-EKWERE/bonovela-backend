@@ -509,3 +509,15 @@ def submit_chapter_edit(chapter, title, content, note='', publish=False):
     chapter.save()
     return 'saved'
 
+
+
+class StoryView(models.Model):
+    """One reader's view of a book; a book's views count each reader once."""
+
+    story = models.ForeignKey(Story, on_delete=models.CASCADE, related_name='viewers')
+    # 'u<user id>' when signed in, else 'd<app device id>' or 'ip<address>'.
+    viewer = models.CharField(max_length=80)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['story', 'viewer'], name='one_view_per_reader')]

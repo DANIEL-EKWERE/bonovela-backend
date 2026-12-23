@@ -263,7 +263,9 @@ class BookDetailView(generics.RetrieveAPIView):
 
     def retrieve(self, request, *args, **kwargs):
         book = self.get_object()
-        Story.objects.filter(pk=book.pk).update(views=book.views + 1)
+        from apps.catalog.views_count import count_view
+        if count_view(request, book):
+            book.views += 1
         data = self.get_serializer(book).data
         user = request.user
         data['on_shelf'] = user.is_authenticated and LibraryEntry.objects.filter(user=user, story=book).exists()

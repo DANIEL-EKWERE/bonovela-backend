@@ -262,6 +262,17 @@ class BonovelaAPITests(TestCase):
         c.post(f'/api/books/{story.id}/gift/', {'item': donut.id})
         self.assertEqual(c.get(f'/api/books/{story.id}/').data['supporters'], 1)
 
+    def test_book_views_count_each_reader_once(self):
+        story = Story.objects.visible_in_app().first()
+        start = Story.objects.get(pk=story.pk).views
+        c = self.login()
+        self.assertEqual(c.get(f'/api/books/{story.id}/').data['views'], start + 1)
+        self.assertEqual(c.get(f'/api/books/{story.id}/').data['views'], start + 1)  # same reader again
+        guest = APIClient(HTTP_X_DEVICE_ID='phone-1')
+        guest.get(f'/api/books/{story.id}/')
+        guest.get(f'/api/books/{story.id}/')
+        self.assertEqual(Story.objects.get(pk=story.pk).views, start + 2)  # one more device, once
+
     def test_check_in_once_per_day(self):
         c = self.login()
         self.assertEqual(c.post('/api/rewards/check-in/').data['bonus'], 5)
