@@ -6,14 +6,14 @@
 {% block content %}
 {% if ed.role == 'se' %}
 <form class="card row wrap" method="post" style="gap:10px;margin-bottom:12px">{% csrf_token %}
-  <span class="grow"><b>Desk</b> <span class="hint">· authors choose an editor from the desk that matches their book</span></span>
+  <span class="grow"><b>Desk</b> <span class="hint">&middot; authors choose an editor from the desk that matches their book</span></span>
   <select name="desk" style="max-width:180px">{% for k, l in desks %}<option value="{{ k }}" {% if ed.desk == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
   <button class="btn sm" name="action" value="desk">Save</button>
 </form>
 {% endif %}
 <div class="grid cols-4">
   <div class="kpi"><div class="l">Performance score</div><div class="v">{{ score }}</div></div>
-  <div class="kpi"><div class="l">Books</div><div class="v">{{ stats.books }}</div><div class="d">{{ stats.active_books }} active · {{ stats.completed_books }} completed</div></div>
+  <div class="kpi"><div class="l">Books</div><div class="v">{{ stats.books }}</div><div class="d">{{ stats.active_books }} active &middot; {{ stats.completed_books }} completed</div></div>
   <div class="kpi"><div class="l">Pending chapter reviews</div><div class="v">{{ stats.pending_reviews }}</div><div class="d">{{ stats.chapters_reviewed }} reviewed this month</div></div>
   <div class="kpi"><div class="l">Recruits this month</div><div class="v">{{ stats.recruitment }}</div><div class="d">{{ stats.contracts }} contracts</div></div>
 </div>
@@ -24,10 +24,42 @@
   </div>
 </div>
 <div class="section-title"><h2>Books</h2></div>
+{% if ed.role == 'se' and books %}
+<form method="post" id="reassignForm">{% csrf_token %}
+<div class="card" style="margin-bottom:12px">
+  <h3 style="margin-bottom:4px">Reassign authors</h3>
+  <p class="hint" style="margin-bottom:10px">Move this editor's authors to another Senior Editor. Their books, open contract applications and chapter reviews go with them; both editors and every author moved are notified, and each move is logged in the book's history.</p>
+  <div class="grid cols-2">
+    <label class="field"><span class="label">Move to</span><select name="to_editor" required><option value="">Choose a Senior Editor</option>{% for e in other_editors %}<option value="{{ e.pk }}">{{ e.display_name }}{% if e.desk %} &middot; {{ e.get_desk_display }}{% endif %}</option>{% endfor %}</select></label>
+    <label class="field"><span class="label">Which authors</span><select name="scope" id="reassignScope"><option value="picked">Only the books ticked below</option><option value="all">All {{ books|length }} book{{ books|length|pluralize }}</option></select></label>
+  </div>
+  <label class="field"><span class="label">Note to the editors (optional)</span><input type="text" name="note" maxlength="500" placeholder="e.g. Ada is on leave until March"></label>
+  <button class="btn block" name="action" value="reassign" id="reassignBtn">Reassign <span id="reassignCount">0</span> book(s)</button>
+</div>
+{% endif %}
 <div class="table-wrap"><table class="table">
-  <tr><th>Book</th><th>Chapters</th><th class="hide-mobile">Last update</th><th>To review</th></tr>
-  {% for b in books %}<tr><td><a href="{% url 'dashboard:editorial_book' b.pk %}"><b>{{ b.title }}</b></a> <span class="hint">{{ b.author.display_name }}</span>{% if b.risk == 'at_risk' %} <span class="chip red">At risk</span>{% elif b.risk == 'slowing' %} <span class="chip gold">Slowing</span>{% endif %}</td>
-    <td>{{ b.n_chapters }}</td><td class="hide-mobile small">{{ b.last_update|date:"M d"|default:'—' }}</td><td>{{ b.pending_reviews }}</td></tr>
+  <tr>{% if ed.role == 'se' and books %}<th style="width:32px"><input type="checkbox" id="pickAll" title="Select all"></th>{% endif %}<th>Book</th><th>Chapters</th><th class="hide-mobile">Last update</th><th>To review</th></tr>
+  {% for b in books %}<tr>{% if ed.role == 'se' %}<td><input type="checkbox" name="books" value="{{ b.pk }}" form="reassignForm"></td>{% endif %}<td><a href="{% url 'dashboard:editorial_book' b.pk %}"><b>{{ b.title }}</b></a> <span class="hint">{{ b.author.display_name }}</span>{% if b.risk == 'at_risk' %} <span class="chip red">At risk</span>{% elif b.risk == 'slowing' %} <span class="chip gold">Slowing</span>{% endif %}</td>
+    <td>{{ b.n_chapters }}</td><td class="hide-mobile small">{{ b.last_update|date:"M d"|default:'&mdash;' }}</td><td>{{ b.pending_reviews }}</td></tr>
   {% empty %}<tr><td colspan="4" class="muted">No books assigned.</td></tr>{% endfor %}
 </table></div>
+{% if ed.role == 'se' and books %}</form>
+<script>
+  (() => {
+    const form = document.getElementById('reassignForm'), scope = document.getElementById('reassignScope');
+    const picks = () => [...document.querySelectorAll('input[name=books]')];
+    const total = {{ books|length }};
+    const count = () => document.getElementById('reassignCount').textContent =
+      scope.value === 'all' ? total : picks().filter((b) => b.checked).length;
+    document.getElementById('pickAll').addEventListener('change', (e) => { picks().forEach((b) => b.checked = e.target.checked); count(); });
+    picks().forEach((b) => b.addEventListener('change', count));
+    scope.addEventListener('change', count);
+    form.addEventListener('submit', (e) => {
+      const n = +document.getElementById('reassignCount').textContent, to = form.to_editor.selectedOptions[0];
+      if (!n) { e.preventDefault(); alert('Tick at least one book, or choose "All".'); return; }
+      if (!confirm(`Move ${n} book(s) from {{ ed.display_name|escapejs }} to ${to.text}? Both editors and the authors will be notified.`)) e.preventDefault();
+    });
+    count();
+  })();
+</script>{% endif %}
 {% endblock %}

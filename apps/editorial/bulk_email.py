@@ -60,10 +60,17 @@ def validate(editor, subject, body, author_ids):
     return subject, body, authors
 
 
+def can_announce(editor):
+    return team.level(editor) == team.CE
+
+
 @transaction.atomic
-def create(editor, subject, body, author_ids, token):
+def create(editor, subject, body, author_ids, token, announce=False):
     """Confirmed on the preview screen: log the campaign and queue a copy for
-    each author. Sending happens in send_pending()."""
+    each author. Sending happens in send_pending(). An announcement (Chief
+    Editor only) also lands in every author's dashboard notifications."""
+    if announce and not can_announce(editor):
+        raise PermissionDenied('Only the Chief Editor can send announcements.')
     subject, body, authors = validate(editor, subject, body, author_ids)
     if not token or BulkEmail.objects.filter(token=token).exists():
         raise ValidationError('This email was already sent (or the confirmation expired). Check the history.')
@@ -75,7 +82,7 @@ def create(editor, subject, body, author_ids, token):
                                 created_at__gte=timezone.now() - REPEAT_WINDOW).exists():
         raise ValidationError('You sent this same email less than an hour ago.')
     bulk = BulkEmail.objects.create(sender=editor, subject=subject, body=body, recipient_count=len(authors),
-                                    token=token)
+                                    token=token, is_announcement=announce)
     seen = set()
     rows = []
     for a in authors:
@@ -83,6 +90,10 @@ def create(editor, subject, body, author_ids, token):
             seen.add(a.email.lower())
             rows.append(BulkEmailRecipient(bulk=bulk, author=a, email=a.email))
     BulkEmailRecipient.objects.bulk_create(rows)
+    if announce:
+        from apps.engagement.notify import notify
+        for a in authors:  # the email goes out below; this is the in-app copy
+            notify(a, subject, body, kind='announcement', key=f'announcement:{bulk.pk}')
     bulk.recipient_count = len(rows)
     bulk.save(update_fields=['recipient_count'])
     transaction.on_commit(lambda: send_pending(bulk.pk))
@@ -92,21 +103,36 @@ def create(editor, subject, body, author_ids, token):
 def send_pending(bulk_id=None, batch=BATCH):
     """Send up to [batch] queued copies (of one campaign, or of any). Each
     author receives their own email: no shared To/CC lists."""
+    from django.core.mail import get_connection
+
     from apps.users.emails import send
     qs = BulkEmailRecipient.objects.filter(status=BulkEmailRecipient.STATUS_PENDING).select_related('bulk__sender')
     if bulk_id:
         qs = qs.filter(bulk_id=bulk_id)
     touched = set()
-    for r in qs[:batch]:
+    rows = list(qs[:batch])
+    if not rows:
+        return 0
+    connection = get_connection()
+    try:
+        connection.open()
+    except Exception:  # noqa: BLE001 — send() reports each failure
+        log.exception('Could not connect to the mail server')
+    for r in rows:
         sender = r.bulk.sender
         name = (sender.get_full_name() or sender.display_name) if sender else 'Bonovela'
         ok = send(r.email, r.bulk.subject, 'emails/editor_info.html', r.bulk.body, {'message': r.bulk.body},
-                  reply_to=[sender.email] if sender and sender.email else None, from_name=name)
+                  reply_to=[sender.email] if sender and sender.email else None, from_name=name,
+                  connection=connection)
         r.status = BulkEmailRecipient.STATUS_SENT if ok else BulkEmailRecipient.STATUS_FAILED
         r.sent_at = timezone.now() if ok else None
         r.error = '' if ok else 'The mail server did not accept the message (see the server log).'
         r.save(update_fields=['status', 'sent_at', 'error'])
         touched.add(r.bulk_id)
+    try:
+        connection.close()
+    except Exception:  # noqa: BLE001
+        pass
     for bid in touched:
         _finish(bid)
     return len(touched)

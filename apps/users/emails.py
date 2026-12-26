@@ -32,14 +32,14 @@ def site(path):
     return settings.SITE_URL.rstrip('/') + path
 
 
-def send(to, subject, template, text, ctx, reply_to=None, from_name=None):
+def send(to, subject, template, text, ctx, reply_to=None, from_name=None, connection=None):
     """Send one branded email. Returns True when handed to the mail server."""
     ctx = {'logo_url': site(static('img/bonovela-logo.jpg')), **ctx}
     sender = settings.DEFAULT_FROM_EMAIL
     if from_name:
         address = sender.split('<')[-1].rstrip('>') if '<' in sender else sender
         sender = f'{from_name} via Bonovela <{address}>'
-    msg = EmailMultiAlternatives(subject, text, sender, [to], reply_to=reply_to or None)
+    msg = EmailMultiAlternatives(subject, text, sender, [to], reply_to=reply_to or None, connection=connection)
     msg.attach_alternative(render_to_string(template, ctx), 'text/html')
     try:
         msg.send()

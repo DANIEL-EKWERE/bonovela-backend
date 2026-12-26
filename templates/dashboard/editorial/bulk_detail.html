@@ -11,13 +11,14 @@
   <div class="kpi"><div class="l">Failed</div><div class="v">{{ counts.failed }}</div></div>
 </div>
 <div class="card" style="margin-bottom:12px">
-  <p class="small muted">Sent by <b>{{ bulk.sender.display_name|default:'—' }}</b> on {{ bulk.created_at|date:"M d, Y H:i" }}{% if bulk.finished_at %} · finished {{ bulk.finished_at|date:"M d, Y H:i" }}{% endif %}</p>
+  {% if bulk.is_announcement %}<span class="chip pink" style="margin-bottom:6px">Announcement &middot; also in authors' dashboard notifications</span>{% endif %}
+  <p class="small muted">Sent by <b>{{ bulk.sender.display_name|default:'&mdash;' }}</b> on {{ bulk.created_at|date:"M d, Y H:i" }}{% if bulk.finished_at %} &middot; finished {{ bulk.finished_at|date:"M d, Y H:i" }}{% endif %}</p>
   <div style="white-space:pre-line;background:var(--surface);border-radius:10px;padding:14px;margin-top:8px" class="small">{{ bulk.body }}</div>
   {% if counts.failed %}<form method="post" style="margin-top:10px">{% csrf_token %}<button class="btn sm outline" name="action" value="retry">Retry {{ counts.failed }} failed</button></form>{% endif %}
   {% if counts.pending %}<p class="hint" style="margin-top:8px">Pending copies are sent in batches every few minutes.</p>{% endif %}
 </div>
 <div class="table-wrap"><table class="table">
   <tr><th>Author</th><th>Email</th><th>Status</th><th class="hide-mobile">Time</th></tr>
-  {% for r in rows %}<tr><td>{{ r.author.display_name|default:'—' }}</td><td class="small">{{ r.email }}</td><td><span class="chip {% if r.status == 'sent' %}green{% elif r.status == 'pending' %}gold{% else %}red{% endif %}">{{ r.get_status_display }}</span>{% if r.error %}<div class="hint">{{ r.error }}</div>{% endif %}</td><td class="hide-mobile small">{{ r.sent_at|date:"M d H:i"|default:'—' }}</td></tr>{% endfor %}
+  {% for r in rows %}<tr><td>{{ r.author.display_name|default:'&mdash;' }}</td><td class="small">{{ r.email }}</td><td><span class="chip {% if r.status == 'sent' %}green{% elif r.status == 'pending' %}gold{% else %}red{% endif %}">{{ r.get_status_display }}</span>{% if r.error %}<div class="hint">{{ r.error }}</div>{% endif %}</td><td class="hide-mobile small">{{ r.sent_at|date:"M d H:i"|default:'&mdash;' }}</td></tr>{% endfor %}
 </table></div>
 {% endblock %}

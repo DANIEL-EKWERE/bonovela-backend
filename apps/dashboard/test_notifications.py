@@ -308,6 +308,81 @@ class BulkEmailTests(TestCase):
         self.assertEqual(self.client.get(f'/editorial/bulk-email/{bulk.pk}/').status_code, 200)
 
 
+    def test_chief_editor_announcement_reaches_all_signed_authors_by_email_and_inbox(self):
+        from apps.editorial import bulk_email
+        from apps.editorial.models import BulkEmail
+        from apps.engagement.models import InboxMessage
+        se = User.objects.get(email='se@bonovela.app')
+        ce = User.objects.get(email='ce@bonovela.app')
+        everyone = list(bulk_email.eligible_authors(ce))
+        # Only the Chief Editor gets the button.
+        self.client.force_login(se)
+        self.assertNotContains(self.client.get('/editorial/bulk-email/'), '?announce=1')
+        self.client.force_login(ce)
+        self.assertContains(self.client.get('/editorial/bulk-email/'), '?announce=1')
+        page = self.client.get('/editorial/bulk-email/?announce=1')
+        self.assertEqual(sorted(page.context['data']['authors']), sorted(str(a.pk) for a in everyone))  # all ticked
+        form = {'subject': 'New contest', 'body': 'Our December contest is open.', 'announce': '1',
+                'authors': [a.pk for a in everyone]}
+        preview = self.client.post('/editorial/bulk-email/', {**form, 'action': 'preview'})
+        self.assertContains(preview, f'Announce to {len(everyone)} author')
+        mail.outbox.clear()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post('/editorial/bulk-email/', {**form, 'action': 'send', 'token': preview.context['token']})
+        bulk = BulkEmail.objects.get()
+        self.assertTrue(bulk.is_announcement)
+        self.assertEqual((bulk.status, len(mail.outbox)), (BulkEmail.STATUS_SENT, len(everyone)))
+        notes = InboxMessage.objects.filter(kind='announcement', title='New contest')
+        self.assertEqual(sorted(notes.values_list('user_id', flat=True)), sorted(a.pk for a in everyone))
+        # An SE can't send one by forging the flag.
+        self.client.force_login(se)
+        self.client.post('/editorial/bulk-email/', {**form, 'subject': 'Forged', 'action': 'send', 'token': 'x1'})
+        self.assertFalse(BulkEmail.objects.filter(subject='Forged', is_announcement=True).exists())
+
+
+
+class ReassignAuthorsTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_bonovela', chapters=3, episodes=1, verbosity=0)
+
+    def test_chief_editor_moves_some_then_all_of_an_editors_books(self):
+        from apps.catalog.models import Story
+        from apps.editorial.models import BookTransfer, TeamMessage
+        from apps.engagement.models import InboxMessage
+        se = User.objects.get(email='se@bonovela.app')
+        ce = User.objects.get(email='ce@bonovela.app')
+        other = User.objects.create_user(email='new.se@x.com', password='x_pass_123', role=User.ROLE_SE,
+                                          pen_name='Second SE')
+        books = list(Story.objects.filter(editor=se).order_by('pk'))
+        self.assertGreater(len(books), 2)
+        # SEs can't reach this page at all.
+        self.client.force_login(se)
+        self.assertNotEqual(self.client.get(f'/editorial/team/{se.pk}/').status_code, 200)
+        self.client.force_login(ce)
+        self.assertContains(self.client.get(f'/editorial/team/{se.pk}/'), 'Reassign authors')
+        # Picked books only.
+        picked = books[:2]
+        self.client.post(f'/editorial/team/{se.pk}/', {'action': 'reassign', 'to_editor': other.pk, 'scope': 'picked',
+                                                       'books': [b.pk for b in picked], 'note': 'Leave cover'})
+        self.assertEqual(Story.objects.filter(editor=other).count(), 2)
+        self.assertEqual(BookTransfer.objects.filter(from_editor=se, to_editor=other).count(), 2)
+        self.assertTrue(TeamMessage.objects.filter(recipient=other, title='2 books reassigned to you').exists())
+        self.assertTrue(TeamMessage.objects.filter(recipient=se, title__startswith='2 books moved').exists())
+        self.assertTrue(InboxMessage.objects.filter(user=picked[0].author, kind='editor_changed').exists())
+        # Then everything that's left.
+        self.client.post(f'/editorial/team/{se.pk}/', {'action': 'reassign', 'to_editor': other.pk, 'scope': 'all'})
+        self.assertFalse(Story.objects.filter(editor=se).exists())
+        self.assertEqual(Story.objects.filter(editor=other).count(), len(books))
+        # Nothing to move, or moving to the same editor, is refused.
+        r = self.client.post(f'/editorial/team/{se.pk}/', {'action': 'reassign', 'to_editor': other.pk,
+                                                           'scope': 'all'}, follow=True)
+        self.assertContains(r, 'Choose at least one book')
+        r = self.client.post(f'/editorial/team/{other.pk}/', {'action': 'reassign', 'to_editor': other.pk,
+                                                              'scope': 'all'}, follow=True)
+        self.assertEqual(Story.objects.filter(editor=other).count(), len(books))
+
+
 class CoverChangeTests(TestCase):
     @classmethod
     def setUpTestData(cls):

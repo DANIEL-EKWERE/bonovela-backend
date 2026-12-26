@@ -56,6 +56,19 @@ def editor_detail(request, pk):
             ed.save(update_fields=['desk'])
             messages.success(request, f'{ed.display_name} is now on the {ed.get_desk_display()} desk.')
         return redirect('dashboard:editorial_editor', ed.pk)
+    if request.method == 'POST' and request.POST.get('action') == 'reassign':
+        from django.core.exceptions import ValidationError
+
+        from apps.editorial.reassign import reassign_books
+        target = team.team_editors(request.user).filter(pk=request.POST.get('to_editor') or 0).first()
+        picked = None if request.POST.get('scope') == 'all' else request.POST.getlist('books')
+        try:
+            moved = reassign_books(request.user, ed, target, picked, request.POST.get('note', ''))
+            messages.success(request, f'Moved {len(moved)} book{"s" if len(moved) != 1 else ""} to '
+                                      f'{target.display_name}. Both editors and the authors were notified.')
+        except ValidationError as e:
+            messages.error(request, e.messages[0])
+        return redirect('dashboard:editorial_editor', ed.pk)
     stats = team.editor_stats(ed)
     targets = team.targets_for(ed)
     books = team.annotate_books(Story.objects.filter(editor=ed).exclude(status=Story.STATUS_DRAFT)).order_by('-updated_at')
@@ -66,6 +79,7 @@ def editor_detail(request, pk):
         'score': team.performance_score(stats, targets), 'books': books,
         'recruits': ed.recruits.filter(role=User.ROLE_AUTHOR)[:20], 'lv': request.level,
         'desks': User.DESK_CHOICES,
+        'other_editors': team.team_editors(request.user).filter(is_active=True).exclude(pk=ed.pk).order_by('pen_name'),
     })
 
 

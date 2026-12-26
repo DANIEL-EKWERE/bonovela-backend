@@ -705,6 +705,9 @@ class BulkEmail(models.Model):
     subject = models.CharField(max_length=150)
     body = models.TextField()
     recipient_count = models.PositiveIntegerField(default=0)
+    # Chief Editor announcement to all signed authors: also posted in each
+    # author's dashboard notifications.
+    is_announcement = models.BooleanField(default=False)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_SENDING, db_index=True)
     # The confirmation screen's one-time token: a double submit can't send twice.
     token = models.CharField(max_length=40, unique=True)
