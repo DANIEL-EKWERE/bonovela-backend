@@ -48,7 +48,7 @@ def analyse(story):
         check('plagiarism', 'No matches with other books', not plag['rows'],
               'No passages shared with other Bonovela books.' if not plag['rows']
               else f'{len(plag["rows"])} chapter(s) share passages with other books (up to {plag["score"]}%).'),
-        check('synopsis', 'Synopsis 20–300 words', 20 <= synopsis_words <= 300, f'{synopsis_words} words.', warn=True),
+        check('synopsis', 'Synopsis 20\u2013300 words', 20 <= synopsis_words <= 300, f'{synopsis_words} words.', warn=True),
     ]
     fails = sum(c['status'] == 'fail' for c in checks)
     warns = sum(c['status'] == 'warn' for c in checks)
@@ -99,7 +99,7 @@ def ai_review(story, stats):
 
     client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
     prompt = (
-        f'Title: {story.title}\nGenre: {story.genre or "—"}\nSynopsis: {story.synopsis}\n\n'
+        f'Title: {story.title}\nGenre: {story.genre or "\u2014"}\nSynopsis: {story.synopsis}\n\n'
         f'Statistics: {stats["chapters"]} chapters, {stats["words"]:,} words, average {stats["avg_words"]:,} '
         f'words per chapter, longest gap {stats["longest_gap"]} days, {stats["duplicate_pairs"]} repeated '
         f'chapter pairs, {stats["plagiarism_hits"]} chapters matching other books.\n\n'
@@ -139,9 +139,9 @@ def run(application):
     return application
 
 
-# ── Completion requests ───────────────────────────────────────────────────────
+# -- Completion requests -------------------------------------------------------
 def state(story):
-    """Ongoing · Completion Requested · Completion Request Returned · Completed."""
+    """Ongoing \u00b7 Completion Requested \u00b7 Completion Request Returned \u00b7 Completed."""
     from .models import CompletionApplication as C
     if story.status == story.STATUS_COMPLETED:
         return 'Completed'

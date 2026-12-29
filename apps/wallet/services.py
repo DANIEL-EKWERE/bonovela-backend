@@ -187,18 +187,18 @@ def place_withdrawal(user, cents, method):
             raise WithdrawalError(f'The most you can withdraw at once is ${rules["maximum"] / 100:,.2f}.')
         if not method:
             raise WithdrawalError('Add your payment account first.')
-        detail = f'{method.bank_name} · ' if method.bank_name else ''
+        detail = f'{method.bank_name} \u00b7 ' if method.bank_name else ''
         return Payout.objects.create(
             author=user, category=Payout.CAT_WITHDRAWAL, amount_cents=cents, requested_cents=cents,
             period_end=timezone.localdate(), created_by=user,
-            method=f'{method.get_method_display()} · {method.account_name} · {detail}{method.account_detail}'[:160])
+            method=f'{method.get_method_display()} \u00b7 {method.account_name} \u00b7 {detail}{method.account_detail}'[:160])
 
 
 def author_status(payout):
     """How a payment request reads to the author (rejections stay internal)."""
     from .models import Payout
     return {Payout.STATUS_APPROVED: 'Processing', Payout.STATUS_PAID: 'Successful',
-            Payout.STATUS_FAILED: 'Failed — returned to balance'}.get(payout.status, 'Pending')
+            Payout.STATUS_FAILED: 'Failed \u2014 returned to balance'}.get(payout.status, 'Pending')
 
 
 def has_plus(user) -> bool:
@@ -219,9 +219,9 @@ def can_read(user, chapter) -> bool:
 
 
 def _credit_author(story, coins: int, note: str, kind: str = 'profit_share'):
-    """Signed authors earn a share of coins spent on their book (1 coin ≈ 1¢):
+    """Signed authors earn a share of coins spent on their book (1 coin \u2248 1\u00a2):
     Profit Share from chapter unlocks, Reward Share from gifts. The share is
-    Finance Settings › Author share. It waits for Finance's approval."""
+    Finance Settings \u203a Author share. It waits for Finance's approval."""
     if story.is_signed and coins:
         from apps.finance.models import FinanceSettings
 
@@ -243,12 +243,12 @@ def unlock_chapter(user, chapter) -> ChapterUnlock:
     coins, bonus = spend(
         user,
         chapter.price,
-        title=f'{chapter.story.display_title} · Chapter {chapter.number}',
+        title=f'{chapter.story.display_title} \u00b7 Chapter {chapter.number}',
         kind=Transaction.KIND_UNLOCK,
         story=chapter.story,
         chapter=chapter,
     )
-    _credit_author(chapter.story, coins + bonus, f'Unlock · Chapter {chapter.number}')
+    _credit_author(chapter.story, coins + bonus, f'Unlock \u00b7 Chapter {chapter.number}')
     return ChapterUnlock.objects.create(user=user, chapter=chapter, coins_paid=coins, bonus_paid=bonus)
 
 
@@ -257,7 +257,7 @@ def send_gift(user, story, item) -> Gift:
     coins, bonus = spend(user, item.price, title=f'{item.name} for {story.display_title}', kind=Transaction.KIND_GIFT, story=story)
     gift = Gift.objects.create(sender=user, story=story, item=item, price=item.price, votes=item.votes)
     Vote.objects.create(user=user, story=story, count=item.votes, from_gift=gift)
-    _credit_author(story, coins + bonus, f'Gift · {item.name}', kind='reward_share')
+    _credit_author(story, coins + bonus, f'Gift \u00b7 {item.name}', kind='reward_share')
     return gift
 
 
@@ -296,6 +296,6 @@ def subscribe(user, plan) -> Subscription:
     start = current.ends_at if current else now
     sub = Subscription.objects.create(user=user, plan=plan, starts_at=start, ends_at=start + timedelta(days=plan.days))
     Transaction.objects.create(
-        user=user, kind=Transaction.KIND_SUBSCRIPTION, title=f'Short Story Membership · {plan.name}', price_cents=plan.price_cents
+        user=user, kind=Transaction.KIND_SUBSCRIPTION, title=f'Short Story Membership \u00b7 {plan.name}', price_cents=plan.price_cents
     )
     return sub

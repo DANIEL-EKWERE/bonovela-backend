@@ -1,6 +1,6 @@
 """Bonovela Finance: treasury, payouts, expenses, settings, audit log and
 team, plus revenue, reports and the money desks. Amounts are USD cents;
-coins are 1¢ each."""
+coins are 1\u00a2 each."""
 
 import csv
 from datetime import date, datetime, timedelta
@@ -129,7 +129,7 @@ def payout_generate(request):
             Payout.objects.create(
                 author=r['user'], amount_cents=r['balance'], period_end=today, created_by=request.user,
                 category=Payout.CAT_STAFF if staff else Payout.CAT_EARNINGS,
-                method=f'{m.get_method_display()} · {m.account_name} · {m.bank_name + " · " if m.bank_name else ""}{m.account_detail}',
+                method=f'{m.get_method_display()} \u00b7 {m.account_name} \u00b7 {m.bank_name + " \u00b7 " if m.bank_name else ""}{m.account_detail}',
             )
             made += 1
     if made:
@@ -153,7 +153,7 @@ def book_commission(request):
     return redirect('dashboard:finance_approvals')
 
 
-# ── Expenses ─────────────────────────────────────────────────────────────────
+# -- Expenses -----------------------------------------------------------------
 def _month_arg(request):
     today = timezone.localdate()
     try:
@@ -186,7 +186,7 @@ def expenses(request):
                                            status=Expense.STATUS_PAID if paid else Expense.STATUS_DUE,
                                            paid_at=timezone.now() if paid else None,
                                            note=request.POST.get('note', '').strip()[:200], created_by=request.user)
-                audit(member, 'Added expense', 'Expense', e.code, f'{e.title} · {money(cents)}')
+                audit(member, 'Added expense', 'Expense', e.code, f'{e.title} \u00b7 {money(cents)}')
                 messages.success(request, f'Added {e.title}.')
                 month = when.replace(day=1)
         else:
@@ -194,10 +194,10 @@ def expenses(request):
             if action == 'paid' and e.status == Expense.STATUS_DUE:
                 e.status, e.paid_at = Expense.STATUS_PAID, timezone.now()
                 e.save(update_fields=['status', 'paid_at'])
-                audit(member, 'Paid expense', 'Expense', e.code, f'{e.title} · {money(e.amount_cents)}')
+                audit(member, 'Paid expense', 'Expense', e.code, f'{e.title} \u00b7 {money(e.amount_cents)}')
                 messages.success(request, f'{e.title} marked paid.')
             elif action == 'delete':
-                audit(member, 'Deleted expense', 'Expense', e.code, f'{e.title} · {money(e.amount_cents)}')
+                audit(member, 'Deleted expense', 'Expense', e.code, f'{e.title} \u00b7 {money(e.amount_cents)}')
                 e.delete()
                 messages.success(request, 'Expense deleted.')
         return redirect(f"{reverse('dashboard:finance_expenses')}?month={month:%Y-%m}")
@@ -216,13 +216,13 @@ def expenses(request):
     return render(request, 'dashboard/finance/expenses.html', {
         'expenses': qs, 'month': month, 'total': _cents(qs, 'amount_cents'),
         'due': _cents(qs.filter(status=Expense.STATUS_DUE), 'amount_cents'), 'cats': cats,
-        'biggest': cats[0]['name'] if cats else '—', 'categories': Expense.CATEGORY_CHOICES,
+        'biggest': cats[0]['name'] if cats else '\u2014', 'categories': Expense.CATEGORY_CHOICES,
         'prev': _month_start(month, 1), 'next': end if end <= today.replace(day=1) else None, 'today': today,
         'can_edit': request.finance_member.can('approve_payouts'),
     })
 
 
-# ── Finance Settings ─────────────────────────────────────────────────────────
+# -- Finance Settings ---------------------------------------------------------
 SETTING_FIELDS = [
     # name, label, kind (pct | usd | bool), group
     ('author_share_pct', 'Author share', 'pct', 'Revenue'),
@@ -276,11 +276,11 @@ def finance_settings(request):
                 setattr(fs, name, new)
                 changes.append((label, _show(kind, old), _show(kind, new)))
         if errors:
-            messages.error(request, f"Check {', '.join(errors)}: percentages are 0–100 and amounts can't be negative.")
+            messages.error(request, f"Check {', '.join(errors)}: percentages are 0\u2013100 and amounts can't be negative.")
             return redirect('dashboard:finance_settings')
         fs.save()
         for label, old, new in changes:
-            audit(member, f'Changed {label.lower()}', 'Setting', detail=f'{old} → {new}')
+            audit(member, f'Changed {label.lower()}', 'Setting', detail=f'{old} \u2192 {new}')
         messages.success(request, f"Saved {len(changes)} change{'s' if len(changes) != 1 else ''}." if changes
                          else 'Nothing changed.')
         return redirect('dashboard:finance_settings')
@@ -297,7 +297,7 @@ def finance_settings(request):
     })
 
 
-# ── Audit Logs ───────────────────────────────────────────────────────────────
+# -- Audit Logs ---------------------------------------------------------------
 @finance_area
 def audit_log(request):
     qs = AuditEntry.objects.select_related('actor')
@@ -317,7 +317,7 @@ def audit_log(request):
     })
 
 
-# ── Team & Permissions ───────────────────────────────────────────────────────
+# -- Team & Permissions -------------------------------------------------------
 @finance_area
 def team(request):
     member = request.finance_member
@@ -341,7 +341,7 @@ def team(request):
                 if user.role in (User.ROLE_READER, User.ROLE_AUTHOR):
                     user.role = User.ROLE_FINANCE
                     user.save(update_fields=['role'])
-                audit(member, 'Added team member', 'Access', detail=f'{email} · {dict(FinanceMember.ROLE_CHOICES)[role]}')
+                audit(member, 'Added team member', 'Access', detail=f'{email} \u00b7 {dict(FinanceMember.ROLE_CHOICES)[role]}')
                 messages.success(request, f'{user.display_name} can now open Bonovela Finance.')
         else:
             target = get_object_or_404(FinanceMember.objects.select_related('user'), pk=request.POST.get('member'))
@@ -353,7 +353,7 @@ def team(request):
                 old = target.get_role_display()
                 target.role = request.POST['role']
                 target.save(update_fields=['role'])
-                audit(member, 'Changed role', 'Access', detail=f'{target.user.email} · {old} → {target.get_role_display()}')
+                audit(member, 'Changed role', 'Access', detail=f'{target.user.email} \u00b7 {old} \u2192 {target.get_role_display()}')
                 messages.success(request, f'{target.user.display_name} is now {target.get_role_display()}.')
             elif action == 'remove':
                 audit(member, 'Removed team member', 'Access', detail=target.user.email)
@@ -370,7 +370,7 @@ def team(request):
     })
 
 
-# ── Revenue Distribution ─────────────────────────────────────────────────────
+# -- Revenue Distribution -----------------------------------------------------
 AUTHOR_INCOME = ('profit_share', 'reward_share')  # earned from what readers spend on a book
 
 
@@ -388,7 +388,7 @@ def revenue(request):
     net = gross - fees
     to_bonovela = net - to_authors
 
-    # By title: coins spent on each book this month (1 coin ≈ 1¢) and what its author earned.
+    # By title: coins spent on each book this month (1 coin ~ 1\u00a2) and what its author earned.
     spend = {}
     for t in Transaction.objects.filter(kind__in=(Transaction.KIND_UNLOCK, Transaction.KIND_GIFT),
                                         story__isnull=False, **span).values('story_id', 'coins', 'bonus_used'):
@@ -421,12 +421,12 @@ def revenue(request):
     })
 
 
-# ── Universal Search ─────────────────────────────────────────────────────────
+# -- Universal Search ---------------------------------------------------------
 SEARCH_TYPES = ['Transaction', 'Author', 'Reader', 'Payout', 'Invoice']
 
 
 def _id_of(q, prefix):
-    """'TX-123' / 'tx123' → 123 for that prefix, else None."""
+    """'TX-123' / 'tx123' \u2192 123 for that prefix, else None."""
     import re
     m = re.fullmatch(rf'{prefix}-?(\d+)', q, re.I)
     return int(m.group(1)) if m else None
@@ -453,7 +453,7 @@ def search(request):
                 tq |= Q(price_cents=cents)
             for t in Transaction.objects.filter(tq).select_related('user').order_by('-created_at')[:15]:
                 results.append({'type': 'Transaction', 'title': t.title, 'when': t.created_at, 'cents': t.price_cents,
-                                'meta': f'TX-{t.pk} · {t.user.email} · {t.get_kind_display()}'})
+                                'meta': f'TX-{t.pk} \u00b7 {t.user.email} \u00b7 {t.get_kind_display()}'})
         if want('Author') or want('Reader'):
             uq = user_q(q)
             if _id_of(q, 'AU') or _id_of(q, 'R'):
@@ -463,11 +463,11 @@ def search(request):
                 if u.role == User.ROLE_AUTHOR:
                     earned = _cents(AuthorEarning.objects.exclude(status='rejected').filter(author=u), 'amount_cents')
                     results.append({'type': 'Author', 'title': u.display_name, 'when': u.date_joined, 'cents': earned,
-                                    'meta': f'AU-{u.pk} · {u.email} · {u.stories.count()} titles · lifetime earnings'})
+                                    'meta': f'AU-{u.pk} \u00b7 {u.email} \u00b7 {u.stories.count()} titles \u00b7 lifetime earnings'})
                 else:
                     paid = Transaction.objects.filter(user=u, kind__in=PAID_KINDS, status='succeeded')
                     results.append({'type': 'Reader', 'title': u.email, 'when': u.date_joined, 'cents': _cents(paid),
-                                    'meta': f'R-{u.pk} · lifetime spend · {paid.count()} purchases'})
+                                    'meta': f'R-{u.pk} \u00b7 lifetime spend \u00b7 {paid.count()} purchases'})
         if want('Payout'):
             pq = user_q(q, 'author__') | Q(reference__icontains=q)
             if _id_of(q, 'PO'):
@@ -476,7 +476,7 @@ def search(request):
                 pq |= Q(amount_cents=cents)
             for p in Payout.objects.filter(pq).select_related('author')[:15]:
                 results.append({'type': 'Payout', 'title': f'Payout to {p.author.display_name}', 'when': p.created_at,
-                                'cents': p.amount_cents, 'meta': f'PO-{p.pk} · {p.method or "—"} · {p.get_status_display()}'})
+                                'cents': p.amount_cents, 'meta': f'PO-{p.pk} \u00b7 {p.method or "\u2014"} \u00b7 {p.get_status_display()}'})
         if want('Invoice'):
             eq = Q(title__icontains=q) | Q(category__icontains=q) | Q(note__icontains=q)
             if _id_of(q, 'EX'):
@@ -485,7 +485,7 @@ def search(request):
                 eq |= Q(amount_cents=cents)
             for e in Expense.objects.filter(eq)[:15]:
                 results.append({'type': 'Invoice', 'title': e.title, 'when': datetime.combine(e.date, datetime.min.time()),
-                                'cents': e.amount_cents, 'meta': f'{e.code} · {e.category} · {e.get_status_display()}'})
+                                'cents': e.amount_cents, 'meta': f'{e.code} \u00b7 {e.category} \u00b7 {e.get_status_display()}'})
         results.sort(key=lambda r: timezone.make_naive(r['when']) if timezone.is_aware(r['when']) else r['when'],
                      reverse=True)
     return render(request, 'dashboard/finance/search.html', {
@@ -493,7 +493,7 @@ def search(request):
     })
 
 
-# ── Financial Reports ────────────────────────────────────────────────────────
+# -- Financial Reports --------------------------------------------------------
 def _pl(start, end):
     """Profit & loss figures for [start, end)."""
     span = {'created_at__date__gte': start, 'created_at__date__lt': end}
@@ -527,25 +527,25 @@ def reports(request):
 
     if report == 'pl':
         pl = _pl(last, this)
-        audit(member, 'Downloaded report', 'Report', detail=f'Profit & Loss · {last:%B %Y}')
+        audit(member, 'Downloaded report', 'Report', detail=f'Profit & Loss \u00b7 {last:%B %Y}')
         return _csv(f'bonovela-profit-loss-{last:%Y-%m}.csv', ['line', 'usd'], [
             ('Reader revenue', money2(pl['revenue'])), ('Processing fees', money2(-pl['fees'])),
             ('Author earnings', money2(-pl['authors'])), ('Operating expenses', money2(-pl['expenses'])),
             ('Net profit', money2(pl['profit']))])
     if report == 'cash':
-        audit(member, 'Downloaded report', 'Report', detail=f'Cash Flow Statement · {last:%B %Y}')
+        audit(member, 'Downloaded report', 'Report', detail=f'Cash Flow Statement \u00b7 {last:%B %Y}')
         rows = []
         for t in Transaction.objects.filter(kind__in=PAID_KINDS, status='succeeded', created_at__date__gte=last, created_at__date__lt=this):
             rows.append((t.created_at.date(), 'In', 'Reader Wallets', t.title, money2(t.price_cents)))
         for p in Payout.objects.filter(status=Payout.STATUS_PAID, paid_at__date__gte=last, paid_at__date__lt=this):
-            rows.append((p.paid_at.date(), 'Out', 'Author Earnings', f'Payout PO-{p.pk} · {p.author.email}',
+            rows.append((p.paid_at.date(), 'Out', 'Author Earnings', f'Payout PO-{p.pk} \u00b7 {p.author.email}',
                          money2(-p.amount_cents)))
         for e in Expense.objects.filter(status=Expense.STATUS_PAID, date__gte=last, date__lt=this):
-            rows.append((e.date, 'Out', 'Operating Expenses', f'{e.code} · {e.title}', money2(-e.amount_cents)))
+            rows.append((e.date, 'Out', 'Operating Expenses', f'{e.code} \u00b7 {e.title}', money2(-e.amount_cents)))
         return _csv(f'bonovela-cash-flow-{last:%Y-%m}.csv', ['date', 'direction', 'account', 'description', 'usd'],
                     sorted(rows))
     if report == 'authors':
-        audit(member, 'Downloaded report', 'Report', detail=f'Author Earnings Summary · {q_label}')
+        audit(member, 'Downloaded report', 'Report', detail=f'Author Earnings Summary \u00b7 {q_label}')
         rows = []
         for u in User.objects.filter(earnings__created_at__date__gte=q_start,
                                      earnings__created_at__date__lt=q_end).distinct():
@@ -557,7 +557,7 @@ def reports(request):
         return _csv(f'bonovela-author-earnings-{q_label.replace(" ", "-")}.csv',
                     ['email', 'name', 'earned', 'paid'], rows)
     if report == 'tax':
-        audit(member, 'Downloaded report', 'Report', detail=f'Tax Summary · {year}')
+        audit(member, 'Downloaded report', 'Report', detail=f'Tax Summary \u00b7 {year}')
         rows = []
         for m in range(1, 13):
             start = date(year, m, 1)
@@ -571,15 +571,15 @@ def reports(request):
     return render(request, 'dashboard/finance/reports.html', {
         'this': this, 'last': last, 'now': now_pl, 'change': change, 'margin': margin,
         'reports': [
-            ('pl', f'Profit & Loss · {last:%B %Y}', 'Revenue, author payouts, expenses and net profit.'),
-            ('cash', f'Cash Flow Statement · {last:%B %Y}', 'Money in and out of the Treasury by source.'),
-            ('authors', f'Author Earnings Summary · {q_label}', 'What every author earned and was paid.'),
-            ('tax', f'Tax Summary · {year}', 'Taxable revenue, fees, author earnings and expenses by month.'),
+            ('pl', f'Profit & Loss \u00b7 {last:%B %Y}', 'Revenue, author payouts, expenses and net profit.'),
+            ('cash', f'Cash Flow Statement \u00b7 {last:%B %Y}', 'Money in and out of the Treasury by source.'),
+            ('authors', f'Author Earnings Summary \u00b7 {q_label}', 'What every author earned and was paid.'),
+            ('tax', f'Tax Summary \u00b7 {year}', 'Taxable revenue, fees, author earnings and expenses by month.'),
         ],
     })
 
 
-# ── Short Story Subscriptions ────────────────────────────────────────────────
+# -- Short Story Subscriptions ------------------------------------------------
 @finance_area
 def subscriptions(request):
     from apps.finance.models import SubscriberRead, SubscriptionShare
@@ -596,7 +596,7 @@ def subscriptions(request):
         for share in shares.select_related('author'):
             if action == 'skip':
                 share.status = SubscriptionShare.STATUS_SKIPPED
-                detail = f'{share.author.email} · not paid'
+                detail = f'{share.author.email} \u00b7 not paid'
             else:
                 try:
                     cents = round(float(request.POST.get('amount')) * 100) if action == 'approve' else share.suggested_cents
@@ -606,8 +606,8 @@ def subscriptions(request):
                 if share.approved_cents:
                     AuthorEarning.objects.create(author=share.author, type='subscription_share',
                                                  amount_cents=share.approved_cents,
-                                                 note=f'Short Story Subscriptions · {month:%B %Y}')
-                detail = f'{share.author.email} · {money(share.approved_cents)}'
+                                                 note=f'Short Story Subscriptions \u00b7 {month:%B %Y}')
+                detail = f'{share.author.email} \u00b7 {money(share.approved_cents)}'
             share.decided_by, share.decided_at = request.user, timezone.now()
             share.save()
             audit(member, 'Decided subscription share', 'Subscription', f'{month:%Y-%m}', detail)
@@ -643,7 +643,7 @@ def subscriptions(request):
     })
 
 
-# ── Refunds & Chargebacks ────────────────────────────────────────────────────
+# -- Refunds & Chargebacks ----------------------------------------------------
 def _reader_by_email(email):
     return User.objects.filter(email__iexact=(email or '').strip()).first()
 
@@ -664,14 +664,14 @@ def refunds(request):
         except ValueError:
             cents = 0
         if not reader or cents <= 0 or not request.POST.get('reason', '').strip():
-            messages.error(request, 'Add the reader’s account email, the amount and a reason.')
+            messages.error(request, 'Add the reader\u2019s account email, the amount and a reason.')
             return redirect('dashboard:finance_refunds')
         tx_id = _id_of(request.POST.get('transaction', '').strip(), 'TX') or None
         case = RefundCase.objects.create(
             reader=reader, kind=request.POST.get('kind', 'refund'), reason=request.POST['reason'].strip()[:160],
             processor=request.POST.get('processor', 'Other'), amount_cents=cents, opened_by=request.user,
             transaction=Transaction.objects.filter(pk=tx_id, user=reader).first() if tx_id else None)
-        audit(member, 'Opened case', 'Refund', case.code, f'{reader.email} · {money(cents)}')
+        audit(member, 'Opened case', 'Refund', case.code, f'{reader.email} \u00b7 {money(cents)}')
         fs = FinanceSettings.current()
         if case.kind == RefundCase.KIND_REFUND and fs.auto_approve_small_refunds and cents < fs.SMALL_REFUND_CENTS:
             case.status, case.refunded_cents, case.decided_at = RefundCase.STATUS_REFUNDED, cents, timezone.now()
@@ -709,7 +709,7 @@ def _refund_tools(request, member):
             case = reversals.reverse(purchase, kind, request.POST.get('note', '').strip(), by=request.user)
             if case:
                 audit(member, 'Recorded ' + ('refund' if kind == reversals.REFUND else 'chargeback'), 'Refund', case.code,
-                      f'{purchase.user.email} · {money(case.amount_cents)}')
+                      f'{purchase.user.email} \u00b7 {money(case.amount_cents)}')
                 messages.success(request, f'{case.code}: what was bought has been taken back and the reader told.')
                 return redirect('dashboard:finance_refund_case', case.pk)
             messages.error(request, 'That purchase was already refunded or disputed.')
@@ -758,7 +758,7 @@ def refund_case(request, pk):
             case.status, case.refunded_cents = RefundCase.STATUS_REFUNDED, cents
             case.resolution = note or 'Refunded.'
             audit(member, 'Approved refund', 'Refund', case.code,
-                  f'{money(cents)}{f" · {case.coins_removed} coins taken back" if case.coins_removed else ""}')
+                  f'{money(cents)}{f" \u00b7 {case.coins_removed} coins taken back" if case.coins_removed else ""}')
             from apps.engagement.models import InboxMessage
             InboxMessage.objects.create(user=case.reader, title='Refund approved',
                                         body=f'We approved a refund of {money(cents)} ({case.code}). '
@@ -779,7 +779,7 @@ def refund_case(request, pk):
     })
 
 
-# ── Reader Support ───────────────────────────────────────────────────────────
+# -- Reader Support -----------------------------------------------------------
 @finance_area
 def support(request):
     from apps.finance.models import SupportTicket
@@ -791,7 +791,7 @@ def support(request):
         if action == 'new':
             reader = _reader_by_email(request.POST.get('email'))
             if not reader or not request.POST.get('message', '').strip():
-                messages.error(request, 'Add the reader’s account email and what they said.')
+                messages.error(request, 'Add the reader\u2019s account email and what they said.')
             else:
                 t = SupportTicket.objects.create(
                     reader=reader, category=request.POST.get('category', 'coins'),
@@ -828,10 +828,10 @@ def support(request):
                     return redirect('dashboard:finance_support')
                 parts.append(f'{days} Short Story Membership days')
             from apps.engagement.models import InboxMessage
-            InboxMessage.objects.create(user=t.reader, title='We’ve credited your account',
+            InboxMessage.objects.create(user=t.reader, title='We\u2019ve credited your account',
                                         body=f'Sorry about that. We added {", ".join(parts)} to your account ({t.code}).')
             t.resolution = note or f'Credited {", ".join(parts)}.'
-            audit(member, 'Credited reader', 'Support', t.code, f'{t.reader.email} · {", ".join(parts)}')
+            audit(member, 'Credited reader', 'Support', t.code, f'{t.reader.email} \u00b7 {", ".join(parts)}')
         else:
             t.resolution = note or 'Closed without a credit.'
             audit(member, 'Closed support report', 'Support', t.code, t.reader.email)
@@ -859,7 +859,7 @@ def support(request):
     })
 
 
-# ── Bonuses & Incentives ─────────────────────────────────────────────────────
+# -- Bonuses & Incentives -----------------------------------------------------
 @finance_area
 def bonuses(request):
     from apps.finance.models import BonusAward, BonusProgram
@@ -880,7 +880,7 @@ def bonuses(request):
                 p = BonusProgram.objects.create(name=name, description=request.POST.get('description', '').strip()[:200],
                                                 audience=request.POST.get('audience', 'authors'),
                                                 monthly_budget_cents=budget)
-                audit(member, 'Created bonus programme', 'Bonus', detail=f'{p.name} · {money(budget)}/month')
+                audit(member, 'Created bonus programme', 'Bonus', detail=f'{p.name} \u00b7 {money(budget)}/month')
         elif action == 'award':
             program = get_object_or_404(BonusProgram, pk=request.POST.get('program'))
             recipient = _reader_by_email(request.POST.get('email'))
@@ -890,11 +890,11 @@ def bonuses(request):
             except ValueError:
                 cents, when = 0, None
             if not recipient or cents <= 0 or not when:
-                messages.error(request, 'Add the recipient’s account email, an amount and a date.')
+                messages.error(request, 'Add the recipient\u2019s account email, an amount and a date.')
             else:
                 a = BonusAward.objects.create(program=program, recipient=recipient, amount_cents=cents, date=when,
                                               note=request.POST.get('note', '').strip()[:160], created_by=request.user)
-                audit(member, 'Scheduled bonus', 'Bonus', a.code, f'{recipient.email} · {money(cents)}')
+                audit(member, 'Scheduled bonus', 'Bonus', a.code, f'{recipient.email} \u00b7 {money(cents)}')
         elif action in ('pay', 'cancel'):
             a = get_object_or_404(BonusAward.objects.select_related('program', 'recipient'), pk=request.POST.get('award'))
             if a.status == BonusAward.STATUS_SCHEDULED:
@@ -905,7 +905,7 @@ def bonuses(request):
                         AuthorEarning.objects.create(author=a.recipient, type='others', amount_cents=a.amount_cents,
                                                      note=f'{a.program.name} ({a.code})')
                     a.status, a.paid_at = BonusAward.STATUS_PAID, timezone.now()
-                    audit(member, 'Paid bonus', 'Bonus', a.code, f'{a.recipient.email} · {money(a.amount_cents)}')
+                    audit(member, 'Paid bonus', 'Bonus', a.code, f'{a.recipient.email} \u00b7 {money(a.amount_cents)}')
                 else:
                     a.status = BonusAward.STATUS_CANCELLED
                     audit(member, 'Cancelled bonus', 'Bonus', a.code, a.recipient.email)
@@ -931,7 +931,7 @@ def bonuses(request):
     })
 
 
-# ── Reconciliation ───────────────────────────────────────────────────────────
+# -- Reconciliation -----------------------------------------------------------
 def _ledger_for(source, start, end):
     """Bonovela's own total for what a processor or bank should have paid."""
     if source in ('PayPal', 'Bank'):
@@ -966,14 +966,14 @@ def reconciliation(request):
                     processor_cents=cents, ledger_cents=ledger, created_by=request.user,
                     status=ProcessorPayout.STATUS_MATCHED if cents == ledger else ProcessorPayout.STATUS_REVIEW)
                 audit(member, 'Recorded processor payout', 'Reconciliation', p.reference,
-                      f'{source} · {money(cents)} vs ledger {money(ledger)}')
+                      f'{source} \u00b7 {money(cents)} vs ledger {money(ledger)}')
         else:
             p = get_object_or_404(ProcessorPayout, pk=request.POST.get('payout'))
             note = request.POST.get('note', '').strip()[:200]
             if p.status == ProcessorPayout.STATUS_REVIEW and note:
                 p.status, p.resolution = ProcessorPayout.STATUS_RESOLVED, note
                 p.save(update_fields=['status', 'resolution'])
-                audit(member, 'Resolved difference', 'Reconciliation', p.reference, f'{money(p.difference)} · {note}')
+                audit(member, 'Resolved difference', 'Reconciliation', p.reference, f'{money(p.difference)} \u00b7 {note}')
             else:
                 messages.error(request, 'Explain the difference to resolve it.')
         return redirect('dashboard:finance_reconciliation')

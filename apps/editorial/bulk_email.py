@@ -21,7 +21,7 @@ BATCH = 50  # emails per sending run (the scheduled job sends the rest)
 REPEAT_WINDOW = timedelta(hours=1)
 
 UPDATE_REMINDER = (
-    'Important Update – Please Continue Updating Your Bonovela Book',
+    'Important Update \u2013 Please Continue Updating Your Bonovela Book',
     'Hello Dear Author,\n\n'
     'We hope you are doing well.\n\n'
     'This is a friendly reminder to continue updating your signed book on Bonovela.\n\n'
@@ -116,7 +116,7 @@ def send_pending(bulk_id=None, batch=BATCH):
     connection = get_connection()
     try:
         connection.open()
-    except Exception:  # noqa: BLE001 — send() reports each failure
+    except Exception:  # noqa: BLE001 -- send() reports each failure
         log.exception('Could not connect to the mail server')
     for r in rows:
         sender = r.bulk.sender

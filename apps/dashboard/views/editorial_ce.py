@@ -33,7 +33,7 @@ def _back(request, **extra):
     return redirect(f'{request.path}?{q.urlencode()}')
 
 
-# ── Contract Management ──────────────────────────────────────────────────────
+# -- Contract Management ------------------------------------------------------
 @chief_area
 def contracts(request):
     tab = request.GET.get('tab', 'send')
@@ -42,19 +42,19 @@ def contracts(request):
         if action == 'send':
             app = get_object_or_404(App, pk=request.POST.get('application'))
             run(request, services.ce_send_contract, app, request.user, request.POST.get('contract_type', 'non_exclusive'),
-                ok='Contract sent — awaiting the author\'s signature. The author was emailed.')
+                ok='Contract sent \u2014 awaiting the author\'s signature. The author was emailed.')
         elif action == 'countersign':
             app = get_object_or_404(App, pk=request.POST.get('application'))
             run(request, services.countersign, app, request.user,
-                ok='Signed for Bonovela — the book is now signed. Publish it from App Publishing Control.')
+                ok='Signed for Bonovela \u2014 the book is now signed. Publish it from App Publishing Control.')
         elif action == 'template':
             run(request, services.update_contract_template, request.user, request.POST.get('body', ''),
                 request.FILES.get('pdf'), bool(request.POST.get('remove_pdf')),
                 ok='Contract template saved as a new version.')
         return _back(request)
     tabs = [('send', 'To send', App.objects.filter(status__in=[App.STATUS_SE_APPROVED, App.STATUS_PENDING])),
-            ('sent', 'Contract sent · awaiting signature', App.objects.filter(status=App.STATUS_CONTRACT_SENT)),
-            ('countersign', 'Signed by author · sign for Bonovela', App.objects.filter(status=App.STATUS_AUTHOR_SIGNED)),
+            ('sent', 'Contract sent \u00b7 awaiting signature', App.objects.filter(status=App.STATUS_CONTRACT_SENT)),
+            ('countersign', 'Signed by author \u00b7 sign for Bonovela', App.objects.filter(status=App.STATUS_AUTHOR_SIGNED)),
             ('signed', 'Signed', App.objects.filter(status=App.STATUS_SIGNED)),
             ('revoked', 'Revoked', App.objects.filter(status=App.STATUS_REVOKED)),
             ('terminations', 'Terminations', App.objects.filter(
@@ -97,7 +97,7 @@ def pdf_response(data, story):
     return response
 
 
-# ── App Publishing Control ───────────────────────────────────────────────────
+# -- App Publishing Control ---------------------------------------------------
 @chief_area
 def publishing(request):
     if request.method == 'POST':
@@ -131,7 +131,7 @@ def publishing(request):
     })
 
 
-# ── Payment detail changes ───────────────────────────────────────────────────
+# -- Payment detail changes ---------------------------------------------------
 LABELS = {'method': 'Payment method', 'country': 'Account country', 'currency': 'Currency', 'bank_name': 'Bank',
           'swift_code': 'SWIFT / BIC', 'account_detail': 'Account number / PayPal email', 'account_name': 'Account holder',
           'intermediary_swift': 'Intermediary SWIFT', 'nickname': 'Nickname', 'email': 'Email', 'address': 'Address',
@@ -144,7 +144,7 @@ def payment_changes(request):
         change = get_object_or_404(PayoutMethodChange, pk=request.POST.get('change'))
         approve = request.POST.get('action') == 'approve'
         run(request, services.decide_payout_change, request.user, change, approve, request.POST.get('note', ''),
-            ok='Approved — the new details are now used for payments.' if approve else 'Rejected.')
+            ok='Approved \u2014 the new details are now used for payments.' if approve else 'Rejected.')
         return _back(request)
     tab = request.GET.get('tab', 'pending')
     qs = PayoutMethodChange.objects.select_related('author', 'decided_by')
@@ -161,9 +161,9 @@ def payment_changes(request):
     })
 
 
-# ── Duplicate accounts & IP monitoring ───────────────────────────────────────
+# -- Duplicate accounts & IP monitoring ---------------------------------------
 def _shared_ips():
-    """IP → users, for IPs used by more than one author or editor account."""
+    """IP \u2192 users, for IPs used by more than one author or editor account."""
     shared = (IPLog.objects.values('ip').annotate(n=Count('user', distinct=True)).filter(n__gt=1).values('ip'))
     groups = defaultdict(list)
     for log in IPLog.objects.filter(ip__in=shared).select_related('user').order_by('ip', '-last_seen'):
@@ -205,7 +205,7 @@ def ip_monitoring(request):
     return render(request, 'dashboard/editorial/ce_ip.html', {'logs': logs[:300], 'q': q, 'shared': shared})
 
 
-# ── Complaints & Appeals ─────────────────────────────────────────────────────
+# -- Complaints & Appeals -----------------------------------------------------
 @chief_area
 def complaints(request):
     if request.method == 'POST':
@@ -234,7 +234,7 @@ def complaints(request):
     })
 
 
-# ── Discovery Intelligence ───────────────────────────────────────────────────
+# -- Discovery Intelligence ---------------------------------------------------
 @chief_area
 def discovery_intelligence(request):
     since = timezone.now() - timedelta(days=30)
@@ -273,7 +273,7 @@ def discovery_intelligence(request):
     })
 
 
-# ── Restore Centre ───────────────────────────────────────────────────────────
+# -- Restore Centre -----------------------------------------------------------
 @chief_area
 def restore(request):
     if request.method == 'POST':

@@ -13,7 +13,7 @@ from apps.wallet.models import BonusBatch, CoinPackage, GiftItem, SubscriptionPl
 User = get_user_model()
 
 
-# ── Accounts ─────────────────────────────────────────────────────────────────
+# -- Accounts -----------------------------------------------------------------
 class UserSerializer(serializers.ModelSerializer):
     name = serializers.CharField(source='display_name', read_only=True)
     followers = serializers.SerializerMethodField()
@@ -65,12 +65,12 @@ class RegisterSerializer(serializers.Serializer):
         return value
 
     def validate_password(self, value):
-        # App rules: 6–18 chars, letters and numbers, underscores allowed.
+        # App rules: 6-18 chars, letters and numbers, underscores allowed.
         import re
         if not (6 <= len(value) <= 18 and re.search(r'[A-Za-z]', value) and re.search(r'\d', value)
                 and re.fullmatch(r'[A-Za-z0-9_]+', value)):
             raise serializers.ValidationError(
-                '6–18 characters, with both letters and numbers; underscores are the only symbol allowed.'
+                '6\u201318 characters, with both letters and numbers; underscores are the only symbol allowed.'
             )
         validate_password(value)
         return value
@@ -85,7 +85,7 @@ class RegisterSerializer(serializers.Serializer):
         )
 
 
-# ── Catalogue ────────────────────────────────────────────────────────────────
+# -- Catalogue ----------------------------------------------------------------
 class BookSerializer(serializers.ModelSerializer):
     """Matches the app's BookModel.fromJson."""
 
@@ -193,7 +193,7 @@ class ReviewSerializer(serializers.ModelSerializer):
 
     def validate_stars(self, value):
         if not 1 <= value <= 5:
-            raise serializers.ValidationError('Stars must be 1–5.')
+            raise serializers.ValidationError('Stars must be 1\u20135.')
         return value
 
     def get_likes(self, obj):
@@ -222,7 +222,7 @@ class ContestSerializer(serializers.ModelSerializer):
         fields = ['id', 'title', 'brief', 'prize', 'deadline']
 
 
-# ── Wallet ───────────────────────────────────────────────────────────────────
+# -- Wallet -------------------------------------------------------------------
 class TransactionSerializer(serializers.ModelSerializer):
     price = serializers.CharField(read_only=True)
     book_id = serializers.IntegerField(source='story_id', allow_null=True)
@@ -295,7 +295,7 @@ class InboxSerializer(serializers.ModelSerializer):
         fields = ['id', 'title', 'body', 'date', 'book_id', 'read', 'kind', 'url']
 
 
-# ── Author tools ─────────────────────────────────────────────────────────────
+# -- Author tools -------------------------------------------------------------
 class AuthorStorySerializer(serializers.ModelSerializer):
     """Novel Information, as edited in Author Center."""
 
@@ -353,7 +353,7 @@ class AuthorStorySerializer(serializers.ModelSerializer):
         lo, hi = settings.BONOVELA['SYNOPSIS_WORDS']
         n = word_count(value)
         if value and not lo <= n <= hi:
-            raise serializers.ValidationError(f'Synopsis must be {lo}–{hi} words (now {n}).')
+            raise serializers.ValidationError(f'Synopsis must be {lo}\u2013{hi} words (now {n}).')
         return value
 
     def validate_is_short(self, value):

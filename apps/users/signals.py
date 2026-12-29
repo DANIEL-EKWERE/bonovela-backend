@@ -16,6 +16,6 @@ def welcome_new_user(sender, instance, created, **kwargs):
     Wallet.objects.get_or_create(user=instance, defaults={'coins': 0})
     InboxMessage.objects.create(
         user=instance,
-        title='Welcome to Bonovela 💗',
+        title='Welcome to Bonovela \U0001f497',
         body='Happy reading! The first chapters of every novel are free.',
     )

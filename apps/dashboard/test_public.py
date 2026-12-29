@@ -75,7 +75,7 @@ class PublicBookTests(TestCase):
         self.assertTrue(ReviewReply.objects.filter(review=review, text='Same!').exists())
         self.assertContains(self.client.get(f'{url}1/'), 'Same!')
         # Gift to the author with coins.
-        item = GiftItem.objects.order_by('price').first() or GiftItem.objects.create(name='Rose', emoji='🌹', price=10,
+        item = GiftItem.objects.order_by('price').first() or GiftItem.objects.create(name='Rose', emoji='\U0001f339', price=10,
                                                                                      votes=1)
         r = self.client.post(f'{url}1/', {'action': 'gift', 'item': item.pk}, follow=True)
         self.assertContains(r, f'You need {item.price} coins')  # new accounts start with no coins
@@ -83,7 +83,7 @@ class PublicBookTests(TestCase):
         reader.wallet.save()
         self.client.post(f'{url}1/', {'action': 'gift', 'item': item.pk})
         self.assertTrue(Gift.objects.filter(sender=reader, story=self.story).exists())
-        # Unknown book → 404; the API gives the app the share link.
+        # Unknown book -> 404; the API gives the app the share link.
         self.assertEqual(self.client.get('/book/no-such-book/').status_code, 404)
         data = APIClient().get(f'/api/books/{self.story.pk}/').data
         self.assertTrue(data['share_url'].endswith(f'/book/{self.story.slug}/'))

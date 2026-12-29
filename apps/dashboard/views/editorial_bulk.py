@@ -1,4 +1,4 @@
-"""Bulk Email: compose → preview (recipient count) → confirm → history."""
+"""Bulk Email: compose \u2192 preview (recipient count) \u2192 confirm \u2192 history."""
 
 import uuid
 

@@ -36,7 +36,7 @@ def base_id(product_id):
 
 
 def platform_of(store):
-    """RevenueCat store name → StorePurchase.platform ('' = not a paid store)."""
+    """RevenueCat store name \u2192 StorePurchase.platform ('' = not a paid store)."""
     store = (store or '').upper()
     if store in ('PLAY_STORE', 'GOOGLE'):
         return 'google'
@@ -105,7 +105,7 @@ def confirm(user, product_id, membership=False):
             'price_micros': None if tx.get('is_sandbox') else micros, 'raw': tx}
 
 
-# ── Webhook ──────────────────────────────────────────────────────────────────
+# -- Webhook ------------------------------------------------------------------
 CREDIT_EVENTS = {'INITIAL_PURCHASE', 'RENEWAL', 'NON_RENEWING_PURCHASE', 'PRODUCT_CHANGE', 'UNCANCELLATION'}
 
 

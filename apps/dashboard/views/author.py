@@ -1,4 +1,4 @@
-"""Author Center on the web — same screens as the app's Author Center."""
+"""Author Center on the web \u2014 same screens as the app's Author Center."""
 
 import calendar
 from datetime import date, datetime, timedelta
@@ -57,7 +57,7 @@ def become_author(request):
         request.user.role = User.ROLE_AUTHOR
         request.user.author_policy_agreed_at = timezone.now()
         request.user.save(update_fields=['role', 'author_policy_agreed_at'])
-    messages.success(request, 'Welcome, author ✍️ Tap + to start your first story.')
+    messages.success(request, 'Welcome, author \u270d\ufe0f Tap + to start your first story.')
     return redirect('dashboard:author_stories')
 
 
@@ -67,7 +67,7 @@ def policy(request):
     return render(request, 'dashboard/author/policy.html', {'policy': author_policy()})
 
 
-# ── Home and profile ─────────────────────────────────────────────────────────
+# -- Home and profile ---------------------------------------------------------
 @author_area
 def home(request):
     """Welcome back: the author's profile and the Author Center menu."""
@@ -110,7 +110,7 @@ def profile(request):
     return render(request, 'dashboard/author/profile.html', {'author_id': author_id(user)})
 
 
-# ── Stories ──────────────────────────────────────────────────────────────────
+# -- Stories ------------------------------------------------------------------
 @author_area
 def stories(request):
     qs = (Story.objects.filter(author=request.user)
@@ -157,7 +157,7 @@ def delete_story(request, pk):
 
 @author_area
 def story_info(request, pk=None):
-    """Novel Information. ?step=1 basics · 2 details · 3 review."""
+    """Novel Information. ?step=1 basics \u00b7 2 details \u00b7 3 review."""
     story = _story(request, pk) if pk else Story(author=request.user)
     step = int(request.GET.get('step', 1))
     if step > 1 and not story.pk:
@@ -274,7 +274,7 @@ def _url(name, *args):
     return reverse(name, args=args)
 
 
-# ── Chapters ─────────────────────────────────────────────────────────────────
+# -- Chapters -----------------------------------------------------------------
 @author_area
 def chapters(request, pk):
     story = _story(request, pk)
@@ -395,7 +395,7 @@ def chapter_editor(request, pk, chapter_id=None):
                 except ValidationError as e:  # e.g. the Duplicate Content Detector
                     messages.error(request, e.messages[0])
                     return redirect('dashboard:author_chapters', story.pk)
-                messages.success(request, f'Chapter {chapter.label} released 🎉')
+                messages.success(request, f'Chapter {chapter.label} released \U0001f389')
                 return redirect(f"{_url('dashboard:author_chapters', story.pk)}?tab=published")
             elif action == 'schedule':
                 raw = request.POST.get('scheduled_for', '')
@@ -421,7 +421,7 @@ def chapter_editor(request, pk, chapter_id=None):
     })
 
 
-# ── Statistics & signing ─────────────────────────────────────────────────────
+# -- Statistics & signing -----------------------------------------------------
 @author_area
 def stats(request, pk):
     story = _story(request, pk)
@@ -476,7 +476,7 @@ def signing(request, pk):
                 try:
                     editorial.author_sign(app, request.POST.get('signature_name', ''),
                                           request.POST.get('signature_image', ''), ip=client_ip(request))
-                    messages.success(request, 'Contract signed ✍️ Bonovela will add its signature shortly.')
+                    messages.success(request, 'Contract signed \u270d\ufe0f Bonovela will add its signature shortly.')
                 except ValidationError as e:
                     messages.error(request, e.messages[0])
         return redirect('dashboard:author_signing', story.pk)
@@ -544,7 +544,7 @@ def _can_start_application(request, story):
 
 @author_area
 def contract_application(request, pk):
-    """Apply for Contract: personal & ID → address → contract & book →
+    """Apply for Contract: personal & ID \u2192 address \u2192 contract & book \u2192
     review & submit. One form; the steps are shown one at a time."""
     from apps.editorial import geo
     from apps.editorial.forms import ContractApplicationForm, editors_for
@@ -575,7 +575,7 @@ def _form_step(form):
     return {3: 2, 5: 3}.get(step, 1) if form.saved else min(step, 4)
 
 
-# ── Discover / Calendar / Comments / Income tabs ─────────────────────────────
+# -- Discover / Calendar / Comments / Income tabs -----------------------------
 @author_area
 def discover(request):
     """Writer's Benefits 2026."""
@@ -766,7 +766,7 @@ def pay_to_read(request, pk):
 
 @author_area
 def appeal(request):
-    """Appeal a decision (a rejected book, a removal…) to the Chief Editor."""
+    """Appeal a decision (a rejected book, a removal\u2026) to the Chief Editor."""
     from apps.editorial.models import AuthorAppeal
     stories = Story.objects.filter(author=request.user)
     if request.method == 'POST':

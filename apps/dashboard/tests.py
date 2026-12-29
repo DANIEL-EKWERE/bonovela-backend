@@ -32,9 +32,9 @@ class DashboardTests(TestCase):
     def assertPages(self, urls):
         for url in urls:
             r = self.client.get(url)
-            self.assertEqual(r.status_code, 200, f'{url} → {r.status_code}')
+            self.assertEqual(r.status_code, 200, f'{url} \u2192 {r.status_code}')
 
-    # ── Routing ──────────────────────────────────────────────────────────────
+    # -- Routing --------------------------------------------------------------
     def test_login_page_and_role_redirects(self):
         self.assertEqual(self.client.get('/login/').status_code, 200)
         self.assertRedirects(self.client.get('/author/'), '/login/?next=/author/')
@@ -76,7 +76,7 @@ class DashboardTests(TestCase):
         self.assertRedirects(r, '/login/')
         self.assertNotIn('_auth_user_id', self.client.session)
 
-    # ── Author Center ────────────────────────────────────────────────────────
+    # -- Author Center --------------------------------------------------------
     def test_author_pages_render(self):
         author = self.login('author@bonovela.app')
         story = Story.objects.filter(author=author).first() or Story.objects.first()
@@ -106,7 +106,7 @@ class DashboardTests(TestCase):
         details = {'novel_type': 'original', 'is_short': '0', 'genre': Genre.objects.filter(is_active=True).first().pk,
                    'tags': [tag.pk], 'action': 'next'}
         r = self.client.post(f'/author/stories/{story.pk}/info/?step=2', {**details, 'synopsis': 'word ' * 49})
-        self.assertContains(r, 'Synopsis must be 50–300 words')  # too short
+        self.assertContains(r, 'Synopsis must be 50\u2013300 words')  # too short
         retired = Genre.objects.get(name='Urban')
         r = self.client.post(f'/author/stories/{story.pk}/info/?step=2', {**details, 'genre': retired.pk,
                                                                          'synopsis': 'word ' * 60})
@@ -117,14 +117,14 @@ class DashboardTests(TestCase):
         self.assertTrue(story.is_info_complete)
         self.assertNotContains(self.client.get(f'/author/stories/{story.pk}/info/?step=2'), 'Participate')
 
-        # Chapters must be 600–2,000 words to go out; short ones stay as drafts.
+        # Chapters must be 600-2,000 words to go out; short ones stay as drafts.
         self.client.post(f'/author/stories/{story.pk}/chapters/new/', {
             'title': 'Too short', 'content': 'She ran. ' * 299, 'action': 'release'})
         self.assertEqual(story.chapters.get(title='Too short').status, Chapter.STATUS_DRAFT)
         r = self.client.post(f'/author/stories/{story.pk}/chapters/new/', {
             'title': 'Too long', 'content': 'word ' * 2001, 'action': 'save'})
         self.assertFalse(story.chapters.filter(title='Too long').exists())
-        self.assertContains(r, 'Chapters must be 600–2,000 words')
+        self.assertContains(r, 'Chapters must be 600\u20132,000 words')
 
         # The contract application only opens at 5,000 published words.
         self.client.post(f'/author/stories/{story.pk}/chapters/new/', {
@@ -138,7 +138,7 @@ class DashboardTests(TestCase):
         self.assertEqual(story.chapters.filter(status=Chapter.STATUS_PUBLISHED).count(), 3)
         self.assertFalse(Story.objects.visible_in_app().filter(pk=story.pk).exists())
 
-        # Draft → trash → restore
+        # Draft -> trash -> restore
         self.client.post(f'/author/stories/{story.pk}/chapters/new/', {'title': 'Draft', 'content': 'Soon.', 'action': 'save'})
         draft = story.chapters.get(title='Draft')
         self.client.post(f'/author/stories/{story.pk}/chapters/{draft.pk}/trash/')
@@ -183,7 +183,7 @@ class DashboardTests(TestCase):
         other = Story.objects.exclude(author__email='author@bonovela.app').first()
         self.assertEqual(self.client.get(f'/author/stories/{other.pk}/chapters/').status_code, 404)
 
-    # ── Admin ────────────────────────────────────────────────────────────────
+    # -- Admin ----------------------------------------------------------------
     def test_admin_pages_render(self):
         self.login('admin@bonovela.app')
         Report.objects.create(reporter=User.objects.get(email='reader@bonovela.app'),
@@ -288,7 +288,7 @@ class EditorialDashboardTests(TestCase):
     def get_ok(self, role, urls):
         for url in urls:
             r = self.client.get(url)
-            self.assertEqual(r.status_code, 200, f'{role} {url} → {r.status_code}')
+            self.assertEqual(r.status_code, 200, f'{role} {url} \u2192 {r.status_code}')
 
     def test_no_assistant_editor_role(self):
         self.assertNotIn('ae', dict(User.ROLE_CHOICES))
@@ -457,11 +457,11 @@ class EditorialDashboardTests(TestCase):
         from apps.editorial.models import Recommendation
         url = f'/editorial/books/{self.story.pk}/action/'
         self.as_role('se')
-        # An SE can't hand a book to another SE directly…
+        # An SE can't hand a book to another SE directly...
         self.client.post(url, {'action': 'assign', 'editor': self.se2.pk})
         self.story.refresh_from_db()
         self.assertEqual(self.story.editor, self.se)
-        # …it becomes a recommendation the CE approves.
+        # ...it becomes a recommendation the CE approves.
         self.client.post(url, {'action': 'recommend_transfer', 'editor': self.se2.pk, 'text': 'Genre fit'})
         rec = Recommendation.objects.get(kind='transfer_out', story=self.story)
         self.client.post(url, {'action': 'remove'})  # SEs can only recommend suspension
@@ -671,13 +671,13 @@ class ResubmissionFlagTests(TestCase):
         from unittest import mock
         app = ContractApplication.objects.get(story__title='Bride of the Lantern Delta')
         self.as_role('ce')
-        # Opening the page never runs the platform-wide comparison…
+        # Opening the page never runs the platform-wide comparison...
         with mock.patch('apps.editorial.history.find_prior', side_effect=AssertionError('ran on page view')):
             r = self.client.get(f'/editorial/submissions/{app.pk}/')
             self.assertContains(r, 'Previously rejected')
             self.assertContains(r, 'Re-check submission history')
             self.assertContains(self.client.get(f'/editorial/books/{app.story_id}/'), 'See more info')
-        # …the Re-check button does, and saves the result.
+        # ...the Re-check button does, and saves the result.
         ContractApplication.objects.filter(pk=app.pk).update(prior_flag='', prior_matches=[])
         r = self.client.post(f'/editorial/submissions/{app.pk}/', {'action': 'recheck'}, follow=True)
         self.assertContains(r, 'earlier rejection(s) match')
@@ -758,7 +758,7 @@ class NewDashboardTests(TestCase):
     def get_ok(self, *urls):
         for url in urls:
             r = self.client.get(url)
-            self.assertEqual(r.status_code, 200, f'{url} → {r.status_code}')
+            self.assertEqual(r.status_code, 200, f'{url} \u2192 {r.status_code}')
 
     def test_role_redirects_and_access(self):
         for role, home in [('marketing', '/marketing/'), ('finance', '/finance/')]:
@@ -770,7 +770,7 @@ class NewDashboardTests(TestCase):
         self.as_role('author')
         self.assertEqual(self.client.get('/finance/').status_code, 403)
 
-    # ── Drama Studio (closed for now) ────────────────────────────────────────
+    # -- Drama Studio (closed for now) ----------------------------------------
     def test_drama_studio_closed(self):
         self.client.logout()
         r = self.client.post('/login/', {'username': 'creator@bonovela.app', 'password': PASSWORD})
@@ -836,7 +836,7 @@ class NewDashboardTests(TestCase):
         self.as_role('creator')
         self.assertEqual(self.client.get(f'/drama-studio/{d.pk}/').status_code, 404)
 
-    # ── Marketing ────────────────────────────────────────────────────────────
+    # -- Marketing ------------------------------------------------------------
     MARKETING_PAGES = [
         '/marketing/', '/marketing/?days=7', '/marketing/advertising/', '/marketing/ads/meta/', '/marketing/ads/google/',
         '/marketing/ads/tiktok/', '/marketing/ads/apple/?days=90', '/marketing/readers/',
@@ -1016,7 +1016,7 @@ class NewDashboardTests(TestCase):
                                                            'push_per_week': '3', 'quiet_start': '99', 'quiet_end': '8'})
         cfg = MarketingSettings.current()
         self.assertEqual((cfg.paying_lapse_days, cfg.popup_per_day, cfg.quiet_start), (45, 2, 23))
-        self.assertTrue(MarketingAudit.objects.filter(action__contains='30 → 45').exists())
+        self.assertTrue(MarketingAudit.objects.filter(action__contains='30 \u2192 45').exists())
         self.client.post('/marketing/settings/', {'action': 'request', 'key': 'meta', 'account_id': 'act_1'})
         self.assertContains(self.client.get('/marketing/settings/'), 'act_1')
         self.assertContains(self.client.get('/marketing/ads/meta/'), 'Not connected')
@@ -1050,7 +1050,7 @@ class NewDashboardTests(TestCase):
         self.assertEqual((p.link, p.source, p.campaign), (link, 'meta', 'META-2026-0011'))
         self.assertEqual(link.installs, 1)
 
-    # ── Finance ──────────────────────────────────────────────────────────────
+    # -- Finance --------------------------------------------------------------
     def test_finance_stage_one_pages_settings_expenses_team_audit(self):
         from django.core.exceptions import PermissionDenied
         from apps.finance.models import AuditEntry, Expense, FinanceMember, FinanceSettings
@@ -1067,7 +1067,7 @@ class NewDashboardTests(TestCase):
                                                 'minimum_payout_cents': '100', 'chargeback_reserve_pct': '5',
                                                 'two_person_approval': 'on'})
         self.assertEqual(FinanceSettings.current().author_share_pct, 60)
-        self.assertTrue(AuditEntry.objects.filter(action='Changed author share', detail='50% → 60%').exists())
+        self.assertTrue(AuditEntry.objects.filter(action='Changed author share', detail='50% \u2192 60%').exists())
         self.client.post('/finance/settings/', {'author_share_pct': '160', 'processing_fee_pct': '3',
                                                 'minimum_payout_cents': '100', 'chargeback_reserve_pct': '5'})
         self.assertEqual(FinanceSettings.current().author_share_pct, 60)  # out of range: refused
@@ -1123,7 +1123,7 @@ class NewDashboardTests(TestCase):
         from apps.wallet import services as wallet
         from apps.wallet.models import AuthorEarning, Payout, Transaction
         reader = User.objects.get(email='reader@bonovela.app')
-        Transaction.objects.create(user=reader, kind=Transaction.KIND_TOP_UP, title='Coin pack — 1,200 coins',
+        Transaction.objects.create(user=reader, kind=Transaction.KIND_TOP_UP, title='Coin pack \u2014 1,200 coins',
                                    coins=1200, price_cents=1999)
         # Author share comes from Finance Settings.
         fs = FinanceSettings.current()
@@ -1140,7 +1140,7 @@ class NewDashboardTests(TestCase):
         self.assertContains(r, 'Reader spending')
         self.assertEqual(r.context['gross'] - r.context['fees'], r.context['net'])
         # Search finds a transaction by amount and a payout by ID.
-        self.assertContains(self.client.get('/finance/search/?q=19.99'), 'Coin pack — 1,200 coins')
+        self.assertContains(self.client.get('/finance/search/?q=19.99'), 'Coin pack \u2014 1,200 coins')
         creator = User.objects.get(email='creator@bonovela.app')
         big = Payout.objects.create(author=creator, amount_cents=600000, period_end=timezone.localdate())
         self.assertContains(self.client.get(f'/finance/search/?q=PO-{big.pk}'), f'Payout to {creator.display_name}')
@@ -1342,14 +1342,14 @@ class NewDashboardTests(TestCase):
         self.assertEqual((w.status, w.amount_cents, w.requested_cents), ('paid', 15000, 20000))
         self.as_role('author')
         self.assertContains(self.client.get('/author/income/withdrawals/'), 'Successful')
-        self.assertContains(self.client.get('/author/income/'), '$150.00')  # $300 − $150 paid
+        self.assertContains(self.client.get('/author/income/'), '$150.00')  # $300 - $150 paid
 
     def test_finance_records_approvals_and_treasury(self):
         from apps.finance.models import AuditEntry, VerifiedBalance
         from apps.wallet.models import AuthorEarning, Payout, PayoutMethod, Transaction
         reader = User.objects.get(email='reader@bonovela.app')
         author = User.objects.get(email='author@bonovela.app')
-        Transaction.objects.create(user=reader, kind='top_up', title='Coin package — 500 coins', coins=500,
+        Transaction.objects.create(user=reader, kind='top_up', title='Coin package \u2014 500 coins', coins=500,
                                    price_cents=499, provider='google_play', reference='GPA.1')
         Transaction.objects.create(user=reader, kind='subscription', title='Premium Monthly', price_cents=799,
                                    provider='paystack', status='failed')
@@ -1435,7 +1435,7 @@ class NewDashboardTests(TestCase):
         self.assertContains(page, 'improve its pacing')
         ContractApplication.objects.filter(pk=app.pk).update(rejected_at=timezone.now() - td(hours=25))
         self.assertIsNone(story.contract_cooldown_until)
-        # Applied → "under review"; contract sent → email with the book details.
+        # Applied -> "under review"; contract sent -> email with the book details.
         app2 = ContractApplication.objects.create(story=story)
         self.assertIn('support@bonovela.com', app2.author_view()['message'])
         editorial.se_decide(app2, se, 'approve')
@@ -1509,7 +1509,7 @@ class NewDashboardTests(TestCase):
         self.assertContains(detail, story.display_title)
         self.assertContains(detail, story.book_code)
         self.assertContains(detail, 'Long Story' if not story.is_short else 'Short Story')
-        # Next month everything unwithdrawn is Carry over. The client's example: $109 → release $100.
+        # Next month everything unwithdrawn is Carry over. The client's example: $109 -> release $100.
         AuthorEarning.objects.filter(author=author).delete()
         last = (timezone.localdate().replace(day=1) - timedelta(days=1)).replace(day=1)
         AuthorEarning.objects.create(author=author, type='profit_share', amount_cents=10900, period=last)
@@ -2029,7 +2029,7 @@ class SignupTests(TestCase):
         from django.core import mail
         login = self.client.get('/login/')
         self.assertContains(login, '/signup/')
-        self.assertNotContains(login, 'Author Center · Editorial · Admin')
+        self.assertNotContains(login, 'Author Center \u00b7 Editorial \u00b7 Admin')
         self.assertContains(login, 'Show password')  # the eye toggle on password fields
         self.assertContains(self.client.get('/signup/'), 'Show password')
         form = {'first_name': 'Ada', 'last_name': 'Okafor', 'pen_name': 'Moon Quill', 'email': 'Ada@Example.com',
@@ -2040,7 +2040,7 @@ class SignupTests(TestCase):
         r = self.client.post('/signup/', {**form, 'password2': 'other123'})
         self.assertContains(r, 'The passwords do not match.')
         self.assertContains(self.client.post('/signup/', {**form, 'password': 'short', 'password2': 'short'}),
-                            '6–18 characters')
+                            '6\u201318 characters')
         r = self.client.post('/signup/', form)
         self.assertContains(r, 'Check your email')
         user = User.objects.get(email='ada@example.com')

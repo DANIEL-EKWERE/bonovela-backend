@@ -40,7 +40,7 @@ class Migration(migrations.Migration):
                 ('action', models.CharField(max_length=120)),
                 ('category', models.CharField(choices=[('Approval', 'Approval'), ('Payout', 'Payout'), ('Setting', 'Setting'), ('Refund', 'Refund'), ('Access', 'Access'), ('Expense', 'Expense'), ('Bonus', 'Bonus'), ('Support', 'Support'), ('Subscription', 'Subscription'), ('Reconciliation', 'Reconciliation'), ('Report', 'Report')], max_length=20)),
                 ('reference', models.CharField(blank=True, help_text='e.g. PO-5521', max_length=60)),
-                ('detail', models.CharField(blank=True, help_text='e.g. $3,240.00 or 58% → 60%', max_length=200)),
+                ('detail', models.CharField(blank=True, help_text='e.g. $3,240.00 or 58% \u2192 60%', max_length=200)),
                 ('created_at', models.DateTimeField(db_index=True, default=django.utils.timezone.now)),
                 ('actor', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL)),
             ],

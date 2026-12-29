@@ -109,7 +109,7 @@ def _prior_context(app):
     }
 
 
-# ── Command Centre ───────────────────────────────────────────────────────────
+# -- Command Centre -----------------------------------------------------------
 @editor_area
 def home(request):
     user, lv = request.user, request.level
@@ -149,7 +149,7 @@ def home(request):
     return render(request, 'dashboard/editorial/home.html', ctx)
 
 
-# ── Book Management ──────────────────────────────────────────────────────────
+# -- Book Management ----------------------------------------------------------
 BOOK_TABS = [('all', 'All'), ('active', 'Active'), ('completed', 'Completed'), ('suspended', 'Suspended'),
              ('unassigned', 'Unassigned'), ('at_risk', 'At risk'), ('intervention', 'Needs attention')]
 
@@ -290,7 +290,7 @@ def book_action(request, pk):
     return back
 
 
-# ── Submission History (contract applications) ───────────────────────────────
+# -- Submission History (contract applications) -------------------------------
 @editor_area
 def queue(request):
     lv = request.level
@@ -342,11 +342,11 @@ def application(request, pk):
                 messages.success(request, 'Note added.')
         elif action in ('se_approve', 'se_revise', 'se_reject'):
             run(request, services.se_decide, app, request.user, action.split('_')[1], feedback=feedback,
-                ok={'se_approve': 'Recommended — the Chief Editor will send the contract.',
+                ok={'se_approve': 'Recommended \u2014 the Chief Editor will send the contract.',
                     'se_revise': 'Sent back to the author.', 'se_reject': 'Rejected.'}[action])
         elif action == 'info':
             run(request, services.send_info_email, app, request.user,
-                ok=f'Confirmation email sent to {story.author.email or "the author"} — replies come to your email.')
+                ok=f'Confirmation email sent to {story.author.email or "the author"} \u2014 replies come to your email.')
         elif action == 'recheck':
             from apps.editorial.history import flag
             flag(app)
@@ -355,11 +355,11 @@ def application(request, pk):
         elif action in ('reject_approved', 'revoke', 'return_to_se', 'request_termination'):
             reason = request.POST.get('reason', '')
             fn, ok = {
-                'reject_approved': (services.reject_approved, 'Rejected — the author was notified.'),
-                'revoke': (services.revoke_contract, 'Contract revoked — the author was notified.'),
+                'reject_approved': (services.reject_approved, 'Rejected \u2014 the author was notified.'),
+                'revoke': (services.revoke_contract, 'Contract revoked \u2014 the author was notified.'),
                 'return_to_se': (services.return_to_se, 'Returned to the Senior Editor for further review.'),
                 'request_termination': (services.request_termination,
-                                        'Termination requested — a platform admin must confirm it.'),
+                                        'Termination requested \u2014 a platform admin must confirm it.'),
             }[action]
             run(request, fn, app, request.user, reason, ok=ok)
         elif action in ('confirm_termination', 'cancel_termination'):
@@ -404,7 +404,7 @@ def application(request, pk):
     return render(request, 'dashboard/editorial/application.html', context)
 
 
-# ── Curated shelves (editors suggest, CE approves and arranges) ──────────────
+# -- Curated shelves (editors suggest, CE approves and arranges) --------------
 @editor_area
 def shelves(request):
     kind = request.GET.get('kind', ShelfCategory.KIND_NOVEL)
@@ -448,7 +448,7 @@ def shelves(request):
     })
 
 
-# ── Promotions (SE requests, CE decides) ─────────────────────────────────────
+# -- Promotions (SE requests, CE decides) -------------------------------------
 @editor_area
 def promotions(request):
     lv = request.level
@@ -459,19 +459,19 @@ def promotions(request):
             story = get_object_or_404(Story, pk=request.POST.get('story'))
             run(request, services.request_promotion, request.user, story, request.POST.getlist('sections'),
                 request.POST.get('start_date'), request.POST.get('end_date'),
-                request.POST.get('reason', '').strip() or '—', ok='Request sent to the Chief Editor.')
+                request.POST.get('reason', '').strip() or '\u2014', ok='Request sent to the Chief Editor.')
         elif action in ('approve', 'reject'):
             req = get_object_or_404(PromotionRequest, pk=request.POST.get('request'))
             run(request, services.decide_promotion, request.user, req, approve=action == 'approve',
                 note=request.POST.get('note', ''), sections=request.POST.getlist('sections') or None,
                 start=request.POST.get('start_date') or None, end=request.POST.get('end_date') or None,
-                ok='Approved and scheduled — the author was notified.' if action == 'approve'
-                else 'Declined — the Senior Editor was told why.')
+                ok='Approved and scheduled \u2014 the author was notified.' if action == 'approve'
+                else 'Declined \u2014 the Senior Editor was told why.')
         elif action == 'promote':
             story = get_object_or_404(Story, pk=request.POST.get('story'))
             run(request, services.promote_now, request.user, story, request.POST.getlist('sections'),
                 request.POST.get('start_date'), request.POST.get('end_date'),
-                ok='Promotion scheduled — the author was notified.')
+                ok='Promotion scheduled \u2014 the author was notified.')
         elif action == 'end':
             promo = get_object_or_404(Promotion, pk=request.POST.get('promotion'))
             run(request, services.end_promotion, request.user, promo, ok='Promotion ended.')
@@ -505,8 +505,8 @@ def pay_to_read(request):
         chapter = request.POST.get('chapter', '')
         run(request, services.decide_pay_to_read, request.user, app, approve,
             int(chapter) if chapter.isdigit() else None, request.POST.get('note', '').strip(),
-            ok='Approved — chapters are now locked and the author has been notified.' if approve
-            else 'Rejected — the author has been notified.')
+            ok='Approved \u2014 chapters are now locked and the author has been notified.' if approve
+            else 'Rejected \u2014 the author has been notified.')
         return redirect(f"{request.path}?tab={request.GET.get('tab', 'pending')}")
     tab = request.GET.get('tab', 'pending')
     shown = qs.filter(status=tab) if tab in dict(PayToReadApplication.STATUS_CHOICES) else qs
@@ -548,13 +548,13 @@ def chapter_edits(request):
             rev.status = 'approved'
             InboxMessage.objects.create(user=story.author, story=story, title='Edit approved',
                                         body=f'Your change to {what} of "{story.display_title}" is live.')
-            messages.success(request, 'Approved — the change is live.')
+            messages.success(request, 'Approved \u2014 the change is live.')
         else:
             rev.status, rev.reason = 'rejected', request.POST.get('reason', '').strip()[:300]
             InboxMessage.objects.create(user=story.author, story=story, title='Edit not approved',
                                         body=rev.reason or f'Your change to {what} of "{story.display_title}" '
                                                            'was not approved.')
-            messages.success(request, 'Rejected — the author was notified.')
+            messages.success(request, 'Rejected \u2014 the author was notified.')
         rev.save(update_fields=['status', 'reason', 'decided_by', 'decided_at'])
         return redirect(request.get_full_path())
     tab = request.GET.get('tab', 'pending')

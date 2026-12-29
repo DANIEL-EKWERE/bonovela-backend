@@ -29,7 +29,7 @@ def shingles(text):
 
 
 def _index():
-    """shingle → {story_id: [chapter_id, ...]} for every published chapter."""
+    """shingle \u2192 {story_id: [chapter_id, ...]} for every published chapter."""
     idx = cache.get(INDEX_KEY)
     if idx is not None:
         return idx

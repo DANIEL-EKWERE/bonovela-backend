@@ -142,7 +142,7 @@ class ContractApplicationForm(forms.ModelForm):
                 try:
                     data['guardian_phone'] = geo.normalise_phone('', data['guardian_phone'])
                 except ValueError:
-                    self.add_error('guardian_phone', "Enter the guardian's number with its country code, e.g. +234…")
+                    self.add_error('guardian_phone', "Enter the guardian's number with its country code, e.g. +234\u2026")
         else:
             for name in GUARDIAN_FIELDS:
                 data[name] = ''

@@ -25,8 +25,8 @@ def share_url(story):
 def share_text(story):
     return ("I've found my next favourite read!\n"
             f'You should check out {story.display_title} on Bonovela! Every chapter brings something exciting, and '
-            "I can't wait to see what happens next—Come discover this amazing story with me!\n"
-            f'🔗 {share_url(story)}')
+            "I can't wait to see what happens next\u2014Come discover this amazing story with me!\n"
+            f'\U0001f517 {share_url(story)}')
 
 
 def book_context(request, story):

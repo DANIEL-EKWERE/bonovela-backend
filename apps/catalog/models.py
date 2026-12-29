@@ -97,7 +97,7 @@ class Story(models.Model):
     slug = models.SlugField(max_length=80, unique=True, blank=True)
     synopsis = models.TextField(blank=True)
     cover = models.ImageField(upload_to='covers/', blank=True)
-    # Recommended-cover palette index (0–7) when no image is uploaded; -1 = none.
+    # Recommended-cover palette index (0-7) when no image is uploaded; -1 = none.
     cover_index = models.SmallIntegerField(default=-1)
     language = models.CharField(max_length=30, default='English')
     audience = models.CharField(max_length=10, choices=AUDIENCE_CHOICES, blank=True)
@@ -199,10 +199,10 @@ class Story(models.Model):
     def total_words(self):
         return sum(c.word_count for c in self.published_chapters())
 
-    # ── What the author may change ──────────────────────────────────────────
+    # -- What the author may change ------------------------------------------
     @property
     def under_review(self):
-        """A contract application is open (applied → contract sent): the book
+        """A contract application is open (applied \u2192 contract sent): the book
         and its existing chapters can't be deleted or changed meanwhile."""
         app = self.applications.first()
         return bool(app and app.is_open)
@@ -292,7 +292,7 @@ class Chapter(models.Model):
         unique_together = ('story', 'number')
 
     def __str__(self):
-        return f'{self.story} · {self.label}'
+        return f'{self.story} \u00b7 {self.label}'
 
     def save(self, *args, **kwargs):
         # Every chapter gets the same clean layout (spacing only, never words).
@@ -334,7 +334,7 @@ class Chapter(models.Model):
         published (outside the range), or ''."""
         lo, hi = settings.BONOVELA['CHAPTER_WORDS']
         if words > hi or (publishing and words < lo):
-            return f'Chapters must be {lo:,}–{hi:,} words. This one has {words:,}.'
+            return f'Chapters must be {lo:,}\u2013{hi:,} words. This one has {words:,}.'
         return ''
 
     def publish(self):
@@ -429,11 +429,11 @@ class StoryRevision(models.Model):
         out = []
         for key, value in self.data.items():
             if key == 'genre':
-                old, new = s.genre.name if s.genre else '—', Genre.objects.filter(pk=value).first()
-                new = new.name if new else '—'
+                old, new = s.genre.name if s.genre else '\u2014', Genre.objects.filter(pk=value).first()
+                new = new.name if new else '\u2014'
             elif key == 'tags':
-                old = ', '.join(s.tags.values_list('name', flat=True)) or '—'
-                new = ', '.join(Tag.objects.filter(pk__in=value).values_list('name', flat=True)) or '—'
+                old = ', '.join(s.tags.values_list('name', flat=True)) or '\u2014'
+                new = ', '.join(Tag.objects.filter(pk__in=value).values_list('name', flat=True)) or '\u2014'
             else:
                 old, new = getattr(s, key), value
             out.append((self.FIELDS.get(key, key), old, new))

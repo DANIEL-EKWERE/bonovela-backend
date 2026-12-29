@@ -97,7 +97,7 @@ def store(request):
 @permission_classes(Auth)
 def top_up(request):
     """Credits a package. In production, verify `receipt` with Google Play /
-    the App Store before calling services.top_up — until then this endpoint
+    the App Store before calling services.top_up \u2014 until then this endpoint
     only works when DEBUG is on."""
     if not settings.DEBUG:
         return Response({'detail': 'Store receipt verification is not configured.'}, status=501)
@@ -201,7 +201,7 @@ def redeem(request):
     return Response(reward)
 
 
-# ── Rewards ──────────────────────────────────────────────────────────────────
+# -- Rewards ------------------------------------------------------------------
 # The rules live in apps.wallet.rewards, shared with the website.
 from django.core.exceptions import ValidationError as _Refused  # noqa: E402
 
@@ -266,7 +266,7 @@ def claim_reading(request, minutes):
 @authentication_classes([])
 @permission_classes([permissions.AllowAny])
 def revenuecat_webhook(request):
-    """RevenueCat → Integrations → Webhooks. Authorization header must equal
+    """RevenueCat \u2192 Integrations \u2192 Webhooks. Authorization header must equal
     REVENUECAT_WEBHOOK_AUTH. Always 200 for events we can't use, so
     RevenueCat doesn't retry them forever."""
     import hmac

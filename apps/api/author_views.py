@@ -251,7 +251,7 @@ def editors(request, pk):
 def application_profile(request, pk):
     """What a new application still needs. A returning author's personal
     details and editor are saved: {"saved": {...} | null, "editor": {...} | null,
-    "editors": [...]} — the app then asks only for the book information."""
+    "editors": [...]} \u2014 the app then asks only for the book information."""
     from apps.editorial import geo
     from apps.editorial.forms import editors_for, permanent_editor, saved_application
     story = _own_story(request, pk)
@@ -364,7 +364,7 @@ def pay_to_read(request, pk):
 @api_view(['GET'])
 @permission_classes(Author)
 def income(request):
-    """?month=YYYY-MM — this month's approved earnings per section (USD
+    """?month=YYYY-MM \u2014 this month's approved earnings per section (USD
     cents), plus Carry over, Available to withdraw and Pending withdrawal."""
     from datetime import date
 
@@ -401,7 +401,7 @@ def income(request):
 @api_view(['GET'])
 @permission_classes(Author)
 def income_detail(request, kind):
-    """The books behind one Income section in a month (Profit Share…)."""
+    """The books behind one Income section in a month (Profit Share\u2026)."""
     from datetime import date
     try:
         year, mon = (int(x) for x in (request.query_params.get('month') or '').split('-'))

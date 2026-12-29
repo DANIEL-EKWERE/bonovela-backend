@@ -35,7 +35,7 @@ from apps.wallet.models import (AuthorEarning, CoinPackage, GiftItem, RedeemCode
                                 SubscriptionPlan, Transaction)
 
 DATA = Path(__file__).resolve().parents[2] / 'seed_data'
-# Demo synopses are short; authors now need SYNOPSIS_WORDS (50–300).
+# Demo synopses are short; authors now need SYNOPSIS_WORDS (50-300).
 SYNOPSIS_TAIL = ('Secrets surface, loyalties are tested, and every choice costs something. What begins as one '
                  'reckless decision becomes a fight for love, family and the life she was always meant to have, '
                  'and nothing will be the same again.')
@@ -130,8 +130,8 @@ class Command(BaseCommand):
         from django.apps import apps as django_apps
         spec.apply(django_apps, None)
         for i, (name, emoji, price, votes) in enumerate([
-            ('Donut', '🍩', 100, 1), ('Hamburger', '🍔', 200, 2), ('Cake', '🎂', 500, 6),
-            ('Bouquet', '💐', 1000, 15), ('Diamond Ring', '💍', 1888, 26), ('Crown', '👑', 5000, 68),
+            ('Donut', '\U0001f369', 100, 1), ('Hamburger', '\U0001f354', 200, 2), ('Cake', '\U0001f382', 500, 6),
+            ('Bouquet', '\U0001f490', 1000, 15), ('Diamond Ring', '\U0001f48d', 1888, 26), ('Crown', '\U0001f451', 5000, 68),
         ]):
             GiftItem.objects.update_or_create(name=name, defaults={'emoji': emoji, 'price': price, 'votes': votes, 'order': i})
         for code, bonus in [('BONOVELA', 50), ('WELCOME20', 20), ('PINKLOVE', 30)]:
@@ -269,10 +269,10 @@ class Command(BaseCommand):
             if rng.random() < 0.5:
                 plan = rng.choice(plans)
                 rows.append(Transaction(user=reader, kind=Transaction.KIND_SUBSCRIPTION,
-                                        title=f'[demo] Short Story Membership · {plan.name}', price_cents=plan.price_cents))
+                                        title=f'[demo] Short Story Membership \u00b7 {plan.name}', price_cents=plan.price_cents))
             for _ in range(rng.randint(5, 15)):
                 st = rng.choice(stories)
-                rows.append(Transaction(user=reader, kind=Transaction.KIND_UNLOCK, title=f'[demo] {st.title} · unlock',
+                rows.append(Transaction(user=reader, kind=Transaction.KIND_UNLOCK, title=f'[demo] {st.title} \u00b7 unlock',
                                         coins=-15, story=st))
         created = Transaction.objects.bulk_create(rows)
         # auto_now_add ignores the value we pass, so spread the dates afterwards.

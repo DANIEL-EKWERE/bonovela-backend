@@ -1,6 +1,6 @@
 """Bonovela Finance: the Overview, transaction records (readers, authors,
 staff, revenue streams), the Payment Approval Centre, withdrawals and the
-Treasury ledger. Amounts are USD cents; 1 coin = 1¢."""
+Treasury ledger. Amounts are USD cents; 1 coin = 1\u00a2."""
 
 from datetime import timedelta
 
@@ -55,7 +55,7 @@ def _range(request):
     return days, end - timedelta(days=days), end
 
 
-# ── Overview ─────────────────────────────────────────────────────────────────
+# -- Overview -----------------------------------------------------------------
 @finance_area
 def overview(request):
     days, start, end = _range(request)
@@ -100,7 +100,7 @@ def overview(request):
     })
 
 
-# ── Transaction records ──────────────────────────────────────────────────────
+# -- Transaction records ------------------------------------------------------
 def _filtered(request, qs, kinds=None):
     cat = request.GET.get('category', '')
     status = request.GET.get('status', '')
@@ -144,7 +144,7 @@ def transactions(request):
     return _tx_page(request, Transaction.objects.exclude(kind=Transaction.KIND_REWARD).order_by('-created_at'),
                     template='dashboard/finance/transactions.html', ctx={
                         'eyebrow': 'Records', 'title': 'All Transactions',
-                        'blurb': 'Every reader payment and coin spend on Bonovela — succeeded, pending, failed and '
+                        'blurb': 'Every reader payment and coin spend on Bonovela \u2014 succeeded, pending, failed and '
                                  'reversed.'})
 
 
@@ -172,10 +172,10 @@ def gifts(request):
                     extra_col='Author', filename='gifts', template='dashboard/finance/transactions.html', ctx={
                         'eyebrow': 'Revenue streams', 'title': 'Reader Gifts',
                         'blurb': 'Every gift a reader sends to an author, traced to the book and the author. Gifts '
-                                 'are paid in coins (1 coin = 1¢).'})
+                                 'are paid in coins (1 coin = 1\u00a2).'})
 
 
-# ── Readers ──────────────────────────────────────────────────────────────────
+# -- Readers ------------------------------------------------------------------
 def _readers_qs():
     return (User.objects.filter(role__in=[User.ROLE_READER, User.ROLE_AUTHOR])
             .annotate(spent=Sum('transactions__price_cents', filter=Q(transactions__status='succeeded')),
@@ -204,7 +204,7 @@ def reader_detail(request, code):
                        'price_cents')
     last = txs.order_by('-created_at').first()
     cards = [
-        ('Total amount spent', paid, f'{txs.count()} transactions · {txs.filter(status="failed").count()} failed'),
+        ('Total amount spent', paid, f'{txs.count()} transactions \u00b7 {txs.filter(status="failed").count()} failed'),
         ('Coin purchases', ledger._sum(succeeded.filter(kind=Transaction.KIND_TOP_UP), 'price_cents'),
          f'Coin balance: {getattr(getattr(u, "wallet", None), "coins", 0):,}'),
         ('Subscriptions', ledger._sum(succeeded.filter(kind=Transaction.KIND_SUBSCRIPTION), 'price_cents'), ''),
@@ -217,7 +217,7 @@ def reader_detail(request, code):
                     ctx={'r': u, 'code': reader_code(u), 'cards': cards, 'last': last, 'hide_reader': True})
 
 
-# ── Authors & staff ──────────────────────────────────────────────────────────
+# -- Authors & staff ----------------------------------------------------------
 def _payment_totals(user):
     p = Payout.objects.filter(author=user)
     s = ledger._sum
@@ -304,8 +304,8 @@ def staff_detail(request, code):
     })
 
 
-# ── Payment Approval Centre & withdrawals ────────────────────────────────────
-TABS = [('decide', 'Needs decision', Payout.OPEN), ('approved', 'Approved · processing', (Payout.STATUS_APPROVED,)),
+# -- Payment Approval Centre & withdrawals ------------------------------------
+TABS = [('decide', 'Needs decision', Payout.OPEN), ('approved', 'Approved \u00b7 processing', (Payout.STATUS_APPROVED,)),
         ('paid', 'Paid', (Payout.STATUS_PAID,)), ('rejected', 'Rejected', (Payout.STATUS_REJECTED,
                                                                             Payout.STATUS_FAILED)),
         ('all', 'All', None)]
@@ -378,7 +378,7 @@ def request_action(request, pk):
             p.save(update_fields=['approved_by', 'approved_at', 'amount_cents'])
             _log(p, member, f'First approval: {money(cents)}', note)
             audit(member, 'First approval of payment', 'Approval', p.code, money(cents))
-            messages.success(request, 'First approval recorded — a second, different approver must confirm this '
+            messages.success(request, 'First approval recorded \u2014 a second, different approver must confirm this '
                                       'amount.')
             return redirect(back)
         if needs_two:
@@ -396,7 +396,7 @@ def request_action(request, pk):
         _log(p, member, f'Approved {money(cents)}' + (f' of {money(p.requested_cents)} requested'
                                                      if cents != p.requested_cents else ''), note)
         audit(member, 'Approved payment', 'Approval', p.code, money(cents))
-        messages.success(request, f'Approved {money(cents)} · {p.code}')
+        messages.success(request, f'Approved {money(cents)} \u00b7 {p.code}')
     elif action == 'reject' and p.status in Payout.OPEN:
         if not note:
             messages.error(request, 'An internal rejection reason is required.')
@@ -419,8 +419,8 @@ def request_action(request, pk):
             return redirect(back)
         p.status, p.reference, p.paid_at = Payout.STATUS_PAID, ref[:120], timezone.now()
         p.save(update_fields=['status', 'reference', 'paid_at'])
-        _log(p, member, f'Paid · {ref}', note)
-        InboxMessage.objects.create(user=p.author, title='Payment sent 💸',
+        _log(p, member, f'Paid \u00b7 {ref}', note)
+        InboxMessage.objects.create(user=p.author, title='Payment sent \U0001f4b8',
                                     body=f'We sent you {money(p.amount_cents)}. Reference: {ref}.')
         audit(member, 'Confirmed payout', 'Payout', p.code, money(p.amount_cents))
         messages.success(request, 'Payout confirmed and recorded in the Treasury.')
@@ -433,7 +433,7 @@ def request_action(request, pk):
     return redirect(back)
 
 
-# ── Treasury ─────────────────────────────────────────────────────────────────
+# -- Treasury -----------------------------------------------------------------
 @finance_area
 def treasury(request):
     member = request.finance_member

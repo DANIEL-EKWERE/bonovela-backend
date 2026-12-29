@@ -22,7 +22,7 @@ class Drama(models.Model):
     slug = models.SlugField(max_length=100, unique=True, blank=True)
     synopsis = models.TextField(blank=True)
     cover = models.ImageField(upload_to='drama_covers/', blank=True)
-    cover_index = models.SmallIntegerField(default=0, help_text='Palette 0–7 when there is no cover image')
+    cover_index = models.SmallIntegerField(default=0, help_text='Palette 0\u20137 when there is no cover image')
     kind = models.CharField(max_length=10, choices=KIND_CHOICES, default=KIND_DRAMA)
     story = models.ForeignKey('catalog.Story', on_delete=models.SET_NULL, null=True, blank=True,
                               related_name='dramas', help_text='Novel this drama is adapted from')
@@ -87,7 +87,7 @@ class Episode(models.Model):
         unique_together = [('drama', 'number')]
 
     def __str__(self):
-        return f'{self.drama} · EP {self.number}'
+        return f'{self.drama} \u00b7 EP {self.number}'
 
     @property
     def is_free(self):

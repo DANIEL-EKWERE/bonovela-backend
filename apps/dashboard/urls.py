@@ -92,7 +92,7 @@ urlpatterns = [
     path('editorial/discovery-intelligence/', ce.discovery_intelligence, name='editorial_discovery'),
     path('editorial/restore/', ce.restore, name='editorial_restore'),
 
-    # Drama Studio (drama creators) — closed for now.
+    # Drama Studio (drama creators) -- closed for now.
     # path('drama-studio/', drama.dramas, name='drama_list'),
     # path('drama-studio/new/', drama.drama_form, name='drama_new'),
     # path('drama-studio/analytics/', drama.stats_all, name='drama_stats_all'),
@@ -178,7 +178,7 @@ urlpatterns = [
     path('finance/payouts/', finance.payouts, name='finance_payouts'),
     path('finance/payouts/generate/', finance.payout_generate, name='finance_payout_generate'),
     path('finance/payouts/commission/', finance.book_commission, name='finance_book_commission'),
-    path('finance/statements/', finance.reports, name='finance_statements'),  # old link → Financial Reports
+    path('finance/statements/', finance.reports, name='finance_statements'),  # old link -> Financial Reports
     path('finance/revenue/', finance.revenue, name='finance_revenue'),
     path('finance/search/', finance.search, name='finance_search'),
     path('finance/reports/', finance.reports, name='finance_reports'),

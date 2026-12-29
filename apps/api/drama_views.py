@@ -147,7 +147,7 @@ def saved(request):
     return Response(_ser(request, _dramas().filter(pk__in=ids)))
 
 
-# ── Banners (Marketing) ──────────────────────────────────────────────────────
+# -- Banners (Marketing) ------------------------------------------------------
 def _banner(request, b):
     return {
         # Book promotions without artwork show the book's cover.

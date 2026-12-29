@@ -35,7 +35,7 @@ class Migration(migrations.Migration):
             name='BonusAward',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('amount_cents', models.PositiveIntegerField(help_text='USD cents; for readers, coins (1 coin = 1¢)')),
+                ('amount_cents', models.PositiveIntegerField(help_text='USD cents; for readers, coins (1 coin = 1\u00a2)')),
                 ('date', models.DateField(default=django.utils.timezone.localdate)),
                 ('status', models.CharField(choices=[('scheduled', 'Scheduled'), ('paid', 'Paid'), ('cancelled', 'Cancelled')], default='scheduled', max_length=10)),
                 ('note', models.CharField(blank=True, max_length=160)),

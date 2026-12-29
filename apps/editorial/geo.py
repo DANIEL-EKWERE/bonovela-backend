@@ -34,7 +34,7 @@ def state_name(code: str):
 
 
 def normalise_phone(dial: str, number: str):
-    """'+234', '0801 234 5678' → '+2348012345678', or raise ValueError."""
+    """'+234', '0801 234 5678' \u2192 '+2348012345678', or raise ValueError."""
     raw = f"{dial}{(number or '').lstrip('0')}" if dial and not (number or '').startswith('+') else number
     try:
         parsed = phonenumbers.parse(raw or '', None)

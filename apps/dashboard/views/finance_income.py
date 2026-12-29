@@ -1,4 +1,4 @@
-"""Finance › Author Income Update: approve book earnings (Profit Share,
+"""Finance \u203a Author Income Update: approve book earnings (Profit Share,
 Reward Share), award Completion Bonuses ($40) and One-time Payments, and
 release Carry over into Available to Withdraw. Every change reaches the
 author's Income page straight away and is audited."""
@@ -27,7 +27,7 @@ TABS = [('profit', 'Profit Share', 'profit_share'), ('completion', 'Completion B
 
 
 def _author(code):
-    """AUT-7K3M9QX2 (with or without AUT-) or an email → the author, or None."""
+    """AUT-7K3M9QX2 (with or without AUT-) or an email \u2192 the author, or None."""
     from apps.users.ids import find
     code = (code or '').strip()
     if not code:
@@ -78,7 +78,7 @@ def income_update(request):
             elif action == 'completion':
                 story = get_object_or_404(Story, pk=request.POST.get('story'))
                 e = income.award(story.author, 'completion', income.COMPLETION_BONUS_CENTS, request.user, story=story,
-                                 note=f'Completion Bonus · {story.display_title}')
+                                 note=f'Completion Bonus \u00b7 {story.display_title}')
                 audit(member, 'Updated completion bonus', 'Bonus', story.book_code, money(e.amount_cents))
                 messages.success(request, f'Completion Bonus $40.00 added for "{story.display_title}".')
             elif action == 'onetime':
@@ -100,7 +100,7 @@ def income_update(request):
                       money(r.amount_cents))
                 b = income.balances(author)
                 messages.success(request, f'{money(r.amount_cents)} is now available to withdraw. Carry over: '
-                                          f'{money(b["carry_over"])} · Available: {money(b["available"])}.')
+                                          f'{money(b["carry_over"])} \u00b7 Available: {money(b["available"])}.')
         except ValidationError as e:
             messages.error(request, ' '.join(e.messages))
         return redirect(back)

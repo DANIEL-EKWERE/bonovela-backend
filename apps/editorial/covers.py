@@ -12,7 +12,7 @@ from .models import CoverChange
 
 MAX_BYTES = 1 * 1024 * 1024
 MIN_WIDTH = 300
-RATIO = (1.2, 1.8)  # height ÷ width: a portrait book cover
+RATIO = (1.2, 1.8)  # height \u00f7 width: a portrait book cover
 
 
 def validate(upload):
@@ -37,7 +37,7 @@ def validate(upload):
     if width < MIN_WIDTH:
         raise ValidationError(f'The cover must be at least {MIN_WIDTH}px wide (this one is {width}px).')
     if not RATIO[0] <= height / width <= RATIO[1]:
-        raise ValidationError('Use a portrait book cover (about 3:4 to 2:3, e.g. 600×800 or 800×1200).')
+        raise ValidationError('Use a portrait book cover (about 3:4 to 2:3, e.g. 600\u00d7800 or 800\u00d71200).')
 
 
 def _check(editor, story):

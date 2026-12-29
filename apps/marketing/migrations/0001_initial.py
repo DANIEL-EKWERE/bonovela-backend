@@ -24,7 +24,7 @@ class Migration(migrations.Migration):
                 ('title', models.CharField(max_length=80)),
                 ('subtitle', models.CharField(blank=True, max_length=120)),
                 ('image', models.ImageField(blank=True, upload_to='banners/')),
-                ('color_index', models.SmallIntegerField(default=0, help_text='Background palette 0–7 when there is no image')),
+                ('color_index', models.SmallIntegerField(default=0, help_text='Background palette 0\u20137 when there is no image')),
                 ('placement', models.CharField(choices=[('discover', 'Discover (top carousel)'), ('drama', 'Drama tab'), ('store', 'Top Up / Store'), ('rewards', 'Rewards')], default='discover', max_length=10)),
                 ('target', models.CharField(choices=[('story', 'Book'), ('drama', 'Drama'), ('url', 'Link'), ('store', 'Top Up page'), ('plus', 'Plus subscription')], default='story', max_length=10)),
                 ('url', models.URLField(blank=True)),

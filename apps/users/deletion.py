@@ -42,7 +42,7 @@ def can_self_delete(user):
 
 
 def review_reasons(user):
-    """Why staff must finish this deletion (empty → delete at once)."""
+    """Why staff must finish this deletion (empty \u2192 delete at once)."""
     from apps.catalog.models import Story
     from apps.wallet.income import balances
     from apps.wallet.models import Payout
@@ -56,7 +56,7 @@ def review_reasons(user):
         b = balances(user)
         if b['carry_over'] + b['available'] + b['pending_withdrawal'] + b['this_month'] > 0:
             reasons.append('Has earnings not yet paid out')
-    except Exception:  # noqa: BLE001 — never block a request on a balance error
+    except Exception:  # noqa: BLE001 -- never block a request on a balance error
         log.exception('Balance check failed for user %s', user.pk)
     if Payout.objects.filter(author=user, status__in=Payout.OPEN + (Payout.STATUS_APPROVED,)).exists():
         reasons.append('Has a payout in progress')

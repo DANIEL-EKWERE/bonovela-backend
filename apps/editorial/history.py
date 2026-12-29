@@ -120,8 +120,8 @@ def find_prior(app):
             'other_team': bool(old_se and current_se and old_se.pk != current_se.pk),
             'reasons': reasons,
         })
-    out.sort(key=lambda m: m['rejected_at'], reverse=True)  # newest first…
-    out.sort(key=lambda m: m['status'] != App.STATUS_REJECTED)  # …rejections before revisions
+    out.sort(key=lambda m: m['rejected_at'], reverse=True)  # newest first...
+    out.sort(key=lambda m: m['status'] != App.STATUS_REJECTED)  # ...rejections before revisions
     return out
 
 

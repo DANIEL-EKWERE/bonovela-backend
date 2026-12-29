@@ -33,7 +33,7 @@ class BonovelaAPITests(TestCase):
         client.credentials(HTTP_AUTHORIZATION='Bearer ' + r.data['access'])
         return client
 
-    # ── Reader flows ─────────────────────────────────────────────────────────
+    # -- Reader flows ---------------------------------------------------------
     def test_register_gives_starter_wallet(self):
         c = APIClient()
         r = c.post('/api/auth/register/', {'email': 'new@x.com', 'password': 'pink_reads27', 'name': 'New'}, format='json')
@@ -225,7 +225,7 @@ class BonovelaAPITests(TestCase):
         give_bonus(reader, 20)
         story = Story.objects.filter(is_short=False).first()
         Story.objects.filter(pk=story.pk).update(paid_from_chapter=11)  # approved Pay-to-Read from chapter 11
-        story.chapters.filter(number__gte=11).update(word_count=650)  # 600–899 words: 18 coins
+        story.chapters.filter(number__gte=11).update(word_count=650)  # 600-899 words: 18 coins
         locked = c.get(f'/api/books/{story.id}/chapters/11/').data
         self.assertTrue(locked['is_locked'])
         self.assertEqual(locked['content'], '')
@@ -245,7 +245,7 @@ class BonovelaAPITests(TestCase):
         story = Story.objects.filter(is_short=False).first()
         Story.objects.filter(pk=story.pk).update(paid_from_chapter=11)
         story.chapters.filter(number__gte=11).update(word_count=650)  # 18 coins each
-        c.post(f'/api/books/{story.id}/chapters/11/unlock/')  # uses remaining bonus 20 → 2
+        c.post(f'/api/books/{story.id}/chapters/11/unlock/')  # uses remaining bonus 20 -> 2
         r = c.post(f'/api/books/{story.id}/chapters/12/unlock/')
         self.assertEqual(r.status_code, 402)
         self.assertEqual((r.data['price'], r.data['needed']), (18, 16))
@@ -285,7 +285,7 @@ class BonovelaAPITests(TestCase):
         self.assertEqual(len(lib), 9)
         self.assertTrue(all(b['is_recommended'] for b in lib))
 
-    # ── Author → editorial → app ─────────────────────────────────────────────
+    # -- Author -> editorial -> app ---------------------------------------------
     def test_author_story_signing_flow(self):
         c = self.login('author@bonovela.app')
         r = c.post('/api/author/stories/', {

@@ -148,14 +148,14 @@ def journal(limit=60):
                       'debit': net, 'credit': 0, 'officer': t.settlement_ref or 'system'})
     for p in _payouts([Payout.STATUS_PAID]).select_related('author'):
         lines.append({'when': p.paid_at or p.created_at, 'kind': 'Payout', 'code': f'JRN-P{p.pk}',
-                      'desc': f'{p.get_category_display()} — {p.author.display_name}', 'ref': p.code,
+                      'desc': f'{p.get_category_display()} \u2014 {p.author.display_name}', 'ref': p.code,
                       'debit': 0, 'credit': p.amount_cents, 'officer': p.reference})
     for e in Expense.objects.filter(status=Expense.STATUS_PAID):
         lines.append({'when': e.paid_at or _at(e.date), 'kind': 'Expense', 'code': f'JRN-E{e.pk}', 'desc': e.title,
                       'ref': e.code, 'debit': 0, 'credit': e.amount_cents, 'officer': ''})
     for r in RefundCase.objects.filter(refunded_cents__gt=0):
         lines.append({'when': r.decided_at or r.created_at, 'kind': 'Refund', 'code': f'JRN-R{r.pk}',
-                      'desc': f'{r.get_kind_display()} — {r.reason}', 'ref': f'RF-{r.pk}', 'debit': 0,
+                      'desc': f'{r.get_kind_display()} \u2014 {r.reason}', 'ref': f'RF-{r.pk}', 'debit': 0,
                       'credit': r.refunded_cents, 'officer': ''})
     lines.sort(key=lambda x: x['when'])
     balance = 0

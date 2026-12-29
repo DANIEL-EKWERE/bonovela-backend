@@ -31,7 +31,7 @@ def tokens_for(user):
     return {'access': str(refresh.access_token), 'refresh': str(refresh), 'user': s.UserSerializer(user).data}
 
 
-# ── Auth ─────────────────────────────────────────────────────────────────────
+# -- Auth ---------------------------------------------------------------------
 class RegisterView(APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -121,7 +121,7 @@ class MeView(generics.RetrieveUpdateAPIView):
 @permission_classes([permissions.IsAuthenticated])
 def marketing_profile(request):
     """What the app knows about where this reader came from and how they
-    can be reached: source, campaign, link (LNK-…), platform, app_version,
+    can be reached: source, campaign, link (LNK-\u2026), platform, app_version,
     country, marketing_consent, push_consent. Source and campaign are kept
     from the first report only."""
     from apps.marketing.services import update_profile
@@ -168,7 +168,7 @@ def author_policy_view(request):
     return Response(author_policy())
 
 
-# ── Catalogue ────────────────────────────────────────────────────────────────
+# -- Catalogue ----------------------------------------------------------------
 class BookListView(generics.ListAPIView):
     serializer_class = s.BookSerializer
     permission_classes = [permissions.AllowAny]
@@ -226,7 +226,7 @@ def discover(request):
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def discover_more(request):
-    """More books for a tab's endless list: ?tab=Hot&offset=20 →
+    """More books for a tab's endless list: ?tab=Hot&offset=20 \u2192
     {"books": [...], "next_offset": 40 | null}."""
     offset = request.query_params.get('offset', '0')
     offset = int(offset) if offset.isdigit() else 0
@@ -295,7 +295,7 @@ def taxonomy(request):
     })
 
 
-# ── Chapters ─────────────────────────────────────────────────────────────────
+# -- Chapters -----------------------------------------------------------------
 def _visible_story(pk):
     return get_object_or_404(Story.objects.visible_in_app(), pk=pk)
 
@@ -330,7 +330,7 @@ def chapter_detail(request, pk, number):
 
 def _record_subscriber_read(user, chapter):
     """Plus members reading a paid short-story chapter they didn't buy: one
-    read per chapter per month, for Finance › Short Story Subscriptions."""
+    read per chapter per month, for Finance \u203a Short Story Subscriptions."""
     story = chapter.story
     if (not story.is_short or chapter.is_free or story.author_id == user.id or not services.has_plus(user)
             or ChapterUnlock.objects.filter(user=user, chapter=chapter).exists()):
@@ -369,7 +369,7 @@ def auto_unlock(request, pk):
     return Response({'auto_unlock': request.method == 'POST'})
 
 
-# ── Library & progress ───────────────────────────────────────────────────────
+# -- Library & progress -------------------------------------------------------
 @api_view(['GET'])
 @permission_classes([permissions.IsAuthenticated])
 def library(request):
@@ -419,7 +419,7 @@ def history(request):
     ])
 
 
-# ── Reviews ──────────────────────────────────────────────────────────────────
+# -- Reviews ------------------------------------------------------------------
 class ReviewListView(generics.ListCreateAPIView):
     serializer_class = s.ReviewSerializer
 
@@ -444,7 +444,7 @@ def like_review(request, review_id):
     return Response({'liked': liked, 'likes': review.likes.count()})
 
 
-# ── Gifts, votes, reports ────────────────────────────────────────────────────
+# -- Gifts, votes, reports ----------------------------------------------------
 @api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])
 def gift(request, pk):
@@ -481,7 +481,7 @@ def report(request):
     return Response({'reported': True}, status=201)
 
 
-# ── Authors (reader side) ────────────────────────────────────────────────────
+# -- Authors (reader side) ----------------------------------------------------
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def author_profile(request, user_id):
@@ -519,7 +519,7 @@ def following(request):
     return Response([{'id': a.id, 'name': a.display_name, 'stories': a.stories.visible_in_app().count()} for a in authors])
 
 
-# ── Inbox ────────────────────────────────────────────────────────────────────
+# -- Inbox --------------------------------------------------------------------
 @api_view(['GET'])
 @permission_classes([permissions.IsAuthenticated])
 def inbox(request):
@@ -554,7 +554,7 @@ def health(request):
     return Response({'ok': True, 'time': timezone.now()})
 
 
-# ── Places (contract application) ────────────────────────────────────────────
+# -- Places (contract application) --------------------------------------------
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def countries(request):
@@ -571,11 +571,11 @@ def states(request, code):
     return Response(geo.states(code))
 
 
-# ── Reader support ───────────────────────────────────────────────────────────
+# -- Reader support -----------------------------------------------------------
 @api_view(['GET', 'POST'])
 @permission_classes([permissions.IsAuthenticated])
 def support(request):
-    """A reader reporting a payment problem (lands in Finance › Reader Support).
+    """A reader reporting a payment problem (lands in Finance \u203a Reader Support).
     GET lists their reports."""
     from apps.finance.models import SupportTicket
     if request.method == 'POST':
@@ -620,7 +620,7 @@ def delete_account(request):
                      'help_url': request.build_absolute_uri('/account/delete/')})
 
 
-# ── Google Sign-In ───────────────────────────────────────────────────────────
+# -- Google Sign-In -----------------------------------------------------------
 _google_keys = None
 
 

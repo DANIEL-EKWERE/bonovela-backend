@@ -130,7 +130,7 @@ def _credit_membership(user, platform, plan, info):
     Subscription.objects.create(user=user, plan=plan, starts_at=start, ends_at=end, source=Subscription.SOURCE_STORE,
                                 purchase=purchase)
     Transaction.objects.create(user=user, kind=Transaction.KIND_SUBSCRIPTION, **_money(platform, plan, info),
-                               title=f'Short Story Membership · {plan.name}')
+                               title=f'Short Story Membership \u00b7 {plan.name}')
     return purchase
 
 

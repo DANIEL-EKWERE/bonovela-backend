@@ -3,7 +3,7 @@
 Each function returns a dict describing the purchase as the store reports it:
 {order_id, original_id, product_id, ok, expires_at, auto_renewing, currency,
 price_micros, raw}. `ok` is False for cancelled, pending, refunded or unpaid
-purchases — those are never credited. Raises StoreError when the store can't
+purchases \u2014 those are never credited. Raises StoreError when the store can't
 be reached or isn't configured."""
 
 import base64
@@ -45,7 +45,7 @@ def _ms(value):
     return datetime.fromtimestamp(int(value) / 1000, tz=dt_tz.utc) if value else None
 
 
-# ── Google Play ──────────────────────────────────────────────────────────────
+# -- Google Play --------------------------------------------------------------
 def _google_credentials():
     raw = settings.GOOGLE_PLAY_SERVICE_ACCOUNT.strip()
     if not raw:
@@ -100,7 +100,7 @@ def google_subscription(product_id, token):
             'currency': '', 'price_micros': None, 'raw': p}
 
 
-# ── App Store ────────────────────────────────────────────────────────────────
+# -- App Store ----------------------------------------------------------------
 def _apple_jwt():
     import jwt
     if not (settings.APPLE_ISSUER_ID and settings.APPLE_KEY_ID and settings.APPLE_PRIVATE_KEY):

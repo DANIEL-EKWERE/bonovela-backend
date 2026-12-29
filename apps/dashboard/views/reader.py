@@ -97,7 +97,7 @@ def settings_view(request):
     return render(request, 'web/settings.html', {**_site()})
 
 
-# ── Top up: coins and Short Story Membership through Flutterwave ───────────
+# -- Top up: coins and Short Story Membership through Flutterwave -----------
 @login_required
 def store(request):
     from apps.wallet import flutterwave, purchases
@@ -125,7 +125,7 @@ def buy(request):
     try:
         payment, item = web_payments.start(request.user, request.POST.get('kind', ''), request.POST.get('item'))
         title = (f'{item.coins} coins' + (f' + {item.bonus} bonus' if item.bonus else '')) \
-            if payment.kind == 'coins' else f'Short Story Membership · {item.name}'
+            if payment.kind == 'coins' else f'Short Story Membership \u00b7 {item.name}'
         link = flutterwave.checkout_link(payment, site(reverse('dashboard:reader_payment_done')), title,
                                          logo=site(static('img/app_icon.png')))
     except (ValidationError, flutterwave.FlutterwaveError) as e:
@@ -230,7 +230,7 @@ def _flutterwave_reversal(event, data):
         reversals.reverse(purchase, reversals.REFUND, 'Refunded through Flutterwave')
 
 
-# ── Earn Rewards (the app's Rewards screen) ─────────────────────────────────
+# -- Earn Rewards (the app's Rewards screen) ---------------------------------
 INSTAGRAM = 'https://www.instagram.com/bonovela001'
 
 
@@ -246,7 +246,7 @@ def rewards_view(request):
         try:
             if action == 'check_in':
                 day, bonus = rewards.check_in(user)
-                messages.success(request, f'Checked in · day {day}: +{bonus} bonus')
+                messages.success(request, f'Checked in \u00b7 day {day}: +{bonus} bonus')
             elif action in ('instagram', 'verify_email'):
                 bonus = rewards.complete_task(user, action)
                 messages.success(request, f'+{bonus} bonus')

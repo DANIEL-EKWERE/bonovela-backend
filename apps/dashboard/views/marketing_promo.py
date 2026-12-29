@@ -24,13 +24,13 @@ from apps.wallet.models import CodeRedemption, RedeemCode, Transaction
 from ..forms import BannerForm, BroadcastForm, CampaignLinkForm, RedeemCodeForm
 from .marketing import PLATFORM_INFO, marketing_area
 
-# page → (placements, title, blurb, button)
+# page -> (placements, title, blurb, button)
 KINDS = {
     'discovery': (['discover'], 'Discovery Page Management',
                   'Feature books at the top of the Discover tab. Set the order with the arrows; each card opens its '
                   'exact book.', 'New discovery placement'),
     'banners': (['free', 'drama', 'store', 'rewards'], 'Banner Promotions',
-                'Banners on the Free tab, Drama tab, Top Up store and Rewards. Artwork: 750 × 300 px (wide).',
+                'Banners on the Free tab, Drama tab, Top Up store and Rewards. Artwork: 750 \u00d7 300 px (wide).',
                 'New banner'),
     'popups': (['popup'], 'Pop-up Promotions',
                'An in-app pop-up for a chosen reader segment, shown once per device under the frequency limits.',
@@ -52,7 +52,7 @@ def _counts(qs):
             'total': len(rows), 'impressions': impressions, 'ctr': clicks * 100 / impressions if impressions else 0}
 
 
-# ── Promotion Centre ─────────────────────────────────────────────────────────
+# -- Promotion Centre ---------------------------------------------------------
 @marketing_area
 def promotions(request):
     banners = list(Banner.objects.select_related('story', 'drama').order_by('-created_at'))
@@ -172,7 +172,7 @@ def banner_action(request, pk):
     return redirect(back)
 
 
-# ── Broadcasts & notifications ───────────────────────────────────────────────
+# -- Broadcasts & notifications -----------------------------------------------
 def _reports(qs):
     """Delivery figures: opens are inbox reads; purchases are payments by
     recipients within 7 days of the send."""
@@ -264,7 +264,7 @@ def notifications(request):
     })
 
 
-# ── Promo codes ──────────────────────────────────────────────────────────────
+# -- Promo codes --------------------------------------------------------------
 @marketing_area(perm='codes')
 def codes(request):
     member = request.marketing_member
@@ -290,7 +290,7 @@ def codes(request):
     chapter_price = settings.BONOVELA['CHAPTER_PRICE']
     total_cost = total_rev = 0
     for c in rows:
-        # Cost: bonus coins at 1¢, chapter vouchers at the chapter price.
+        # Cost: bonus coins at 1\u00a2, chapter vouchers at the chapter price.
         c.cost = c.n_uses * c.bonus * (chapter_price if c.reward == 'vouchers' else 1)
         rev = 0
         for r in CodeRedemption.objects.filter(code=c):
@@ -310,7 +310,7 @@ def codes(request):
     })
 
 
-# ── Campaign links & the public book link ────────────────────────────────────
+# -- Campaign links & the public book link ------------------------------------
 def _urls(request, link):
     base = request.build_absolute_uri(reverse('dashboard:book_link', args=[link.story.book_code]))
     q = {'src': link.source, 'cid': link.campaign, 'pv': link.preview, 'l': link.code}
@@ -396,7 +396,7 @@ def book_link_store(request, book_id):
     return redirect(f'{play}{"&" if "?" in play else "?"}referrer={quote(referrer)}')
 
 
-# ── Settings ─────────────────────────────────────────────────────────────────
+# -- Settings -----------------------------------------------------------------
 EVENTS = [
     ('ad_impression', 'Ad platforms (import / API)', 'ads'), ('ad_click', 'Ad platforms + campaign links', 'ads'),
     ('book_preview_open', 'Campaign link pages', 'live'), ('store_visit', 'Campaign link pages', 'live'),
@@ -436,7 +436,7 @@ def settings_page(request):
                 top = 23 if f.startswith('quiet') else 365
                 v = max(0 if f.startswith('quiet') else 1, min(top, v))
                 if getattr(cfg, f) != v:
-                    changes.append(f'{cfg._meta.get_field(f).verbose_name} {getattr(cfg, f)} → {v}')
+                    changes.append(f'{cfg._meta.get_field(f).verbose_name} {getattr(cfg, f)} \u2192 {v}')
                     setattr(cfg, f, v)
             cfg.save()
             for c in changes:

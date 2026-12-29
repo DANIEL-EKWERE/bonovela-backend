@@ -22,7 +22,7 @@ from .models import AdCampaign, AdStat, Broadcast, MarketingAudit, MarketingMemb
 User = get_user_model()
 
 
-# ── Team & audit ─────────────────────────────────────────────────────────────
+# -- Team & audit -------------------------------------------------------------
 def member_for(user):
     """The user's marketing role. Platform admins and marketing-role users
     without a row yet are Marketing Managers (what they could do before
@@ -46,7 +46,7 @@ def audit(member, action, category, reference=''):
                                          action=action[:160], category=category, reference=reference)
 
 
-# ── Audiences & broadcasts ───────────────────────────────────────────────────
+# -- Audiences & broadcasts ---------------------------------------------------
 def audience(key):
     """Users for a broadcast audience: the original audiences, or any reader
     segment / genre audience."""
@@ -96,7 +96,7 @@ def send_broadcast(sender, *, title, body, audience_key, story=None, bonus=0, br
     ])
     if broadcast.bonus:
         for u in users:
-            wallet.grant_bonus(u, broadcast.bonus, f'Gift · {broadcast.title}', days=7)
+            wallet.grant_bonus(u, broadcast.bonus, f'Gift \u00b7 {broadcast.title}', days=7)
     broadcast.recipients, broadcast.excluded = len(users), excluded
     broadcast.status, broadcast.sent_at = 'sent', timezone.now()
     broadcast.save(update_fields=['recipients', 'excluded', 'status', 'sent_at'])
@@ -112,7 +112,7 @@ def send_due_broadcasts():
     return sent
 
 
-# ── Promo codes ──────────────────────────────────────────────────────────────
+# -- Promo codes --------------------------------------------------------------
 def redeem(user, raw):
     """Redeem a code for [user]: (reward dict, None) or (None, (message, code))."""
     code = (raw or '').strip().upper()
@@ -144,7 +144,7 @@ def redeem(user, raw):
     return {'bonus': rc.bonus, 'vouchers': 0}, None
 
 
-# ── Readers ──────────────────────────────────────────────────────────────────
+# -- Readers ------------------------------------------------------------------
 def record_activity(user):
     """Mark today as an active day for this reader (cheap, idempotent)."""
     if user and user.is_authenticated:
@@ -184,7 +184,7 @@ def update_profile(user, data):
     return profile
 
 
-# ── Ad data import ───────────────────────────────────────────────────────────
+# -- Ad data import -----------------------------------------------------------
 IMPORT_COLUMNS = ['date', 'campaign_id', 'campaign_name', 'platform', 'channel', 'ad_set', 'ad', 'book_id',
                   'budget', 'spend', 'impressions', 'reach', 'clicks', 'installs', 'registrations', 'book_opens',
                   'paying', 'revenue', 'status']

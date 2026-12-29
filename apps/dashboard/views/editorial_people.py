@@ -41,7 +41,7 @@ def _months_back(n):
     return out
 
 
-# ── Team ─────────────────────────────────────────────────────────────────────
+# -- Team ---------------------------------------------------------------------
 @chief_area
 def team_view(request):
     return render(request, 'dashboard/editorial/team.html', {'rows': team.team_table(request.user), 'lv': request.level})
@@ -83,7 +83,7 @@ def editor_detail(request, pk):
     })
 
 
-# ── Authors & Accounts ───────────────────────────────────────────────────────
+# -- Authors & Accounts -------------------------------------------------------
 @editor_area
 def authors(request):
     user = request.user
@@ -126,7 +126,7 @@ def author_detail(request, pk):
         if action == 'message' and text:
             from apps.editorial.services import email_author
             email_author(request.user, author, request.POST.get('title') or 'Message from your editor', text)
-            messages.success(request, 'Sent to the author\'s inbox and email — replies come to your email.')
+            messages.success(request, 'Sent to the author\'s inbox and email \u2014 replies come to your email.')
         elif action == 'claim' and not author.recruited_by_id:
             author.recruited_by = request.user
             author.save(update_fields=['recruited_by'])
@@ -168,7 +168,7 @@ def author_detail(request, pk):
     })
 
 
-# ── Team Performance & targets ───────────────────────────────────────────────
+# -- Team Performance & targets -----------------------------------------------
 @chief_area
 def performance(request):
     user, lv = request.user, request.level
@@ -195,7 +195,7 @@ def performance(request):
     })
 
 
-# ── Recruitment ──────────────────────────────────────────────────────────────
+# -- Recruitment --------------------------------------------------------------
 @editor_area
 def recruitment(request):
     if request.method == 'POST':
@@ -219,7 +219,7 @@ def recruitment(request):
                                                                     'lv': request.level})
 
 
-# ── Commission ───────────────────────────────────────────────────────────────
+# -- Commission ---------------------------------------------------------------
 @editor_area
 def commission(request):
     user = request.user
@@ -238,7 +238,7 @@ def commission(request):
     })
 
 
-# ── Escalations & recommendations ───────────────────────────────────────────
+# -- Escalations & recommendations -------------------------------------------
 def _escalations_for(user, lv):
     qs = Escalation.objects.select_related('raised_by', 'story', 'about_user', 'resolved_by')
     if lv == team.CE:
@@ -258,7 +258,7 @@ def _apply_recommendation(rec, by):
         story.editor, story.assigned_at = rec.target_editor, timezone.now()
         story.save(update_fields=['editor', 'assigned_at', 'updated_at'])
     elif rec.kind == 'promote_author' and rec.about_user:
-        InboxMessage.objects.create(user=rec.about_user, title='You\'ve been recognised 🌟',
+        InboxMessage.objects.create(user=rec.about_user, title='You\'ve been recognised \U0001f31f',
                                     body='Our editors picked you as a featured author. Keep the chapters coming!')
 
 
@@ -272,7 +272,7 @@ def escalations(request):
             Escalation.objects.create(
                 raised_by=user, category=request.POST.get('category', 'other'),
                 subject=request.POST.get('subject', '').strip()[:140] or 'Escalation',
-                body=request.POST.get('body', '').strip() or '—', story=story,
+                body=request.POST.get('body', '').strip() or '\u2014', story=story,
                 about_user=User.objects.filter(email__iexact=request.POST.get('about', '').strip()).first(),
                 is_confidential=bool(request.POST.get('confidential')),
             )
@@ -295,7 +295,7 @@ def escalations(request):
                 _apply_recommendation(rec, user)
             TeamMessage.objects.create(sender=user, recipient=rec.recommended_by, kind='instruction',
                                        title=f'{rec.get_kind_display()}: {rec.get_status_display()}',
-                                       body=rec.decision_note or '—')
+                                       body=rec.decision_note or '\u2014')
             messages.success(request, f'Recommendation {rec.get_status_display().lower()}.')
         return redirect(f"{request.path}?tab={request.POST.get('tab', 'issues')}")
 
@@ -310,7 +310,7 @@ def escalations(request):
     })
 
 
-# ── Messages ─────────────────────────────────────────────────────────────────
+# -- Messages -----------------------------------------------------------------
 def _recipients(user, lv):
     if lv == team.CE:
         return User.objects.filter(role=User.ROLE_SE).exclude(pk=user.pk)
@@ -353,7 +353,7 @@ def team_messages(request):
     })
 
 
-# ── Reports ──────────────────────────────────────────────────────────────────
+# -- Reports ------------------------------------------------------------------
 def _report(user, since):
     books = team.scope_books(user)
     ids = team.team_ids(user)

@@ -39,8 +39,8 @@ def reassign_books(by, from_editor, to_editor, story_ids=None, note=''):
     ContractApplication.objects.filter(story__in=books, se=from_editor,
                                        status__in=ContractApplication.OPEN_STATUSES).update(se=to_editor)
 
-    titles = '\n'.join(f'• {b.display_title} ({b.author.display_name})' for b in books[:50])
-    more = f'\n…and {len(books) - 50} more' if len(books) > 50 else ''
+    titles = '\n'.join(f'\u2022 {b.display_title} ({b.author.display_name})' for b in books[:50])
+    more = f'\n\u2026and {len(books) - 50} more' if len(books) > 50 else ''
     reason = f'\n\nNote: {note}' if note else ''
     TeamMessage.objects.create(
         sender=by, recipient=to_editor, kind='instruction',

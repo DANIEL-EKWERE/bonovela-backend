@@ -17,7 +17,7 @@ class Wallet(models.Model):
     block_reason = models.CharField(max_length=200, blank=True)
 
     def __str__(self):
-        return f'{self.user} · {self.coins} coins'
+        return f'{self.user} \u00b7 {self.coins} coins'
 
     @property
     def bonus(self):
@@ -49,7 +49,7 @@ class BonusBatch(models.Model):
 
 
 class VoucherEntry(models.Model):
-    """Voucher history: + earned, − spent on votes."""
+    """Voucher history: + earned, \u2212 spent on votes."""
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='voucher_entries')
     source = models.CharField(max_length=80)
@@ -82,7 +82,7 @@ class Transaction(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='transactions')
     kind = models.CharField(max_length=15, choices=KIND_CHOICES)
     title = models.CharField(max_length=160)
-    coins = models.IntegerField(default=0)  # + added, − spent
+    coins = models.IntegerField(default=0)  # + added, - spent
     bonus_used = models.PositiveIntegerField(default=0)
     price_cents = models.PositiveIntegerField(default=0)  # real money, USD cents
     story = models.ForeignKey('catalog.Story', on_delete=models.SET_NULL, null=True, blank=True)
@@ -100,7 +100,7 @@ class Transaction(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f'{self.user} · {self.title}'
+        return f'{self.user} \u00b7 {self.title}'
 
     @property
     def code(self):
@@ -113,7 +113,7 @@ class Transaction(models.Model):
 
     @property
     def value_cents(self):
-        """Money for purchases; for coin spending, the coins' value (1 coin = 1¢)."""
+        """Money for purchases; for coin spending, the coins' value (1 coin = 1\u00a2)."""
         return self.price_cents if self.is_money else abs(self.coins) + self.bonus_used
 
     @property
@@ -150,7 +150,7 @@ class AutoUnlock(models.Model):
 
 class CoinPackage(models.Model):
     """A coin package. In the app it is bought through Google Play / the App
-    Store ([product_id]; the store sets each country's price, e.g. ₦715 in
+    Store ([product_id]; the store sets each country's price, e.g. \u20a6715 in
     Nigeria). [price_cents] is the web price in dollars. A package may have a
     one-time first-purchase offer: a cheaper store product
     ([first_purchase_product_id]) that can add [first_purchase_bonus] coins."""
@@ -167,13 +167,13 @@ class CoinPackage(models.Model):
     first_purchase_bonus = models.PositiveIntegerField(default=0,
                                                        help_text='Extra coins on the first-purchase offer only')
     local_price_note = models.CharField(max_length=60, blank=True,
-                                        help_text='Reference price in the main market, e.g. ₦715 (first ₦660)')
+                                        help_text='Reference price in the main market, e.g. \u20a6715 (first \u20a6660)')
 
     class Meta:
         ordering = ['order', 'coins']
 
     def __str__(self):
-        return f'{self.coins} coins · ${self.price_cents / 100:.2f}'
+        return f'{self.coins} coins \u00b7 ${self.price_cents / 100:.2f}'
 
 
 class SubscriptionPlan(models.Model):
@@ -183,7 +183,7 @@ class SubscriptionPlan(models.Model):
 
     name = models.CharField(max_length=40)
     product_id = models.CharField(max_length=80, blank=True, help_text='Google Play / App Store subscription ID')
-    local_price_note = models.CharField(max_length=60, blank=True, help_text='Reference price, e.g. ₦2,200')
+    local_price_note = models.CharField(max_length=60, blank=True, help_text='Reference price, e.g. \u20a62,200')
     price_cents = models.PositiveIntegerField()
     old_price_cents = models.PositiveIntegerField(null=True, blank=True)
     period = models.CharField(max_length=10, default='month')  # week | month | year
@@ -360,7 +360,7 @@ class Payout(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f'{self.author} · {self.amount_cents / 100:.2f} · {self.get_status_display()}'
+        return f'{self.author} \u00b7 {self.amount_cents / 100:.2f} \u00b7 {self.get_status_display()}'
 
     def save(self, *args, **kwargs):
         if not self.requested_cents:
@@ -623,7 +623,7 @@ class WebPayment(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f'{self.tx_ref} · {self.get_status_display()}'
+        return f'{self.tx_ref} \u00b7 {self.get_status_display()}'
 
     @property
     def item(self):

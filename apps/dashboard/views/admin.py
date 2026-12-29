@@ -226,13 +226,13 @@ def report_action(request, pk):
 
 
 def _bands(text):
-    """'600-899: 18' per line → [[600, 899, 18], ...]; checks they don't overlap."""
+    """'600-899: 18' per line \u2192 [[600, 899, 18], ...]; checks they don't overlap."""
     import re
     bands = []
     for line in text.splitlines():
         if not line.strip():
             continue
-        m = re.fullmatch(r'\s*(\d+)\s*[-–]\s*(\d+)\s*:\s*(\d+)\s*', line)
+        m = re.fullmatch(r'\s*(\d+)\s*[-\u2013]\s*(\d+)\s*:\s*(\d+)\s*', line)
         if not m:
             raise ValueError(f'Write each band as "600-899: 18" (this line: "{line.strip()}").')
         lo, hi, coins = map(int, m.groups())
@@ -242,7 +242,7 @@ def _bands(text):
     bands.sort()
     for a, b in zip(bands, bands[1:]):
         if b[0] <= a[1]:
-            raise ValueError(f'Bands {a[0]}–{a[1]} and {b[0]}–{b[1]} overlap.')
+            raise ValueError(f'Bands {a[0]}\u2013{a[1]} and {b[0]}\u2013{b[1]} overlap.')
     if not bands:
         raise ValueError('Add at least one band.')
     return bands

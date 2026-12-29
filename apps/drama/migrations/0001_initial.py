@@ -23,7 +23,7 @@ class Migration(migrations.Migration):
                 ('slug', models.SlugField(blank=True, max_length=100, unique=True)),
                 ('synopsis', models.TextField(blank=True)),
                 ('cover', models.ImageField(blank=True, upload_to='drama_covers/')),
-                ('cover_index', models.SmallIntegerField(default=0, help_text='Palette 0–7 when there is no cover image')),
+                ('cover_index', models.SmallIntegerField(default=0, help_text='Palette 0\u20137 when there is no cover image')),
                 ('kind', models.CharField(choices=[('drama', 'Drama'), ('adapted', 'Adapted')], default='drama', max_length=10)),
                 ('is_completed', models.BooleanField(default=False)),
                 ('is_published', models.BooleanField(default=False)),

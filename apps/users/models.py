@@ -152,7 +152,7 @@ class Follow(models.Model):
         unique_together = ('follower', 'author')
 
     def __str__(self):
-        return f'{self.follower} → {self.author}'
+        return f'{self.follower} \u2192 {self.author}'
 
 
 class IPLog(models.Model):
@@ -176,7 +176,7 @@ class IPLog(models.Model):
         ordering = ['-last_seen']
 
     def __str__(self):
-        return f'{self.user} · {self.ip}'
+        return f'{self.user} \u00b7 {self.ip}'
 
 
 def author_policy():
@@ -253,4 +253,4 @@ class AccountDeletion(models.Model):
         ordering = ['status', '-requested_at']
 
     def __str__(self):
-        return f'Deletion #{self.pk} · {self.get_status_display()}'
+        return f'Deletion #{self.pk} \u00b7 {self.get_status_display()}'

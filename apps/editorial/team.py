@@ -1,8 +1,8 @@
 """Who an editor can see and the numbers the editorial dashboards show.
 
 Scope rules:
-    Chief Editor / admin  → every book, author and Senior Editor
-    Senior Editor         → the books assigned to them (and the unassigned pool)
+    Chief Editor / admin  \u2192 every book, author and Senior Editor
+    Senior Editor         \u2192 the books assigned to them (and the unassigned pool)
 """
 
 from datetime import timedelta
@@ -66,7 +66,7 @@ def assignable_editors(user):
     return User.objects.filter(pk=user.pk)  # an SE can take unassigned books
 
 
-# ── Activity & risk ─────────────────────────────────────────────────────────
+# -- Activity & risk ---------------------------------------------------------
 def last_update_map(stories):
     return dict(Chapter.objects.filter(story__in=stories, status=Chapter.STATUS_PUBLISHED)
                 .values_list('story').annotate(t=Max('published_at')))
@@ -109,9 +109,9 @@ def at_risk_authors(user, limit=None):
     return rows[:limit] if limit else rows
 
 
-# ── Book performance ────────────────────────────────────────────────────────
+# -- Book performance --------------------------------------------------------
 def book_revenue_cents(stories, since=None, until=None):
-    """Coins (≈ cents) readers spent on these books: unlocks + gifts."""
+    """Coins (\u2248 cents) readers spent on these books: unlocks + gifts."""
     qs = Transaction.objects.filter(story__in=stories, kind__in=[Transaction.KIND_UNLOCK, Transaction.KIND_GIFT])
     if since:
         qs = qs.filter(created_at__gte=since)
@@ -155,7 +155,7 @@ def book_metrics(story):
     }
 
 
-# ── Editors: stats, targets, ranking ────────────────────────────────────────
+# -- Editors: stats, targets, ranking ----------------------------------------
 def _month_range(month):
     start = month_start(month)
     end = (start.replace(day=28) + timedelta(days=4)).replace(day=1)
@@ -225,7 +225,7 @@ def target_progress(stats, targets):
 
 
 def performance_score(stats, targets):
-    """0–100 ranking score: quality 30, recruitment 20, active authors 20,
+    """0\u2013100 ranking score: quality 30, recruitment 20, active authors 20,
     review speed 15, completed books 15."""
     def ratio(a, b):
         return min(1.0, a / b) if b else 1.0
@@ -258,7 +258,7 @@ def team_table(user, month=None):
     return rows
 
 
-# ── Recruitment ─────────────────────────────────────────────────────────────
+# -- Recruitment -------------------------------------------------------------
 def recruitment_funnel(user):
     ids = team_ids(user)
     recruits = User.objects.filter(role=User.ROLE_AUTHOR, recruited_by__isnull=False)
@@ -294,7 +294,7 @@ def recruitment_funnel(user):
             'labels': labels}
 
 
-# ── Commission ──────────────────────────────────────────────────────────────
+# -- Commission --------------------------------------------------------------
 def commission_rate(user):
     return settings.BONOVELA['EDITOR_COMMISSION'].get(level(user), 0)
 
@@ -323,7 +323,7 @@ def book_commissions(month):
     made = 0
     for ed in User.objects.filter(role__in=[User.ROLE_SE, User.ROLE_CE]):
         for row in commission(ed, start)['rows']:
-            note = f'{tag} · {row["story"].title}'[:160]
+            note = f'{tag} \u00b7 {row["story"].title}'[:160]
             if row['commission'] and not AuthorEarning.objects.filter(author=ed, type='editor_commission', note=note).exists():
                 AuthorEarning.objects.create(author=ed, story=row['story'], type='editor_commission',
                                              amount_cents=row['commission'], note=note)
@@ -349,7 +349,7 @@ def open_items(user):
 
 
 def nav_counts(user):
-    """Items waiting for this editor, by nav URL name — the sidebar badges."""
+    """Items waiting for this editor, by nav URL name \u2014 the sidebar badges."""
     from apps.catalog.models import ChapterRevision, StoryRevision
     from apps.engagement.models import Report
     from apps.wallet.models import PayoutMethodChange

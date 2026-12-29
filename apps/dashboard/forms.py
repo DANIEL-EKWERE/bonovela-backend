@@ -14,7 +14,7 @@ LANGUAGES = Story.LANGUAGES
 
 
 class StoryBasicsForm(forms.ModelForm):
-    """Novel Information · step 1."""
+    """Novel Information \u00b7 step 1."""
 
     language = forms.ChoiceField(choices=[(x, x) for x in LANGUAGES])
 
@@ -33,7 +33,7 @@ class StoryBasicsForm(forms.ModelForm):
 
 
 class StoryDetailsForm(forms.ModelForm):
-    """Novel Information · step 2."""
+    """Novel Information \u00b7 step 2."""
 
     genre = forms.ModelChoiceField(queryset=Genre.objects.filter(is_active=True), required=False)
     tags = forms.ModelMultipleChoiceField(queryset=Tag.objects.all(), required=False)
@@ -61,7 +61,7 @@ class StoryDetailsForm(forms.ModelForm):
         lo, hi = settings.BONOVELA['SYNOPSIS_WORDS']
         n = word_count(text)
         if not lo <= n <= hi:
-            raise forms.ValidationError(f'Synopsis must be {lo}–{hi} words (now {n}).')
+            raise forms.ValidationError(f'Synopsis must be {lo}\u2013{hi} words (now {n}).')
         return text
 
 
@@ -118,10 +118,10 @@ def _check_image(f):
     return f
 
 
-# ── Drama Studio ─────────────────────────────────────────────────────────────
+# -- Drama Studio -------------------------------------------------------------
 class DramaForm(forms.ModelForm):
     story = forms.ModelChoiceField(queryset=Story.objects.filter(is_signed=True, is_removed=False).order_by('title'),
-                                   required=False, empty_label='— Original drama —')
+                                   required=False, empty_label='\u2014 Original drama \u2014')
     genre = forms.ModelChoiceField(queryset=Genre.objects.all(), required=False)
     tags = forms.ModelMultipleChoiceField(queryset=Tag.objects.all(), required=False)
     cover_index = forms.IntegerField(required=False, min_value=-1, max_value=7)
@@ -166,10 +166,10 @@ class EpisodeForm(forms.ModelForm):
         return n
 
 
-# ── Marketing ────────────────────────────────────────────────────────────────
+# -- Marketing ----------------------------------------------------------------
 class _BookChoice(forms.ModelChoiceField):
     def label_from_instance(self, story):
-        return f'{story.display_title} · {story.book_code}'
+        return f'{story.display_title} \u00b7 {story.book_code}'
 
 
 def _when(required=True):
@@ -280,7 +280,7 @@ class BroadcastForm(forms.ModelForm):
         books = Story.objects.visible_in_app().order_by('title')
         self.fields['story'].queryset = books
         self.fields['stories'].queryset = books
-        self.fields['segment'].choices = [('', '— Use the audience above —')] + choices()
+        self.fields['segment'].choices = [('', '\u2014 Use the audience above \u2014')] + choices()
         self.fields['bonus'].required = False
 
     def clean_image(self):

@@ -39,7 +39,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='coinpackage',
             name='local_price_note',
-            field=models.CharField(blank=True, help_text='Reference price in the main market, e.g. ₦715 (first ₦660)', max_length=60),
+            field=models.CharField(blank=True, help_text='Reference price in the main market, e.g. \u20a6715 (first \u20a6660)', max_length=60),
         ),
         migrations.AddField(
             model_name='coinpackage',
@@ -54,7 +54,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='subscriptionplan',
             name='local_price_note',
-            field=models.CharField(blank=True, help_text='Reference price, e.g. ₦2,200', max_length=60),
+            field=models.CharField(blank=True, help_text='Reference price, e.g. \u20a62,200', max_length=60),
         ),
         migrations.AddField(
             model_name='subscriptionplan',

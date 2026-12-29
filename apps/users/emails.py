@@ -44,7 +44,7 @@ def send(to, subject, template, text, ctx, reply_to=None, from_name=None, connec
     try:
         msg.send()
         return True
-    except Exception:  # noqa: BLE001 — logged; the caller carries on
+    except Exception:  # noqa: BLE001 -- logged; the caller carries on
         log.exception('Email "%s" to %s failed', subject, to)
         return False
 

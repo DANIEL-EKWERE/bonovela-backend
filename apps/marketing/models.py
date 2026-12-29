@@ -36,7 +36,7 @@ class Banner(models.Model):
     title = models.CharField(max_length=80)
     subtitle = models.CharField(max_length=120, blank=True)
     image = models.ImageField(upload_to='banners/', blank=True)
-    color_index = models.SmallIntegerField(default=0, help_text='Background palette 0–7 when there is no image')
+    color_index = models.SmallIntegerField(default=0, help_text='Background palette 0\u20137 when there is no image')
     placement = models.CharField(max_length=10, choices=PLACEMENT_CHOICES, default='discover')
     target = models.CharField(max_length=10, choices=TARGET_CHOICES, default='story')
     story = models.ForeignKey('catalog.Story', on_delete=models.SET_NULL, null=True, blank=True)
@@ -86,7 +86,7 @@ class Banner(models.Model):
     @property
     def kind_label(self):
         return {'discover': 'Discovery page', 'popup': 'Pop-up', 'splash': 'Opening screen'}.get(
-            self.placement, f'Banner · {self.get_placement_display().split(" (")[0]}')
+            self.placement, f'Banner \u00b7 {self.get_placement_display().split(" (")[0]}')
 
     @property
     def status(self):
@@ -165,7 +165,7 @@ class MarketingSettings(models.Model):
     popup_per_day = models.PositiveSmallIntegerField(default=1)
     splash_per_day = models.PositiveSmallIntegerField(default=1)
     push_per_week = models.PositiveSmallIntegerField(default=3)
-    quiet_start = models.PositiveSmallIntegerField(default=22, help_text='Quiet hours start (0–23)')
+    quiet_start = models.PositiveSmallIntegerField(default=22, help_text='Quiet hours start (0\u201323)')
     quiet_end = models.PositiveSmallIntegerField(default=8)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -260,7 +260,7 @@ class AdCampaign(models.Model):
     platform = models.CharField(max_length=10, choices=PLATFORM_CHOICES)
     code = models.CharField(max_length=40, unique=True, help_text='e.g. META-2026-0011')
     name = models.CharField(max_length=120)
-    channel = models.CharField(max_length=40, blank=True, help_text='Facebook, Search, In-Feed…')
+    channel = models.CharField(max_length=40, blank=True, help_text='Facebook, Search, In-Feed\u2026')
     ad_set = models.CharField(max_length=120, blank=True)
     ad_name = models.CharField(max_length=120, blank=True)
     story = models.ForeignKey('catalog.Story', on_delete=models.SET_NULL, null=True, blank=True, related_name='ad_campaigns')
@@ -327,7 +327,7 @@ class CampaignLink(models.Model):
     """A book link for an ad: opens a preview page for that exact book, then
     the store, and the app opens the book after install."""
 
-    PREVIEW_CHOICES = [(1, 'Chapter 1'), (5, 'Chapters 1–5')]
+    PREVIEW_CHOICES = [(1, 'Chapter 1'), (5, 'Chapters 1\u20135')]
 
     story = models.ForeignKey('catalog.Story', on_delete=models.CASCADE, related_name='campaign_links')
     source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default='meta')

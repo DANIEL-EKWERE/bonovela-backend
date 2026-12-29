@@ -54,7 +54,7 @@ class AuditEntry(models.Model):
     action = models.CharField(max_length=120)
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
     reference = models.CharField(max_length=60, blank=True, help_text='e.g. PO-5521')
-    detail = models.CharField(max_length=200, blank=True, help_text='e.g. $3,240.00 or 58% → 60%')
+    detail = models.CharField(max_length=200, blank=True, help_text='e.g. $3,240.00 or 58% \u2192 60%')
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:
@@ -80,7 +80,7 @@ class FinanceMember(models.Model):
     ROLE_MANAGEMENT, ROLE_LEAD, ROLE_ANALYST, ROLE_VIEWER = 'management', 'lead', 'analyst', 'viewer'
     ROLE_CHOICES = [(ROLE_MANAGEMENT, 'Management'), (ROLE_LEAD, 'Finance Lead'), (ROLE_ANALYST, 'Analyst'),
                     (ROLE_VIEWER, 'Viewer')]
-    # permission → roles that have it (the "What each role can do" table)
+    # permission -> roles that have it (the "What each role can do" table)
     PERMISSIONS = {
         'view_all': ('View all', {ROLE_MANAGEMENT, ROLE_LEAD, ROLE_ANALYST, ROLE_VIEWER}),
         'approve_payouts': ('Approve payouts', {ROLE_MANAGEMENT, ROLE_LEAD}),
@@ -127,7 +127,7 @@ class Expense(models.Model):
         return f'EX-{self.pk}'
 
 
-# ── Short Story Subscriptions ────────────────────────────────────────────────
+# -- Short Story Subscriptions ------------------------------------------------
 class SubscriberRead(models.Model):
     """A Plus subscriber reading a short-story chapter they didn't pay coins
     for; the subscription pool is shared by these reads."""
@@ -164,7 +164,7 @@ class SubscriptionShare(models.Model):
         constraints = [models.UniqueConstraint(fields=['month', 'author'], name='one_share_per_author_month')]
 
 
-# ── Refunds & Chargebacks ────────────────────────────────────────────────────
+# -- Refunds & Chargebacks ----------------------------------------------------
 PROCESSORS = [(p, p) for p in ('Google Play', 'Apple', 'Flutterwave', 'Stripe', 'PayPal', 'Bank', 'Other')]
 
 
@@ -201,7 +201,7 @@ class RefundCase(models.Model):
         return f"{'CB' if self.kind == self.KIND_CHARGEBACK else 'RF'}-{self.pk}"
 
 
-# ── Reader Support ───────────────────────────────────────────────────────────
+# -- Reader Support -----------------------------------------------------------
 class SupportTicket(models.Model):
     CATEGORY_CHOICES = [('coins', 'Coins'), ('subscription', 'Subscription'), ('other', 'Other')]
     ISSUE_CHOICES = [('not_delivered', 'Paid, not delivered'), ('failed', 'Payment failed'),
@@ -228,7 +228,7 @@ class SupportTicket(models.Model):
         return f'ST-{self.pk}'
 
 
-# ── Bonuses & Incentives ─────────────────────────────────────────────────────
+# -- Bonuses & Incentives -----------------------------------------------------
 class BonusProgram(models.Model):
     AUDIENCE_CHOICES = [('authors', 'Authors (cash to their income)'), ('readers', 'Readers (coins)')]
 
@@ -249,7 +249,7 @@ class BonusAward(models.Model):
 
     program = models.ForeignKey(BonusProgram, on_delete=models.PROTECT, related_name='awards')
     recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name='+')
-    amount_cents = models.PositiveIntegerField(help_text='USD cents; for readers, coins (1 coin = 1¢)')
+    amount_cents = models.PositiveIntegerField(help_text='USD cents; for readers, coins (1 coin = 1\u00a2)')
     date = models.DateField(default=timezone.localdate)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_SCHEDULED)
     note = models.CharField(max_length=160, blank=True)
@@ -264,7 +264,7 @@ class BonusAward(models.Model):
         return f'BN-{self.pk}'
 
 
-# ── Reconciliation ───────────────────────────────────────────────────────────
+# -- Reconciliation -----------------------------------------------------------
 class VerifiedBalance(models.Model):
     """A Treasury account balance checked against a bank or provider
     statement. The latest one per account is shown next to the recorded

@@ -37,8 +37,8 @@ def _contract_upload(instance, filename):
 class ContractApplication(models.Model):
     """An author applying to sign a story.
 
-    Flow: author applies → SE reviews (approve / revision / reject) →
-    rejects → CE sends contract → author signs → story is signed and appears
+    Flow: author applies \u2192 SE reviews (approve / revision / reject) \u2192
+    rejects \u2192 CE sends contract \u2192 author signs \u2192 story is signed and appears
     in the app.
     """
 
@@ -85,7 +85,7 @@ class ContractApplication(models.Model):
     prior_flag = models.CharField(max_length=10, blank=True, db_index=True)
     prior_matches = models.JSONField(default=list, blank=True)
 
-    # Step 1 · legal name, ID and socials
+    # Step 1 - legal name, ID and socials
     first_name = models.CharField(max_length=60, blank=True)
     middle_name = models.CharField(max_length=60, blank=True)
     surname = models.CharField(max_length=60, blank=True)
@@ -93,7 +93,7 @@ class ContractApplication(models.Model):
     id_back = models.ImageField(upload_to=_id_upload, storage=private_storage, blank=True)
     facebook_url = models.URLField(blank=True)
     instagram_url = models.URLField(blank=True)
-    # Step 2 · residential address and contact
+    # Step 2 - residential address and contact
     house_address = models.CharField(max_length=200, blank=True)
     street_name = models.CharField(max_length=120, blank=True)
     house_number = models.CharField(max_length=20, blank=True)
@@ -106,7 +106,7 @@ class ContractApplication(models.Model):
     guardian_email = models.EmailField(blank=True)
     guardian_address = models.CharField(max_length=200, blank=True)
     guardian_relationship = models.TextField(blank=True)
-    # Step 3 · book
+    # Step 3 - book
     chosen_editor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     # Previous Publishing Contract: signed on another platform? (link if yes)
     signed_elsewhere = models.BooleanField(null=True, blank=True)
@@ -117,7 +117,7 @@ class ContractApplication(models.Model):
     # Step 1: the editor's confirmation email ([Info] button).
     info_sent_at = models.DateTimeField(null=True, blank=True)
     info_sent_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
-    # Step 3: electronic signatures — the author's, then Bonovela's.
+    # Step 3: electronic signatures -- the author's, then Bonovela's.
     author_signature_name = models.CharField(max_length=180, blank=True)
     author_signature_image = models.TextField(blank=True, help_text='Drawn signature (PNG data URL)')
     author_signed_at = models.DateTimeField(null=True, blank=True)
@@ -141,7 +141,7 @@ class ContractApplication(models.Model):
         ordering = ['-updated_at']
 
     def __str__(self):
-        return f'{self.story} · {self.get_status_display()}'
+        return f'{self.story} \u00b7 {self.get_status_display()}'
 
     @property
     def signer_name(self):
@@ -344,7 +344,7 @@ class Target(models.Model):
 
 
 class Escalation(models.Model):
-    """An issue an editor sends up the chain (SE → CE)."""
+    """An issue an editor sends up the chain (SE \u2192 CE)."""
 
     CATEGORY_CHOICES = [
         ('complaint', 'Difficult author complaint'),
@@ -484,10 +484,10 @@ class BookTransfer(models.Model):
         ordering = ['-created_at']
 
 
-# ── Curated shelves ──────────────────────────────────────────────────────────
+# -- Curated shelves ----------------------------------------------------------
 class ShelfCategory(models.Model):
     """A heading in the app that holds shelves: a Discover tab for novels
-    (Romance, Mafia, …) or a group in Short Stories (Love at First Sight, …)."""
+    (Romance, Mafia, \u2026) or a group in Short Stories (Love at First Sight, \u2026)."""
 
     KIND_NOVEL, KIND_SHORT = 'novel', 'short'
     KIND_CHOICES = [(KIND_NOVEL, 'Novels'), (KIND_SHORT, 'Short Stories')]
@@ -503,7 +503,7 @@ class ShelfCategory(models.Model):
         verbose_name_plural = 'shelf categories'
 
     def __str__(self):
-        return f'{self.get_kind_display()} › {self.name}'
+        return f'{self.get_kind_display()} \u203a {self.name}'
 
 
 class Shelf(models.Model):
@@ -554,10 +554,10 @@ class ShelfBook(models.Model):
 class PayToReadApplication(models.Model):
     """An author asks for chapters to be paid (from a chapter onward). The
     assigned editor reviews it and approves the chapter that should be the
-    first paid one — the author's choice or a different one."""
+    first paid one \u2014 the author's choice or a different one."""
 
     STATUS_PENDING, STATUS_APPROVED, STATUS_REJECTED = 'pending', 'approved', 'rejected'
-    STATUS_CHOICES = [(STATUS_PENDING, 'Pending Review'), (STATUS_APPROVED, 'Approved – Pay-to-Read'),
+    STATUS_CHOICES = [(STATUS_PENDING, 'Pending Review'), (STATUS_APPROVED, 'Approved \u2013 Pay-to-Read'),
                       (STATUS_REJECTED, 'Rejected')]
 
     story = models.ForeignKey('catalog.Story', on_delete=models.CASCADE, related_name='pay_to_read_applications')
@@ -673,7 +673,7 @@ class ContractTemplate(models.Model):
 
 
 class AuthorAppeal(models.Model):
-    """An author appeals a decision (rejection, removal, suspension…)."""
+    """An author appeals a decision (rejection, removal, suspension\u2026)."""
 
     STATUS_OPEN, STATUS_UPHELD, STATUS_DISMISSED = 'open', 'upheld', 'dismissed'
     STATUS_CHOICES = [(STATUS_OPEN, 'Open'), (STATUS_UPHELD, 'Upheld'), (STATUS_DISMISSED, 'Dismissed')]

@@ -26,7 +26,7 @@ REFUND, DISPUTE = 'refund', 'chargeback'
 
 def find(reference):
     """A purchase by its store order ID, Flutterwave transaction ID or the
-    website order reference (BNV-…)."""
+    website order reference (BNV-\u2026)."""
     reference = (reference or '').strip()
     if not reference:
         return None

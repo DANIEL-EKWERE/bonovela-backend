@@ -1,8 +1,8 @@
 """Discover feed and rankings, shared by the API and the web.
 
-Sections the Chief Editor promotes (Editor's Pick, Trending, …) show the
+Sections the Chief Editor promotes (Editor's Pick, Trending, \u2026) show the
 promoted books first; anything left is filled from the catalogue. Category
-tabs (Romance, Mafia, …) and Short Stories are built from curated shelves.
+tabs (Romance, Mafia, \u2026) and Short Stories are built from curated shelves.
 """
 
 from datetime import timedelta
@@ -85,7 +85,7 @@ def _promoted_by_shelf_title():
 
 
 def shelf_sections(categories, base):
-    """{category: [section, …]}. Each shelf shows the Chief Editor's approved
+    """{category: [section, \u2026]}. Each shelf shows the Chief Editor's approved
     picks in order, then books tagged like the shelf's name, then books from
     the category's genres (novels) or any short, up to SHELF_SIZE."""
     categories = list(categories.prefetch_related(
@@ -139,7 +139,7 @@ ENDLESS_PAGE = 20
 
 
 def _tab(tab: str):
-    """(category or None, the tab's books) — 'Discover' is the old name of Hot."""
+    """(category or None, the tab's books) \u2014 'Discover' is the old name of Hot."""
     tab = 'Hot' if tab == 'Discover' else tab
     novels = books().filter(is_short=False)
     if tab == 'Free':

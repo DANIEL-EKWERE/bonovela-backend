@@ -30,7 +30,7 @@ class ReadingProgress(models.Model):
 
 
 class ReadingTime(models.Model):
-    """Minutes read per day — drives the daily reading rewards."""
+    """Minutes read per day \u2014 drives the daily reading rewards."""
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reading_time')
     date = models.DateField()
@@ -100,7 +100,7 @@ class InboxMessage(models.Model):
 class CheckIn(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='checkins')
     date = models.DateField()
-    streak_day = models.PositiveSmallIntegerField()  # 1–7
+    streak_day = models.PositiveSmallIntegerField()  # 1-7
     bonus = models.PositiveIntegerField()
 
     class Meta:

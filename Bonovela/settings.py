@@ -145,7 +145,7 @@ LOGIN_URL = 'dashboard:login'
 LOGIN_REDIRECT_URL = 'dashboard:home'
 LOGOUT_REDIRECT_URL = 'dashboard:login'
 
-# ── API ──────────────────────────────────────────────────────────────────────
+# -- API ----------------------------------------------------------------------
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
@@ -173,7 +173,7 @@ SPECTACULAR_SETTINGS = {
 CORS_ALLOW_ALL_ORIGINS = config('CORS_ALLOW_ALL', default=False, cast=bool)
 CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='', cast=Csv())
 
-# ── Business rules ───────────────────────────────────────────────────────────
+# -- Business rules -----------------------------------------------------------
 # Email (contract notices). Set EMAIL_HOST and friends on the server; until
 # then messages are written to the log instead of being sent.
 EMAIL_HOST = config('EMAIL_HOST', default='')
@@ -202,29 +202,29 @@ FLUTTERWAVE_WEBHOOK_HASH = config('FLUTTERWAVE_WEBHOOK_HASH', default='')
 SITE_URL = 'https://bonovela.com'
 
 BONOVELA = {
-    'FREE_CHAPTERS': 10,  # novels: chapters 1–10 free
+    'FREE_CHAPTERS': 10,  # novels: chapters 1-10 free
     'CHAPTER_PRICE': 15,  # coins per locked novel chapter
     'FREE_SHORT_CHAPTERS': 3,
     'SHORT_CHAPTER_PRICE': 10,
     'PROMOTION_DAYS': 7,  # default length of a CE-approved promotion
     'CHECKIN_REWARDS': [5, 5, 5, 5, 5, 5, 5],
     'BONUS_EXPIRY_DAYS': 3,
-    'FREE_EPISODES': 5,  # dramas: episodes 1–5 free
+    'FREE_EPISODES': 5,  # dramas: episodes 1-5 free
     'EPISODE_PRICE': 10,  # coins per locked episode (free with Plus)
     'CREATOR_SHARE': 0.5,  # drama creators' share of episode unlocks
     'SYNOPSIS_WORDS': (50, 300),
     'CHAPTER_WORDS': (600, 2000),  # a chapter must be in this range to publish
     'CONTRACT_MIN_WORDS': 5000,
-    'SHORT_PAY_TO_READ_MIN_WORDS': 5000,  # short stories (ideal length 5,000–50,000 words)
+    'SHORT_PAY_TO_READ_MIN_WORDS': 5000,  # short stories (ideal length 5,000-50,000 words)
     'PAY_TO_READ_MIN_WORDS': 30000,  # the Pay-to-Read Application opens at this many published words  # published words before an author can apply for a contract
     'MIN_LIVE_CHAPTERS': 1,  # books show in the app once they have a published chapter (the 20-chapter rule is gone)
     'PAYOUT_MINIMUM_CENTS': 1000,  # Finance pays balances of $10 or more
-    # Editorial commission: share of a book's coin revenue (1 coin ≈ 1¢).
+    # Editorial commission: share of a book's coin revenue (1 coin ~ 1\u00a2).
     # Set by the platform admin; editors cannot change it.
     'EDITOR_COMMISSION': {'se': 0.05, 'ce': 0.01},
     'AUTHOR_INACTIVE_DAYS': 7,  # flagged "slowing down"
     'AUTHOR_AT_RISK_DAYS': 14,  # flagged "at risk"
-    'EDITOR_OVERLOAD': 1.5,  # an SE with books above 1.5× the average = overloaded
+    'EDITOR_OVERLOAD': 1.5,  # an SE with books above 1.5x the average = overloaded
     # Store pages that campaign links send readers to after the book preview.
     'PLAY_STORE_URL': config('PLAY_STORE_URL', default='https://play.google.com/store/apps/details?id=com.bonovela.app.bonovela'),
     'APP_STORE_URL': config('APP_STORE_URL', default='https://apps.apple.com/search?term=bonovela'),
@@ -252,7 +252,7 @@ AI_REVIEW_MODEL = config('AI_REVIEW_MODEL', default='claude-opus-5-5')
 # clients could fake their IP.
 TRUST_X_FORWARDED_FOR = config('TRUST_X_FORWARDED_FOR', default=False, cast=bool)
 
-# ── Production hardening (DEBUG off) ─────────────────────────────────────────
+# -- Production hardening (DEBUG off) -----------------------------------------
 if not DEBUG:
     # Render terminates HTTPS at its proxy.
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
@@ -272,9 +272,9 @@ LOGGING = {
 }
 
 # RevenueCat (in-app purchases and subscriptions, same setup as NoveluX).
-# Secret API key: RevenueCat → Project settings → API keys (sk_…).
+# Secret API key: RevenueCat -> Project settings -> API keys (sk_...).
 REVENUECAT_SECRET_KEY = config('REVENUECAT_SECRET_KEY', default='')
-# Webhook: RevenueCat → Integrations → Webhooks, URL
+# Webhook: RevenueCat -> Integrations -> Webhooks, URL
 # https://<site>/api/wallet/revenuecat-webhook/ and this Authorization value.
 REVENUECAT_WEBHOOK_AUTH = config('REVENUECAT_WEBHOOK_AUTH', default='')
 

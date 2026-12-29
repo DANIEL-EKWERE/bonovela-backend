@@ -59,7 +59,7 @@ def _passage(text, source_shingles):
     if not best:
         return ''
     out = words[best[0]:best[1] + k]
-    return ' '.join(out[:PASSAGE_WORDS]) + ('…' if len(out) > PASSAGE_WORDS else '')
+    return ' '.join(out[:PASSAGE_WORDS]) + ('\u2026' if len(out) > PASSAGE_WORDS else '')
 
 
 def _source(ch):
@@ -68,7 +68,7 @@ def _source(ch):
             'published_at': ch.published_at.isoformat() if ch.published_at else None}
 
 
-# ── Duplicate Content Detector ───────────────────────────────────────────────
+# -- Duplicate Content Detector -----------------------------------------------
 def duplicate_check(chapter):
     """The author's earlier chapter this one repeats, or None."""
     own = similarity.shingles(chapter.content)
@@ -113,7 +113,7 @@ def guard_publish(chapter):
         chapter.integrity = {}
 
 
-# ── Originality Scanner ──────────────────────────────────────────────────────
+# -- Originality Scanner ------------------------------------------------------
 def originality_scan(story, save=True):
     """Compare every published chapter of [story] with other authors' books.
     Returns {'passed', 'checked_at', 'checked', 'rows': [...]}; each row has

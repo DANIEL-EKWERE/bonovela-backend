@@ -1,4 +1,4 @@
-"""Reader segments A–H (rules in Marketing Settings) and genre audiences.
+"""Reader segments A\u2013H (rules in Marketing Settings) and genre audiences.
 Everything here returns User querysets, so segments can be counted,
 filtered and used as broadcast audiences."""
 
@@ -17,9 +17,9 @@ User = get_user_model()
 
 PAID_KINDS = (Transaction.KIND_TOP_UP, Transaction.KIND_SUBSCRIPTION)
 
-# key → (letter, label, description template using the settings)
+# key -> (letter, label, description template using the settings)
 SEGMENTS = {
-    'paying': ('A', 'Paying readers', '≥1 successful coin or subscription purchase'),
+    'paying': ('A', 'Paying readers', '\u22651 successful coin or subscription purchase'),
     'never': ('B', 'Never-paid readers', 'Registered, never completed a purchase'),
     'former': ('C', 'Former paying readers', 'Paid before, nothing in {paying_lapse_days}+ days'),
     'active': ('D', 'Active readers', 'Opened the app in the last {active_days} days'),
@@ -78,7 +78,7 @@ def contains(key, user, cfg=None):
 
 
 def cards(cfg=None):
-    """The A–H summary cards: letter, key, label, count, description."""
+    """The A\u2013H summary cards: letter, key, label, count, description."""
     cfg = cfg or MarketingSettings.current()
     out = []
     for key, (letter, label, desc) in SEGMENTS.items():

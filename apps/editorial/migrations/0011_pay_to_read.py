@@ -21,7 +21,7 @@ class Migration(migrations.Migration):
                 ('requested_from', models.PositiveSmallIntegerField(help_text='First chapter the author wants locked')),
                 ('approved_from', models.PositiveSmallIntegerField(blank=True, help_text='First chapter locked', null=True)),
                 ('message', models.TextField(blank=True)),
-                ('status', models.CharField(choices=[('pending', 'Pending Review'), ('approved', 'Approved – Pay-to-Read'), ('rejected', 'Rejected')], db_index=True, default='pending', max_length=10)),
+                ('status', models.CharField(choices=[('pending', 'Pending Review'), ('approved', 'Approved \u2013 Pay-to-Read'), ('rejected', 'Rejected')], db_index=True, default='pending', max_length=10)),
                 ('decided_at', models.DateTimeField(blank=True, null=True)),
                 ('note', models.TextField(blank=True, help_text="Editor's note to the author")),
                 ('created_at', models.DateTimeField(auto_now_add=True)),

@@ -185,12 +185,12 @@ class AdminStoreTests(TestCase):
         reader = User.objects.create_user(email='rd@example.com', password='Quill_2026x', email_verified=True)
         self.client.force_login(admin)
         page = self.client.get('/admin-panel/store/')
-        for text in ('coins_50_first', '₦715', 'membership_weekly', '600-899: 18', 'Store purchases'):
+        for text in ('coins_50_first', '\u20a6715', 'membership_weekly', '600-899: 18', 'Store purchases'):
             self.assertContains(page, text)
         pkg = CoinPackage.objects.get(product_id='coins_400')
         self.client.post('/admin-panel/store/', {'kind': 'package', 'action': 'save', 'id': pkg.pk, 'coins': '400',
                                                  'bonus': '60', 'product_id': 'coins_400', 'price': '4.20',
-                                                 'local_price_note': '₦6,174'})
+                                                 'local_price_note': '\u20a66,174'})
         pkg.refresh_from_db()
         self.assertEqual((pkg.bonus, pkg.price_cents), (60, 420))
         r = self.client.post('/admin-panel/store/', {'kind': 'bands', 'bands': '600-899: 18\n850-999: 22'}, follow=True)

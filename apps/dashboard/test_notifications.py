@@ -174,7 +174,7 @@ class PayToReadNotificationTests(TestCase):
             with self.captureOnCommitCallbacks(execute=True):  # publishing a chapter crosses it
                 Chapter.objects.create(story=story, number=last.number + 1, title='More',
                                        content='word ' * 700, status=Chapter.STATUS_PUBLISHED)
-            with self.captureOnCommitCallbacks(execute=True):  # …and another one doesn't repeat it
+            with self.captureOnCommitCallbacks(execute=True):  # ...and another one doesn't repeat it
                 Chapter.objects.create(story=story, number=last.number + 2, title='Even more',
                                        content='word ' * 700, status=Chapter.STATUS_PUBLISHED)
             note = InboxMessage.objects.get(user=author, kind='ptr_eligible')
@@ -227,8 +227,8 @@ class PromotionNotificationTests(TestCase):
         first, second = story.promotion_requests.order_by('pk')
         self.client.force_login(ce)
         page = self.client.get('/editorial/promotions/')
-        self.assertContains(page, "Trending, Editor&#x27;s Pick")  # the CE sees sections…
-        self.assertContains(page, (today + timedelta(days=2)).strftime('%b %d, %Y'))  # …and dates
+        self.assertContains(page, "Trending, Editor&#x27;s Pick")  # the CE sees sections...
+        self.assertContains(page, (today + timedelta(days=2)).strftime('%b %d, %Y'))  # ...and dates
         self.client.post('/editorial/promotions/', {'action': 'reject', 'request': first.pk, 'note': ''})
         first.refresh_from_db()
         self.assertEqual(first.status, 'pending')  # declining needs a reason
@@ -279,7 +279,7 @@ class BulkEmailTests(TestCase):
         outsider = next(a for a in everyone if a not in mine)
         self.client.force_login(se)
         page = self.client.get('/editorial/bulk-email/?template=update')
-        self.assertContains(page, 'Important Update – Please Continue Updating Your Bonovela Book')
+        self.assertContains(page, 'Important Update \u2013 Please Continue Updating Your Bonovela Book')
         self.assertNotContains(page, outsider.email)  # SEs only see their own signed authors
         ids = [a.pk for a in mine] + [outsider.pk]  # a forged id is silently dropped
         form = {'subject': 'Hello authors', 'body': 'Please keep writing.', 'authors': ids}

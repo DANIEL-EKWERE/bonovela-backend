@@ -32,7 +32,7 @@ PLATFORM_INFO = {
 
 
 def marketing_area(view=None, *, perm=None):
-    """People on the marketing team (Marketing Settings → Roles) get in;
+    """People on the marketing team (Marketing Settings \u2192 Roles) get in;
     platform admins and marketing-role users are Marketing Managers. Sets
     request.marketing_member."""
 
@@ -92,7 +92,7 @@ def _csv(name, header, rows):
     return resp
 
 
-# ── Overview & advertising ───────────────────────────────────────────────────
+# -- Overview & advertising ---------------------------------------------------
 @marketing_area
 def home(request):
     ctx = _range_ctx(request)
@@ -160,12 +160,12 @@ def platform(request, platform):
 @marketing_area
 def import_template(request):
     rows = [[timezone.localdate().isoformat(), 'META-2026-0011', 'Rainy Night Romance', 'meta', 'Facebook',
-             'Romance · 18–34 F', 'Velvet Rain — Video 15s', 'BV-1042', '7550.00', '168.40', '35120', '17400',
+             'Romance \u00b7 18\u201334 F', 'Velvet Rain \u2014 Video 15s', 'BV-1042', '7550.00', '168.40', '35120', '17400',
              '880', '170', '120', '85', '12', '296.50', 'active']]
     return _csv('bonovela-ad-import-template.csv', services.IMPORT_COLUMNS, rows)
 
 
-# ── Readers ──────────────────────────────────────────────────────────────────
+# -- Readers ------------------------------------------------------------------
 def _sub(qs, field, fn):
     """A per-reader aggregate as a subquery (no join fan-out)."""
     return Subquery(qs.filter(user=OuterRef('pk')).order_by().values('user').annotate(v=fn(field)).values('v'))
@@ -259,7 +259,7 @@ def reader_profile(request, code):
     })
 
 
-# ── Books ────────────────────────────────────────────────────────────────────
+# -- Books --------------------------------------------------------------------
 @marketing_area
 def books(request):
     ctx = _range_ctx(request)
@@ -274,7 +274,7 @@ def books(request):
     return render(request, 'dashboard/marketing/books.html', ctx)
 
 
-# ── Insights ─────────────────────────────────────────────────────────────────
+# -- Insights -----------------------------------------------------------------
 @marketing_area
 def funnel(request):
     ctx = _range_ctx(request)
@@ -306,9 +306,9 @@ def reports(request):
     start = ctx['start']
     by = request.GET.get('by', 'platform')
     if by == 'campaign':
-        rows = [dict(r, name=f"{r['c'].name} · {r['c'].code}") for r in analytics.campaigns(start)]
+        rows = [dict(r, name=f"{r['c'].name} \u00b7 {r['c'].code}") for r in analytics.campaigns(start)]
     elif by == 'book':
-        rows = [dict(r, name=f"{r['story'].display_title} · {r['story'].book_code}") for r in analytics.books(start)]
+        rows = [dict(r, name=f"{r['story'].display_title} \u00b7 {r['story'].book_code}") for r in analytics.books(start)]
         rows = [analytics.derive(r) for r in rows]
     else:
         by, rows = 'platform', analytics.platforms(start)

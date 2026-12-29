@@ -74,7 +74,7 @@ def drama_action(request, pk):
             messages.error(request, 'Add a synopsis before going live.')
         else:
             drama.publish()
-            messages.success(request, f'"{drama.title}" is live in the app 🎬')
+            messages.success(request, f'"{drama.title}" is live in the app \U0001f3ac')
     elif action == 'unpublish':
         drama.is_published = False
         drama.save(update_fields=['is_published', 'updated_at'])

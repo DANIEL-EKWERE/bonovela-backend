@@ -37,7 +37,7 @@ def audit(member, action, category, reference='', detail=''):
 
 
 def money(cents):
-    sign = '−' if cents < 0 else ''
+    sign = '\u2212' if cents < 0 else ''
     return f'{sign}${abs(cents) / 100:,.2f}'
 
 

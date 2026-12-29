@@ -1,9 +1,9 @@
 """Author Income: how earnings flow from Finance approval to withdrawal.
 
-    book earnings (pending) ──Finance approves──▶ this month's sections
-    end of month ──────────────────────────────▶ Carry over
-    Finance releases part of Carry over ─────────▶ Available to withdraw
-    author withdraws ────────────────────────────▶ Pending withdrawal ──▶ paid
+    book earnings (pending) \u2500\u2500Finance approves\u2500\u2500\u25b6 this month's sections
+    end of month \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25b6 Carry over
+    Finance releases part of Carry over \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25b6 Available to withdraw
+    author withdraws \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u25b6 Pending withdrawal \u2500\u2500\u25b6 paid
 
 Nothing is moved or deleted: every balance is calculated from the
 earnings, releases and payment requests, so no money can be lost or
@@ -17,7 +17,7 @@ from django.utils import timezone
 
 from .models import AuthorEarning, IncomeRelease, Payout
 
-COMPLETION_BONUS_CENTS = 4000  # fixed: UPDATE COMPLETION BONUS — $40
+COMPLETION_BONUS_CENTS = 4000  # fixed: UPDATE COMPLETION BONUS -- $40
 APPROVED = AuthorEarning.STATUS_APPROVED
 
 
@@ -44,7 +44,7 @@ def credit_book(story, cents, kind, note=''):
             return line
         return AuthorEarning.objects.create(author=story.author, story=story, type=kind, amount_cents=cents,
                                             period=period, status=AuthorEarning.STATUS_PENDING,
-                                            note=note or f'{story.display_title} · {period:%B %Y}')
+                                            note=note or f'{story.display_title} \u00b7 {period:%B %Y}')
 
 
 def balances(author, today=None):
@@ -90,7 +90,7 @@ def decide(earning, approve, by=None, note=''):
         what = earning.get_type_display()
         book = f' for "{earning.story.display_title}"' if earning.story_id else ''
         InboxMessage.objects.create(user=earning.author, story=earning.story,
-                                    title=f'{what} approved 💰',
+                                    title=f'{what} approved \U0001f4b0',
                                     body=f'${earning.amount_cents / 100:,.2f} {what}{book} is now on your Income page.')
     return earning
 
@@ -113,6 +113,6 @@ def award(author, kind, cents, by=None, story=None, note=''):
                                      period=month_start(), decided_by=by, decided_at=timezone.now(),
                                      decision_note=note[:200], note=note[:160])
     from apps.engagement.models import InboxMessage
-    InboxMessage.objects.create(user=author, story=story, title=f'{e.get_type_display()} 💰',
+    InboxMessage.objects.create(user=author, story=story, title=f'{e.get_type_display()} \U0001f4b0',
                                 body=f'${cents / 100:,.2f} {e.get_type_display()} was added to your Income page.')
     return e

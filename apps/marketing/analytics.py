@@ -168,7 +168,7 @@ def books(start=None, ids=None):
                    clicks=row['clicks'] + (l.get('clicks') or 0), previews=l.get('previews') or 0,
                    ch1=ch1.get(s.pk, 0), ch5=ch5.get(s.pk, 0), installs=row['installs'] + (l.get('installs') or 0),
                    readers_paying=payers.get(s.pk, 0))
-        # Ad revenue (attributed) plus coins spent unlocking this book (1¢ each).
+        # Ad revenue (attributed) plus coins spent unlocking this book (1\u00a2 each).
         row['revenue_cents'] = row['revenue_cents'] + abs(coins.get(s.pk) or 0)
         row['paying'] = max(row['paying'], row['readers_paying'])
         row['conv'] = _div(row['paying'], row['clicks'], 100)

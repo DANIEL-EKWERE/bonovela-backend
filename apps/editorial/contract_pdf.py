@@ -13,7 +13,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 MAX_SIZE = 10 * 1024 * 1024
-# PDF form field names (lower case) → placeholder.
+# PDF form field names (lower case) -> placeholder.
 ALIASES = {'full_name': 'author_name', 'legal_name': 'author_name', 'real_name': 'author_name', 'name': 'author_name',
            'author': 'author_name', 'title': 'book_title', 'book': 'book_title'}
 INK, MUTED, BRAND = (0.12, 0.12, 0.16), (0.45, 0.45, 0.5), (0.36, 0.2, 0.55)

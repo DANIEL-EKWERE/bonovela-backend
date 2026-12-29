@@ -40,7 +40,7 @@ def completion_detail(request, pk):
             from django.core.exceptions import PermissionDenied, ValidationError
             try:
                 completion.decide(request.user, app, action == 'approve', note)
-                messages.success(request, 'Completion approved — the book is now Completed and the author was notified.'
+                messages.success(request, 'Completion approved \u2014 the book is now Completed and the author was notified.'
                                  if action == 'approve' else 'Returned to the author with your feedback.')
             except (ValidationError, PermissionDenied) as e:
                 messages.error(request, e.messages[0] if hasattr(e, 'messages') else str(e))

@@ -2,17 +2,17 @@
 however it was typed or pasted (Word, Google Docs, PDFs, phones).
 
 Only spacing and line breaks change. Words, punctuation, dialogue and the
-order of paragraphs are never touched — format(text).split() is always
+order of paragraphs are never touched \u2014 format(text).split() is always
 the same as text.split() (apart from invisible characters)."""
 
 import re
 
 # Invisible or odd spaces that pasting leaves behind.
-_ZERO_WIDTH = re.compile('[​‌‍⁠﻿­]')
-_ODD_SPACES = re.compile('[  -   　\t]')
-_SCENE_BREAK = re.compile(r'^[\s*#~\-–—•·=_]{1,20}$')
+_ZERO_WIDTH = re.compile('[\u200b\u200c\u200d\u2060\ufeff\u00ad]')
+_ODD_SPACES = re.compile('[\u00a0\u2000-\u200a\u202f\u205f\u3000\t]')
+_SCENE_BREAK = re.compile(r'^[\s*#~\-\u2013\u2014\u2022\u00b7=_]{1,20}$')
 # A line that ends a sentence (or a line of dialogue) keeps its break.
-_ENDS_SENTENCE = re.compile(r'[.!?…:;"”\'’)\]*_—–-]$')
+_ENDS_SENTENCE = re.compile(r'[.!?\u2026:;"\u201d\'\u2019)\]*_\u2014\u2013-]$')
 
 
 def _starts_mid_sentence(line):
@@ -23,7 +23,7 @@ def _starts_mid_sentence(line):
 def format_chapter(text: str) -> str:
     if not text:
         return ''
-    text = text.replace('\r\n', '\n').replace('\r', '\n').replace(' ', '\n').replace(' ', '\n\n')
+    text = text.replace('\r\n', '\n').replace('\r', '\n').replace('\u2028', '\n').replace('\u2029', '\n\n')
     text = _ZERO_WIDTH.sub('', text)
     text = _ODD_SPACES.sub(' ', text)
     lines = [re.sub(r' {2,}', ' ', line).strip() for line in text.split('\n')]

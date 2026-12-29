@@ -87,10 +87,10 @@ def _mark_rejected(app, editor, reason):
     app.rejected_by, app.rejected_at, app.rejection_reason = editor, timezone.now(), reason
 
 
-# ── Contract applications ────────────────────────────────────────────────────
+# -- Contract applications ----------------------------------------------------
 @transaction.atomic
 def se_decide(app, editor, decision: str, feedback: str = ''):
-    """Senior Editor reviews the application: approve (→ CE), revise, or reject."""
+    """Senior Editor reviews the application: approve (\u2192 CE), revise, or reject."""
     _require(editor, User.ROLE_SE, User.ROLE_CE)
     _require_status(app, App.STATUS_PENDING)
     before = app.status
@@ -291,7 +291,7 @@ def email_author(editor, author, subject, body, story=None):
 
 
 def send_info_email(app, editor):
-    """Step 1 — the editor's [Info] button: the confirmation questions."""
+    """Step 1 \u2014 the editor's [Info] button: the confirmation questions."""
     _require(editor, User.ROLE_SE, User.ROLE_CE)
     _require_status(app, App.STATUS_PENDING, App.STATUS_SE_APPROVED)
     email_author(editor, app.story.author, f'About your Bonovela application: {app.story.display_title}',
@@ -309,7 +309,7 @@ _DRAWN = re.compile(r'^data:image/png;base64,[A-Za-z0-9+/]+=*$')
 
 @transaction.atomic
 def author_sign(app, name: str, drawing: str = '', ip=None):
-    """Step 3a — the author signs with their real name (typed, and drawn
+    """Step 3a \u2014 the author signs with their real name (typed, and drawn
     if they like). Bonovela then countersigns."""
     _require_status(app, App.STATUS_CONTRACT_SENT)
     name = ' '.join((name or '').split())
@@ -323,13 +323,13 @@ def author_sign(app, name: str, drawing: str = '', ip=None):
     app.status = App.STATUS_AUTHOR_SIGNED
     app.save()
     log_event(app, 'author_signed', app.story.author, '', App.STATUS_CONTRACT_SENT)
-    _notify(app.story, 'Contract signed ✍️', f'Thanks for signing the contract for "{app.story.display_title}". '
+    _notify(app.story, 'Contract signed \u270d\ufe0f', f'Thanks for signing the contract for "{app.story.display_title}". '
             'Bonovela will add its signature shortly.', kind='contract_author_signed', url=_signing_url(app.story))
 
 
 @transaction.atomic
 def countersign(app, editor):
-    """Step 3b — the Chief Editor signs for Bonovela; the book is signed."""
+    """Step 3b \u2014 the Chief Editor signs for Bonovela; the book is signed."""
     _require(editor, User.ROLE_CE)
     _require_status(app, App.STATUS_AUTHOR_SIGNED)
     app.platform_signature_name = editor.get_full_name() or editor.display_name
@@ -344,13 +344,13 @@ def countersign(app, editor):
         AuthorEarning.objects.create(author=story.author, story=story, type='signing_bonus',
                                      amount_cents=app.signing_bonus_cents, note='Contract signed')
     log_event(app, 'signed', editor, '', App.STATUS_AUTHOR_SIGNED)
-    _notify(story, 'Contract Signed', f'Welcome aboard 💗 "{story.display_title}" is now signed by you and Bonovela. '
+    _notify(story, 'Contract Signed', f'Welcome aboard \U0001f497 "{story.display_title}" is now signed by you and Bonovela. '
             'Your signed contract is in your Author Dashboard.', kind='contract_signed', url=_signing_url(story),
             key=f'contract_signed:{app.pk}', email=True)
     transaction.on_commit(lambda: check_pay_to_read_eligibility(story.pk))
 
 
-# ── App Publishing Control ───────────────────────────────────────────────────
+# -- App Publishing Control ---------------------------------------------------
 def publish_in_app(editor, story, publish: bool = True):
     """Chief Editor puts a signed book in the app (or takes it out)."""
     _require(editor, User.ROLE_CE)
@@ -361,7 +361,7 @@ def publish_in_app(editor, story, publish: bool = True):
     story.save(update_fields=['in_app', 'in_app_at', 'in_app_by', 'updated_at'])
     if publish:
         live = story.is_short or story.published_chapters().count() >= settings.BONOVELA['MIN_LIVE_CHAPTERS']
-        _notify(story, 'Your book is in the app 🎉', f'"{story.display_title}" is published in the Bonovela app'
+        _notify(story, 'Your book is in the app \U0001f389', f'"{story.display_title}" is published in the Bonovela app'
                 + ('.' if live else f' and appears once it has {settings.BONOVELA["MIN_LIVE_CHAPTERS"]} published '
                    'chapters.'))
     return story
@@ -386,7 +386,7 @@ def update_contract_template(editor, body: str, pdf=None, remove_pdf=False):
         pdf=pdf or ('' if remove_pdf else current.pdf.name))
 
 
-# ── Payment detail changes ───────────────────────────────────────────────────
+# -- Payment detail changes ---------------------------------------------------
 def decide_payout_change(editor, change, approve: bool, note: str = ''):
     """Chief Editor approves (the new details replace the old) or rejects."""
     from apps.wallet.models import PayoutMethod, PayoutMethodChange
@@ -413,7 +413,7 @@ def decide_payout_change(editor, change, approve: bool, note: str = ''):
     return change
 
 
-# ── Pay-to-Read ──────────────────────────────────────────────────────────────
+# -- Pay-to-Read --------------------------------------------------------------
 @transaction.atomic
 def _ptr_url(story):
     from django.urls import reverse
@@ -473,7 +473,7 @@ def decide_pay_to_read(editor, app, approve: bool, from_chapter: int | None = No
         _notify(story, 'Pay-to-Read Approved!',
                 f"Great news! Your book, {story.display_title}, has been approved for Bonovela's Pay-to-Read programme. "
                 'Your book can now participate in the paid reading system.\n\n'
-                f'Chapters 1–{chapter - 1} stay free; chapter {chapter} and every future chapter are locked.{changed}'
+                f'Chapters 1\u2013{chapter - 1} stay free; chapter {chapter} and every future chapter are locked.{changed}'
                 + (f'\n\nEditor\'s note: {note}' if note else ''),
                 kind='ptr_approved', url=_ptr_url(story), key=f'ptr_decided:{app.pk}', email=True)
     else:
@@ -485,7 +485,7 @@ def decide_pay_to_read(editor, app, approve: bool, from_chapter: int | None = No
     return app
 
 
-# ── Promotions ───────────────────────────────────────────────────────────────
+# -- Promotions ---------------------------------------------------------------
 VALID_SECTIONS = {key for key, _ in Promotion.SECTION_CHOICES}
 PROMOTION_MAX_DAYS = 60
 
@@ -521,7 +521,7 @@ def _day(d):
 
 @transaction.atomic
 def request_promotion(editor, story, sections, start, end, reason: str) -> PromotionRequest:
-    """SE → CE with the sections and the proposed dates. SEs can't place
+    """SE \u2192 CE with the sections and the proposed dates. SEs can't place
     books in sections themselves."""
     from . import team
     _require(editor, User.ROLE_SE)
@@ -655,7 +655,7 @@ def promotion_tick():
     return live, ended
 
 
-# ── Curated shelves ──────────────────────────────────────────────────────────
+# -- Curated shelves ----------------------------------------------------------
 def add_to_shelf(editor, shelf, story) -> ShelfBook:
     """Editors suggest books; the CE's own picks go straight onto the shelf."""
     _require(editor, User.ROLE_SE, User.ROLE_CE)
@@ -696,7 +696,7 @@ def remove_from_shelf(editor, entry):
 
 
 def move(editor, obj, step: int):
-    """Swap a shelf book, shelf or category with its neighbour (step ±1)."""
+    """Swap a shelf book, shelf or category with its neighbour (step \u00b11)."""
     _require(editor, User.ROLE_CE)
     if isinstance(obj, ShelfBook):
         siblings = obj.shelf.entries.filter(status=ShelfBook.STATUS_APPROVED)

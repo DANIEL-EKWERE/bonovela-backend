@@ -69,7 +69,7 @@ def signup(request):
                         'message': f"We couldn't send the activation email to {user.email} just now. Try signing in "
                                    'in a few minutes and we will send a new link.'})
                 return render(request, 'dashboard/account_message.html', {
-                    'title': 'Check your email 📬',
+                    'title': 'Check your email \U0001f4ec',
                     'message': f'We sent an activation link to {user.email}. Tap it to activate your account, '
                                'then sign in. Check your spam folder if it is not in your inbox.'})
             from django.contrib.auth import login
@@ -104,7 +104,7 @@ def home(request):
     return redirect('dashboard:author_stories')
 
 
-# ── Account confirmation & password reset (links from noreply@bonovela.com) ──
+# -- Account confirmation & password reset (links from noreply@bonovela.com) --
 def _user_from(uidb64):
     from django.utils.encoding import force_str
     from django.utils.http import urlsafe_base64_decode
@@ -126,14 +126,14 @@ def verify_email(request, uidb64, token):
         user.email_verified = True
         user.save(update_fields=['email_verified'])
     return render(request, 'dashboard/account_message.html', {
-        'title': 'Account activated 🎉' if ok else 'Link expired',
+        'title': 'Account activated \U0001f389' if ok else 'Link expired',
         'message': 'Your Bonovela account is active. Sign in on the Bonovela app or website.' if ok else
         'This activation link is no longer valid. Open the app and sign in to get a new one.',
     })
 
 
 def password_reset_request(request):
-    """Web: 'Forgot password?' — email a reset link."""
+    """Web: 'Forgot password?' \u2014 email a reset link."""
     from django.shortcuts import render
 
     from apps.users.emails import send_password_reset
