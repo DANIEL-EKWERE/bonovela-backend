@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#903FD7">
   {% include 'dashboard/_theme.html' %}
-  <title>{% block title %}{{ area|default:brand_name }}{% endblock %} · {{ brand_name }}</title>
+  <title>{% block title %}{{ area|default:brand_name }}{% endblock %} &#xb7; {{ brand_name }}</title>
   <link rel="icon" href="{% static 'img/app_icon.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Playfair+Display:wght@700&family=Lora&display=swap" rel="stylesheet">
@@ -60,7 +60,7 @@
       <details class="hide-desktop" style="position:relative">
         <summary class="icon-btn" style="list-style:none" aria-label="Account"><i class="ph ph-dots-three-outline"></i></summary>
         <div class="card" style="position:absolute;right:0;top:44px;min-width:220px;box-shadow:0 8px 30px rgba(0,0,0,.12);z-index:40">
-          <div class="hint truncate" style="padding:4px 12px 8px">{{ user.display_name }} · {{ user.get_role_display }}</div>
+          <div class="hint truncate" style="padding:4px 12px 8px">{{ user.display_name }} &#xb7; {{ user.get_role_display }}</div>
           {% if areas|length > 1 %}{% for name, url in areas %}<a class="side-link" href="{{ url }}"><i class="ph ph-arrows-left-right"></i>{{ name }}</a>{% endfor %}{% endif %}
           {% include 'dashboard/_logout.html' %}
         </div>
@@ -123,7 +123,7 @@
         const ok = n >= min && n <= max;
         out.style.color = ok ? 'var(--success)' : 'var(--error)';
         const blocked = 'draft' in el.dataset ? n > max : !ok;
-        el.setCustomValidity(blocked ? `Write ${min.toLocaleString()}–${max.toLocaleString()} words (now ${n.toLocaleString()}).` : '');
+        el.setCustomValidity(blocked ? `Write ${min.toLocaleString()}\u2013${max.toLocaleString()} words (now ${n.toLocaleString()}).` : '');
       }
       out.dispatchEvent(new Event('change'));
     };

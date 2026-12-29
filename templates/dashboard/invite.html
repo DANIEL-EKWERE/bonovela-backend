@@ -10,7 +10,7 @@
   <div class="row between" style="margin-top:16px"><b>Referral progress</b><span class="muted">{{ r.qualified }} / {{ r.required }}</span></div>
   <div style="height:10px;border-radius:99px;background:var(--surface);margin:8px 0 14px;overflow:hidden"><div style="height:100%;width:{{ pct }}%;background:var(--primary);border-radius:99px"></div></div>
   <form method="post">{% csrf_token %}
-    {% if r.claimed %}<button class="btn block" disabled>Reward claimed ✓</button>
+    {% if r.claimed %}<button class="btn block" disabled>Reward claimed &#x2713;</button>
     {% else %}<button class="btn block" {% if not r.claimable %}disabled{% endif %}>Claim {{ r.reward }} Bonus</button>{% endif %}
   </form>
   {% if not r.claimed %}<p class="hint" style="margin-top:8px">The claim button unlocks after {{ r.required }} successful referrals.{% if r.invited %} {{ r.invited }} friend{{ r.invited|pluralize }} signed up with your code so far.{% endif %}</p>{% endif %}

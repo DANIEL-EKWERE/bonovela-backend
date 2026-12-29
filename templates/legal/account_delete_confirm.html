@@ -1,0 +1,21 @@
+{% extends 'legal/_layout.html' %}
+{% block title %}Confirm account deletion{% endblock %}
+{% block body %}
+<h1>Delete your Bonovela account</h1>
+{% if record %}
+  {% if review %}
+    <div class="notice" style="margin:12px 0">Your account is now switched off. Because it has a contract, dramas or money still owed to you, our team will finish the deletion within 30 days after settling it. We'll contact you only if we need payout details.</div>
+  {% else %}
+    <div class="notice" style="margin:12px 0">Your account and personal data have been deleted. Thank you for reading with Bonovela.</div>
+  {% endif %}
+{% elif valid %}
+  <p>Hi {{ name }}, this permanently deletes your account. Your library, reading history, comments and unused coins will be gone and can't be restored.</p>
+  <form method="post" style="margin-top:14px">{% csrf_token %}
+    <label class="field"><span class="label">Why are you leaving? (optional)</span><textarea name="reason" rows="3" maxlength="1000"></textarea></label>
+    <label class="check-row" style="margin:10px 0"><input type="checkbox" name="confirm" value="yes" required> I understand my account will be deleted.</label>
+    <button class="btn danger">Delete my account</button>
+  </form>
+{% else %}
+  <div class="notice" style="margin:12px 0">This link has expired or was already used. <a class="pink" href="{% url 'account_delete' %}">Request a new one</a>.</div>
+{% endif %}
+{% endblock %}

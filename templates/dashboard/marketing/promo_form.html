@@ -1,7 +1,7 @@
 {% extends 'dashboard/marketing/layout.html' %}{% load bv %}
 {% block title %}{% if banner.pk %}Edit promotion{% else %}New promotion{% endif %}{% endblock %}
 {% block content %}
-<div class="f-head"><div><div class="f-eyebrow"><a href="{% url 'dashboard:marketing_'|add:kind %}">{{ kind_title }}</a>{% if banner.pk %} · {{ banner.code }}{% endif %}</div><h1>{% if banner.pk %}Edit promotion{% else %}New {{ kind_title|cut:' Management'|cut:' Promotions'|lower }}{% endif %}</h1></div></div>
+<div class="f-head"><div><div class="f-eyebrow"><a href="{% url 'dashboard:marketing_'|add:kind %}">{{ kind_title }}</a>{% if banner.pk %} &#xb7; {{ banner.code }}{% endif %}</div><h1>{% if banner.pk %}Edit promotion{% else %}New {{ kind_title|cut:' Management'|cut:' Promotions'|lower }}{% endif %}</h1></div></div>
 <form method="post" enctype="multipart/form-data">{% csrf_token %}
 <div class="m-grid32">
   <div>
@@ -11,7 +11,7 @@
       {% if kind == 'discovery' %}<label class="f-field"><span>Card label</span>{{ form.label }}<small>e.g. Trending, Editor's pick, New</small></label>{% else %}<input type="hidden" name="label" value="{{ form.label.value|default:'' }}">{% endif %}
       <div class="f-field"><span>Artwork</span>
         <input type="file" name="image" accept="image/jpeg,image/png,image/webp">{% for e in form.image.errors %}<small style="color:var(--f-danger)">{{ e }}</small>{% endfor %}
-        <small>{% if kind == 'opening' %}Full-screen portrait cover, 1080 × 1920 px.{% elif kind == 'popups' %}Portrait or square, about 750 × 1000 px.{% else %}Wide, 750 × 300 px.{% endif %} Under 1 MB.{% if banner.image %} Current: <a href="{{ banner.image.url }}" target="_blank" style="text-decoration:underline">view</a>{% endif %}</small>
+        <small>{% if kind == 'opening' %}Full-screen portrait cover, 1080 &#xd7; 1920 px.{% elif kind == 'popups' %}Portrait or square, about 750 &#xd7; 1000 px.{% else %}Wide, 750 &#xd7; 300 px.{% endif %} Under 1 MB.{% if banner.image %} Current: <a href="{{ banner.image.url }}" target="_blank" style="text-decoration:underline">view</a>{% endif %}</small>
         {% if kind != 'opening' %}<div style="display:flex;gap:6px;margin-top:8px;align-items:center"><small style="margin:0">No image? Background:</small>{% for i in palettes %}<label style="cursor:pointer"><input type="radio" name="color_index" value="{{ i }}" {% if form.color_index.value|stringformat:"s" == i|stringformat:"s" %}checked{% endif %}> {{ i }}</label>{% endfor %}</div>{% else %}<input type="hidden" name="color_index" value="0">{% endif %}
       </div>
     </div></div>
@@ -92,7 +92,7 @@
   const kind = '{{ kind }}';
   const covers = {{ covers_json|safe }};
   const linkBase = '{{ book_link_base }}';
-  const RATIO = kind === 'opening' ? 16 / 9 : kind === 'popups' ? 4 / 3 : 0.4;  // height ÷ width
+  const RATIO = kind === 'opening' ? 16 / 9 : kind === 'popups' ? 4 / 3 : 0.4;  // height \u00f7 width
   const field = document.getElementById('id_design');
   const title = document.getElementById('id_title'), sub = document.getElementById('id_subtitle');
   const story = document.getElementById('id_story'), target = document.getElementById('id_target');
@@ -138,7 +138,7 @@
         fontFamily: fonts[t.font] || fonts.sans, textAlign: t.align, textShadow: '0 1px 4px rgba(0,0,0,.45)'});
     }
     const b = d.button, btn = document.getElementById('btnEl');
-    btn.textContent = b.text + ' ›';
+    btn.textContent = b.text + ' \u203a';
     Object.assign(btn.style, {left: b.x + '%', top: b.y + '%', fontSize: b.size * scale + 'px', color: b.color,
       background: b.style === 'outline' ? 'transparent' : b.bg, border: `2px solid ${b.bg}`,
       borderRadius: b.style === 'rounded' ? '10px' : '999px'});
@@ -147,7 +147,7 @@
     document.getElementById('plainPreview').hidden = use.checked;
     const link = document.getElementById('bookLink');
     link.innerHTML = info ? `Opens <b>${info.title}</b> (${info.code}). Book link: <code>${linkBase}${info.code}/</code>` :
-      '<span style="color:var(--f-danger)">Choose the book this promotion opens (Destination → Book).</span>';
+      '<span style="color:var(--f-danger)">Choose the book this promotion opens (Destination \u2192 Book).</span>';
   }
 
   document.querySelectorAll('[data-k]').forEach((el) => {

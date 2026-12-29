@@ -11,13 +11,13 @@
   <tr><th>User</th><th>Role</th><th class="hide-mobile">Wallet</th><th class="hide-mobile">Stories</th><th class="hide-mobile">Joined</th><th></th></tr>
   {% for u in users %}
   <tr>
-    <td><div class="row"><span class="avatar">{{ u.display_name|first|upper }}</span><div style="min-width:0"><b class="truncate" style="display:block">{{ u.display_name }}</b><div class="hint truncate">{% if u.role == 'author' %}{{ u|aut }} · {% endif %}{{ u|rd }} · {{ u.email }}</div>{% if u.is_suspended %}<span class="chip" style="color:var(--error)">Suspended</span>{% endif %}</div></div></td>
+    <td><div class="row"><span class="avatar">{{ u.display_name|first|upper }}</span><div style="min-width:0"><b class="truncate" style="display:block">{{ u.display_name }}</b><div class="hint truncate">{% if u.role == 'author' %}{{ u|aut }} &#xb7; {% endif %}{{ u|rd }} &#xb7; {{ u.email }}</div>{% if u.is_suspended %}<span class="chip" style="color:var(--error)">Suspended</span>{% endif %}</div></div></td>
     <td>
       <form method="post" action="{% url 'dashboard:admin_user_action' u.pk %}">{% csrf_token %}<input type="hidden" name="action" value="role"><input type="hidden" name="next" value="{{ request.get_full_path }}">
         <select name="role" onchange="this.form.submit()" style="width:auto;padding:6px 8px" {% if u == user %}disabled{% endif %}>{% for k, l in roles %}<option value="{{ k }}" {% if k == u.role %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
       </form>
     </td>
-    <td class="hide-mobile nowrap small">{{ u.wallet.coins|default:0 }} coins · {{ u.wallet.vouchers|default:0 }} vouchers</td>
+    <td class="hide-mobile nowrap small">{{ u.wallet.coins|default:0 }} coins &#xb7; {{ u.wallet.vouchers|default:0 }} vouchers</td>
     <td class="hide-mobile">{{ u.n_stories }}</td>
     <td class="hide-mobile nowrap small">{{ u.date_joined|date:"M d, Y" }}</td>
     <td><div class="row" style="gap:6px;justify-content:flex-end">

@@ -13,9 +13,9 @@
 <div class="f-card f-scroll"><div class="h"><h2>Processor payouts</h2></div>
   <table class="f-table"><tr><th>Source</th><th class="num">Processor</th><th class="num">Ledger</th><th class="num">Difference</th><th>Status</th></tr>
   {% for r in rows %}<tr>
-    <td><b>{{ r.source }}</b><div style="color:var(--f-muted);font-size:12.5px">{{ r.reference }} · {{ r.period_start|date:"M j" }}–{{ r.period_end|date:"M j, Y" }}</div></td>
+    <td><b>{{ r.source }}</b><div style="color:var(--f-muted);font-size:12.5px">{{ r.reference }} &#xb7; {{ r.period_start|date:"M j" }}&#x2013;{{ r.period_end|date:"M j, Y" }}</div></td>
     <td class="num">{{ r.processor_cents|money }}</td><td class="num">{{ r.ledger_cents|money }}</td>
-    <td class="num">{% if r.difference %}{{ r.difference|money }}{% else %}—{% endif %}</td>
+    <td class="num">{% if r.difference %}{{ r.difference|money }}{% else %}&#x2014;{% endif %}</td>
     <td>{% if r.status == 'review' and can_act %}<form method="post" style="display:flex;gap:6px">{% csrf_token %}<input type="hidden" name="payout" value="{{ r.pk }}"><input type="text" name="note" placeholder="Why it differs" style="min-width:150px"><button class="f-btn sm">Resolve</button></form>
       {% else %}<span class="f-chip {% if r.status == 'matched' %}ok{% elif r.status == 'resolved' %}gold{% else %}warn{% endif %}" {% if r.resolution %}title="{{ r.resolution }}"{% endif %}>{{ r.get_status_display }}</span>{% endif %}</td>
   </tr>{% empty %}<tr><td colspan="5" class="f-empty">No payouts recorded yet. Record each Google Play, Apple, Stripe, PayPal or bank payout from its statement; Bonovela's ledger total for the same period is filled in for you.</td></tr>{% endfor %}

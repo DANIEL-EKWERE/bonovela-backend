@@ -4,7 +4,7 @@
 {% block actions %}<form method="get"><select name="month" onchange="this.form.submit()" style="width:auto">{% for m in months %}<option value="{{ m|date:'Y-m' }}" {% if m == month %}selected{% endif %}>{{ m|date:"M Y" }}</option>{% endfor %}</select></form>{% endblock %}
 {% block content %}
 <div class="grid cols-4">
-  <div class="kpi"><div class="l">My commission · {{ month|date:"M" }}</div><div class="v">{{ total|money }}</div><div class="d">{{ rate_pct }}% of {{ revenue|compact }} coins of book revenue</div></div>
+  <div class="kpi"><div class="l">My commission &#xb7; {{ month|date:"M" }}</div><div class="v">{{ total|money }}</div><div class="d">{{ rate_pct }}% of {{ revenue|compact }} coins of book revenue</div></div>
   <div class="kpi"><div class="l">Booked for payment</div><div class="v">{{ booked|money }}</div><div class="d">all time</div></div>
   <div class="kpi"><div class="l">Paid</div><div class="v">{{ paid|money }}</div></div>
   <div class="kpi"><div class="l">Pending payment</div><div class="v">{{ pending|money }}</div></div>
@@ -25,7 +25,7 @@
     <div class="card flush">{% for r in team_rows %}<div class="list-item"><span class="grow">{{ r.editor.display_name }} <span class="hint">{{ r.editor.get_role_display }}</span></span><b>{{ r.total|money }}</b></div>{% endfor %}</div>
     {% endif %}
     <div class="section-title"><h2>Payment history</h2></div>
-    <div class="card flush">{% for p in payouts %}<div class="list-item"><span class="grow">{{ p.amount_cents|money }} <span class="hint">· {{ p.created_at|date:"M d" }}{% if p.reference %} · ref {{ p.reference }}{% endif %}</span></span><span class="chip {% if p.status == 'paid' %}green{% elif p.status == 'failed' %}grey{% else %}gold{% endif %}">{{ p.get_status_display }}</span></div>
+    <div class="card flush">{% for p in payouts %}<div class="list-item"><span class="grow">{{ p.amount_cents|money }} <span class="hint">&#xb7; {{ p.created_at|date:"M d" }}{% if p.reference %} &#xb7; ref {{ p.reference }}{% endif %}</span></span><span class="chip {% if p.status == 'paid' %}green{% elif p.status == 'failed' %}grey{% else %}gold{% endif %}">{{ p.get_status_display }}</span></div>
       {% empty %}<div style="padding:20px" class="muted">No payments yet.</div>{% endfor %}</div>
   </div>
 </div>

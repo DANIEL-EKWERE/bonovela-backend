@@ -91,7 +91,7 @@ class PublicSiteTests(TestCase):
         self.assertContains(ranks, 'class="n top"')
         # The reader can't select, copy or print chapters and carries a watermark.
         chapter = self.client.get(f'/book/{top.slug}/1/')
-        for text in ('class="protected"', 'user-select: none', "'copy', 'cut', 'contextmenu'", 'bonovela.com ·'):
+        for text in ('class="protected"', 'user-select: none', "'copy', 'cut', 'contextmenu'", 'bonovela.com \\0000b7'):
             self.assertContains(chapter, text)
         # Signed-in users still go to their dashboard.
         self.client.force_login(top.author)

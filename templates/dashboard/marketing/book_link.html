@@ -1,6 +1,6 @@
 {% load static %}<!doctype html>
 <html lang="en"><head>{% include 'dashboard/_theme.html' %}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ story.display_title }} · Bonovela</title>
+<title>{{ story.display_title }} &#xb7; Bonovela</title>
 <meta name="description" content="{{ story.synopsis|truncatechars:150 }}">
 <meta property="og:title" content="{{ story.display_title }}"><meta property="og:description" content="{{ story.synopsis|truncatechars:150 }}">{% if story.has_available_cover %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ story.cover.url }}">{% endif %}
 <link rel="icon" href="{% static 'img/app_icon.png' %}">
@@ -22,7 +22,7 @@
 </style></head>
 <body><div class="w">
   <div class="top">{% if story.has_available_cover %}<img src="{{ story.cover.url }}" alt="">{% else %}<span class="ph"></span>{% endif %}
-    <div><h1>{{ story.display_title }}</h1><div class="mu">{{ story.author.display_name }}{% if story.genre %} · {{ story.genre.name }}{% endif %}</div></div></div>
+    <div><h1>{{ story.display_title }}</h1><div class="mu">{{ story.author.display_name }}{% if story.genre %} &#xb7; {{ story.genre.name }}{% endif %}</div></div></div>
   <p>{{ story.synopsis }}</p>
   {% for c in chapters %}<h2>Chapter {{ c.number }}{% if c.title and 'Chapter' not in c.title %}: {{ c.title }}{% endif %}</h2><div class="ch protected">{{ c.content }}</div>{% endfor %}
   <div class="end"><b>Keep reading {{ story.display_title }} in the Bonovela app.</b><div class="mu">Install the app and it opens straight to this book.</div></div>

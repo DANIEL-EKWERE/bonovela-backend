@@ -2,20 +2,20 @@
 {% block title %}Refunds & Chargebacks{% endblock %}
 {% block content %}
 <div class="f-head">
-  <div><div class="f-eyebrow">Disputes</div><h1>Refunds &amp; Chargebacks</h1><p>Open a case to see every purchase, coin and chapter the reader used, then refund what’s fair.</p></div>
+  <div><div class="f-eyebrow">Disputes</div><h1>Refunds &amp; Chargebacks</h1><p>Open a case to see every purchase, coin and chapter the reader used, then refund what&#x2019;s fair.</p></div>
   {% if can_act %}<button class="f-btn" data-open="newCase"><i class="ph ph-plus"></i>Open a case</button>{% endif %}
 </div>
 <div class="f-stats">
   <div class="f-stat hero"><div class="l">Open cases</div><div class="v">{{ open_n }}</div></div>
   <div class="f-stat"><div class="l">Amount at risk</div><div class="v">{{ at_risk|money }}</div></div>
-  <div class="f-stat"><a href="{% url 'dashboard:finance_support' %}"><div class="l">Payment issues</div><div class="v">{{ issues_n }}</div><div class="d">Not fixed yet · Reader Support</div></a></div>
+  <div class="f-stat"><a href="{% url 'dashboard:finance_support' %}"><div class="l">Payment issues</div><div class="v">{{ issues_n }}</div><div class="d">Not fixed yet &#xb7; Reader Support</div></a></div>
 </div>
 <div class="f-tabs"><a href="?tab=open" class="{% if tab == 'open' %}on{% endif %}">Open ({{ open_n }})</a><a href="?tab=resolved" class="{% if tab != 'open' %}on{% endif %}">Resolved</a></div>
 <div class="f-card">
   {% for c in cases %}
   <div class="f-row">
     <div class="f-grow"><div class="t">{{ c.reason }} <span class="f-chip">{{ c.get_kind_display }}</span> <span class="f-chip {% if c.status == 'open' %}warn{% elif c.status == 'refunded' %}ok{% else %}bad{% endif %}">{{ c.get_status_display|lower }}</span></div>
-      <div class="m">{{ c.code }} · R-{{ c.reader.pk }} · {{ c.reader.email }} · {{ c.processor }} · {{ c.created_at|date:"M j, h:i A" }}</div></div>
+      <div class="m">{{ c.code }} &#xb7; R-{{ c.reader.pk }} &#xb7; {{ c.reader.email }} &#xb7; {{ c.processor }} &#xb7; {{ c.created_at|date:"M j, h:i A" }}</div></div>
     <div class="amt">{{ c.amount_cents|money }}</div>
     <a class="f-btn sm ghost" href="{% url 'dashboard:finance_refund_case' c.pk %}">Review</a>
   </div>

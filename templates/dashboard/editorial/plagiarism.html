@@ -14,7 +14,7 @@
   <tr><th>Chapter</th><th>Overlap</th><th>Matches</th><th class="hide-mobile">Who was first</th><th></th></tr>
   {% for r in report.rows %}<tr><td><a href="{% url 'dashboard:editorial_book' story.pk %}?chapter={{ r.chapter.number }}">Ch. {{ r.chapter.number }}</a></td>
     <td><b class="{% if r.pct >= 40 %}pink{% endif %}">{{ r.pct }}%</b></td>
-    <td>{% if r.match %}<a href="{% url 'dashboard:editorial_book' r.match.story_id %}?chapter={{ r.match.number }}">{{ r.match.story.title|truncatechars:34 }} · ch. {{ r.match.number }}</a>{% endif %}</td>
+    <td>{% if r.match %}<a href="{% url 'dashboard:editorial_book' r.match.story_id %}?chapter={{ r.match.number }}">{{ r.match.story.title|truncatechars:34 }} &#xb7; ch. {{ r.match.number }}</a>{% endif %}</td>
     <td class="hide-mobile small">{% if r.ours_first %}This book{% else %}The other book{% endif %}</td>
     <td><a class="btn sm ghost" href="{% url 'dashboard:editorial_escalations' %}?story={{ story.pk }}&category=plagiarism">Escalate</a></td></tr>{% endfor %}
 </table></div>
@@ -23,7 +23,7 @@
 {% if text_result %}
 <div class="section-title"><h2>Pasted text</h2></div>
 {% if text_result.too_short %}<div class="card muted">Paste a longer passage.</div>
-{% elif text_result.rows %}<div class="card flush">{% for r in text_result.rows %}<a class="list-item" href="{% url 'dashboard:editorial_book' r.match.story_id %}?chapter={{ r.match.number }}"><div class="grow"><b>{{ r.match.story.title }}</b> · chapter {{ r.match.number }}</div><b>{{ r.pct }}%</b></a>{% endfor %}</div>
+{% elif text_result.rows %}<div class="card flush">{% for r in text_result.rows %}<a class="list-item" href="{% url 'dashboard:editorial_book' r.match.story_id %}?chapter={{ r.match.number }}"><div class="grow"><b>{{ r.match.story.title }}</b> &#xb7; chapter {{ r.match.number }}</div><b>{{ r.pct }}%</b></a>{% endfor %}</div>
 {% else %}<div class="card">No matches in the catalogue.</div>{% endif %}
 {% endif %}
 {% endblock %}

@@ -217,3 +217,35 @@ class ReferralReward(models.Model):
     bonus = models.PositiveIntegerField()
     referrals = models.PositiveIntegerField()
     claimed_at = models.DateTimeField(auto_now_add=True)
+
+
+class AccountDeletion(models.Model):
+    """A request to delete an account (Google Play / privacy law).
+
+    Most accounts are erased at once ([STATUS_DONE]). Accounts with a
+    contract, dramas or money still owed are switched off at once and wait
+    for staff to finish ([STATUS_REVIEW]); payment and contract records are
+    kept as the law requires, without the person's details."""
+
+    STATUS_REVIEW, STATUS_DONE = 'review', 'done'
+    STATUS_CHOICES = [(STATUS_REVIEW, 'Waiting for staff'), (STATUS_DONE, 'Deleted')]
+    SOURCE_CHOICES = [('app', 'App'), ('web', 'Website'), ('support', 'Support')]
+
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='deletions')
+    # SHA-256 of the email at request time, so support can confirm a request
+    # without keeping the address.
+    email_hash = models.CharField(max_length=64, db_index=True)
+    role = models.CharField(max_length=10, blank=True)
+    source = models.CharField(max_length=8, choices=SOURCE_CHOICES)
+    reason = models.TextField(blank=True, max_length=1000)
+    review_reasons = models.JSONField(default=list, blank=True)
+    status = models.CharField(max_length=8, choices=STATUS_CHOICES, db_index=True)
+    handled_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    requested_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['status', '-requested_at']
+
+    def __str__(self):
+        return f'Deletion #{self.pk} · {self.get_status_display()}'

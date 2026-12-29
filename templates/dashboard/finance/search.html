@@ -18,10 +18,10 @@
   {% for r in results %}
   <div class="f-row">
     <span class="f-chip gold" style="min-width:92px;text-align:center">{{ r.type }}</span>
-    <div class="f-grow"><div class="t">{{ r.title }}</div><div class="m">{{ r.meta }} · {{ r.when|date:"M j, Y" }}</div></div>
+    <div class="f-grow"><div class="t">{{ r.title }}</div><div class="m">{{ r.meta }} &#xb7; {{ r.when|date:"M j, Y" }}</div></div>
     <div class="amt">{{ r.cents|money }}</div>
   </div>
-  {% empty %}<div class="f-empty">Nothing matches “{{ q }}”.</div>{% endfor %}
+  {% empty %}<div class="f-empty">Nothing matches &#x201c;{{ q }}&#x201d;.</div>{% endfor %}
 </div>
 {% else %}<div class="f-card"><div class="f-empty">Type a name, email, ID (TX-, PO-, EX-, AU-, R-) or an amount.</div></div>{% endif %}
 {% endblock %}

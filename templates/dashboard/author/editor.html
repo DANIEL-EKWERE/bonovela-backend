@@ -13,9 +13,9 @@
   <div class="card flush">
     <input class="editor-title" type="text" name="title" maxlength="120" value="{{ form.title.value|default:'' }}" placeholder="Chapter {{ chapter.number }} title" style="border-radius:0">
     <div style="padding:0 16px">
-      <textarea class="editor-body" name="content" data-words="#words" data-range="{{ chapter_words.0 }}-{{ chapter_words.1 }}" data-draft placeholder="Start writing your chapter…">{{ form.content.value|default:'' }}</textarea>
+      <textarea class="editor-body" name="content" data-words="#words" data-range="{{ chapter_words.0 }}-{{ chapter_words.1 }}" data-draft placeholder="Start writing your chapter&#x2026;">{{ form.content.value|default:'' }}</textarea>
     </div>
-    <div class="hint" style="text-align:right;padding:10px 16px;background:var(--surface)"><span id="words">0</span> / {{ chapter_words.0|stringformat:'d' }}–{{ chapter_words.1|stringformat:'d' }} words · chapters must be in this range to publish</div>
+    <div class="hint" style="text-align:right;padding:10px 16px;background:var(--surface)"><span id="words">0</span> / {{ chapter_words.0|stringformat:'d' }}&#x2013;{{ chapter_words.1|stringformat:'d' }} words &#xb7; chapters must be in this range to publish</div>
     {% if form.content.errors %}<div class="notice bad" style="margin:0;border-radius:0">{{ form.content.errors|join:' ' }}</div>{% endif %}
   </div>
 

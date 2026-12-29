@@ -90,3 +90,122 @@ class ReferralTests(TestCase):
                                       'ref': self.ref.public_id})
         from apps.users.models import Referral
         self.assertTrue(Referral.objects.filter(referrer=self.ref, referred__email='web@example.com').exists())
+
+
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+class AccountDeletionTests(TestCase):
+    """The Google Play account-deletion link, the API and what gets kept."""
+
+    def setUp(self):
+        from django.core.cache import cache
+
+        from apps.catalog.models import Story
+        from apps.engagement.models import LibraryEntry
+        from apps.users.models import IPLog, User
+        from apps.wallet.models import Transaction
+        cache.clear()
+        self.User = User
+        self.user = User.objects.create_user(email='Ada@Example.com', username='ada', password='pink_reads27',
+                                             pen_name='Ada', role=User.ROLE_AUTHOR)
+        writer = User.objects.create_user(email='w@x.com', username='w', password='pink_reads27',
+                                          role=User.ROLE_AUTHOR)
+        self.book = Story.objects.create(author=writer, title='Some Book', is_signed=True)
+        self.draft = Story.objects.create(author=self.user, title='My Draft')
+        LibraryEntry.objects.create(user=self.user, story=self.book)
+        IPLog.objects.create(user=self.user, ip='1.2.3.4', first_event='login', last_event='login')
+        self.tx = Transaction.objects.create(user=self.user, kind=Transaction.KIND_TOP_UP, title='Top up',
+                                             coins=100, price_cents=105)
+
+    def _assert_erased(self):
+        from apps.catalog.models import Story
+        from apps.engagement.models import LibraryEntry
+        from apps.users.models import AccountDeletion, IPLog
+        from apps.wallet.models import Transaction
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+        self.assertTrue(self.user.email.endswith('@deleted.invalid'))
+        self.assertEqual(self.user.pen_name, 'Deleted user')
+        self.assertFalse(self.user.has_usable_password())
+        self.assertFalse(LibraryEntry.objects.filter(user=self.user).exists())
+        self.assertFalse(IPLog.objects.filter(user=self.user).exists())
+        self.assertFalse(Story.objects.filter(pk=self.draft.pk).exists())
+        self.assertTrue(Transaction.objects.filter(pk=self.tx.pk).exists())  # kept for the law, anonymised
+        rec = AccountDeletion.objects.get(user=self.user)
+        self.assertEqual(rec.status, AccountDeletion.STATUS_DONE)
+        self.assertNotIn('ada', rec.email_hash.lower())
+        # The email can be used for a new account again.
+        self.User.objects.create_user(email='ada@example.com', username='ada2', password='pink_reads27')
+
+    def test_public_page_and_email_confirmation(self):
+        from django.core import mail
+        self.assertContains(self.client.get('/account/delete/'), 'Delete your Bonovela account')
+        self.assertContains(self.client.get('/privacy/'), '/account/delete/')
+        r = self.client.post('/account/delete/', {'email': 'ada@example.com'})
+        self.assertContains(r, 'confirmation link')
+        self.assertEqual(len(mail.outbox), 1)
+        link = next(w for w in mail.outbox[0].body.split() if '/account/delete/' in w)
+        path = link.split('bonovela.com')[-1] if 'bonovela.com' in link else link[link.index('/account'):]
+        self.assertContains(self.client.get(path), 'Delete my account')
+        self.client.post(path, {'confirm': 'yes', 'reason': 'Too busy'})
+        self._assert_erased()
+        self.assertContains(self.client.get(path), 'expired or was already used')  # one-time link
+
+    def test_unknown_email_gets_same_answer_and_no_mail(self):
+        from django.core import mail
+        r = self.client.post('/account/delete/', {'email': 'nobody@example.com'})
+        self.assertContains(r, 'confirmation link')
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_api_needs_password_then_deletes(self):
+        from rest_framework.test import APIClient
+        c = APIClient()
+        c.force_authenticate(self.user)
+        self.assertEqual(c.post('/api/auth/delete-account/', {'password': 'wrong'}, format='json').status_code, 400)
+        r = c.post('/api/auth/delete-account/', {'password': 'pink_reads27'}, format='json')
+        self.assertEqual(r.data['status'], 'deleted')
+        self._assert_erased()
+        # The old login no longer works.
+        r = APIClient().post('/api/auth/token/', {'email': 'ada@example.com', 'password': 'pink_reads27'}, format='json')
+        self.assertNotEqual(r.status_code, 200)
+
+    def test_social_account_confirms_with_word(self):
+        from rest_framework.test import APIClient
+        self.user.set_unusable_password()
+        self.user.provider = 'google'
+        self.user.save()
+        c = APIClient()
+        c.force_authenticate(self.user)
+        self.assertEqual(c.post('/api/auth/delete-account/', {}, format='json').status_code, 400)
+        self.assertEqual(c.post('/api/auth/delete-account/', {'confirm': 'DELETE'}, format='json').data['status'],
+                         'deleted')
+
+    def test_signed_author_is_switched_off_and_queued_for_staff(self):
+        from rest_framework.test import APIClient
+
+        from apps.users.models import AccountDeletion
+        self.draft.is_signed = True
+        self.draft.save()
+        c = APIClient()
+        c.force_authenticate(self.user)
+        r = c.post('/api/auth/delete-account/', {'password': 'pink_reads27'}, format='json')
+        self.assertEqual(r.data['status'], 'review')
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+        rec = AccountDeletion.objects.get(user=self.user)
+        self.assertEqual(rec.status, AccountDeletion.STATUS_REVIEW)
+        self.assertIn('Has signed (contracted) books', rec.review_reasons)
+        # Staff finish it from Django admin.
+        from apps.users.deletion import delete_account
+        admin = self.User.objects.create_superuser(email='root@x.com', username='root', password='pink_reads27')
+        delete_account(self.user, source='app', handled_by=admin)
+        rec.refresh_from_db()
+        self.assertEqual(rec.status, AccountDeletion.STATUS_DONE)
+
+    def test_staff_cannot_self_delete(self):
+        from rest_framework.test import APIClient
+        se = self.User.objects.create_user(email='se@x.com', username='se', password='pink_reads27',
+                                           role=self.User.ROLE_SE)
+        c = APIClient()
+        c.force_authenticate(se)
+        self.assertEqual(c.post('/api/auth/delete-account/', {'password': 'pink_reads27'}, format='json').status_code,
+                         403)

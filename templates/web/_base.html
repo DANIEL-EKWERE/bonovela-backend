@@ -1,8 +1,8 @@
 {% load static %}<!doctype html>
 <html lang="en"><head>{% include 'dashboard/_theme.html' %}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}{{ story.display_title }}{% endblock %} · Bonovela</title>
+<title>{% block title %}{{ story.display_title }}{% endblock %} &#xb7; Bonovela</title>
 <meta name="description" content="{{ story.synopsis|truncatechars:150 }}">
-<meta property="og:title" content="{{ story.display_title }} · Bonovela"><meta property="og:description" content="{{ story.synopsis|truncatechars:150 }}"><meta property="og:url" content="{{ share_url }}">
+<meta property="og:title" content="{{ story.display_title }} &#xb7; Bonovela"><meta property="og:description" content="{{ story.synopsis|truncatechars:150 }}"><meta property="og:url" content="{{ share_url }}">
 {% if story.has_available_cover %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ story.cover.url }}">{% endif %}
 <link rel="icon" href="{% static 'img/app_icon.png' %}">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Lora:wght@400;600&display=swap" rel="stylesheet">

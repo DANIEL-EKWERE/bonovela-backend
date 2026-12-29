@@ -9,7 +9,7 @@
     <span class="avatar">{{ m.sender.display_name|first|upper }}</span>
     <div class="grow">
       <b>{{ m.title }}</b> <span class="chip grey">{{ m.get_kind_display }}</span>
-      <div class="hint">{{ m.sender.display_name }} → {% if m.recipient %}{{ m.recipient.display_name }}{% else %}all Senior Editors{% endif %} · {{ m.created_at|date:"M d H:i" }}</div>
+      <div class="hint">{{ m.sender.display_name }} &#x2192; {% if m.recipient %}{{ m.recipient.display_name }}{% else %}all Senior Editors{% endif %} &#xb7; {{ m.created_at|date:"M d H:i" }}</div>
       <p class="small" style="margin-top:4px;white-space:pre-line">{{ m.body }}</p>
     </div>
   </div>

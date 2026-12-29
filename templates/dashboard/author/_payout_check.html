@@ -1,4 +1,4 @@
-{# "Please Check Your Information": Submit → this dialog → YES, I am aware → Place withdrawal (or Save). #}
+{# "Please Check Your Information": Submit &#x2192; this dialog &#x2192; YES, I am aware &#x2192; Place withdrawal (or Save). #}
 <div class="sheet" id="payoutCheck"><div class="panel">
   <h2>Please Check Your Information</h2>
   <p class="hint" style="margin:6px 0 14px">We will send your payment to the account you provided. Please make sure all information is correct before submitting. If the transfer fails because of incorrect information, your request will be denied and you will need to request again next month.</p>
@@ -36,7 +36,7 @@
       item.className = 'list-item';
       item.innerHTML = '<div class="grow"><div class="hint"></div><b></b></div>';
       item.querySelector('.hint').textContent = label;
-      item.querySelector('b').textContent = value || '—';
+      item.querySelector('b').textContent = value || '\u2014';
       summary.append(item);
     }
     document.getElementById('checkStep1').hidden = false;

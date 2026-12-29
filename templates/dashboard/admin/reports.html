@@ -12,10 +12,10 @@
       <i class="ph ph-flag" style="font-size:22px;color:var(--primary)"></i>
       <div class="grow">
         <b>{{ r.reason }}</b>
-        <div class="hint">by {{ r.reporter.display_name }} · {{ r.created_at|date:"M d H:i" }}</div>
+        <div class="hint">by {{ r.reporter.display_name }} &#xb7; {{ r.created_at|date:"M d H:i" }}</div>
         <div class="small" style="margin-top:4px">
           {% if r.story %}Book: <b>{{ r.story.display_title }}</b>{% if r.story.is_removed %} <span class="chip grey">removed</span>{% endif %}{% endif %}
-          {% if r.reported_user %} · User: <b>{{ r.reported_user.display_name }}</b>{% if r.reported_user.is_suspended %} <span class="chip grey">suspended</span>{% endif %}{% endif %}
+          {% if r.reported_user %} &#xb7; User: <b>{{ r.reported_user.display_name }}</b>{% if r.reported_user.is_suspended %} <span class="chip grey">suspended</span>{% endif %}{% endif %}
         </div>
         {% if not r.is_resolved %}
         <form method="post" action="{% url 'dashboard:admin_report_action' r.pk %}" class="row wrap" style="gap:6px;margin-top:8px">{% csrf_token %}
@@ -26,7 +26,7 @@
         {% endif %}
       </div>
     </div>
-  {% empty %}<div style="padding:28px;text-align:center" class="muted">{% if tab == 'open' %}No open reports. 🎉{% else %}Nothing resolved yet.{% endif %}</div>{% endfor %}
+  {% empty %}<div style="padding:28px;text-align:center" class="muted">{% if tab == 'open' %}No open reports. &#x1f389;{% else %}Nothing resolved yet.{% endif %}</div>{% endfor %}
 </div>
 
 {% if hidden %}

@@ -19,9 +19,9 @@
 <div class="section-title"><h2>Promotion</h2><span class="chip solid">How to get my book promoted?</span></div>
 <div class="card">
   {% for p in promotions %}
-    <div class="row between" style="padding:6px 0"><span>{{ p.get_section_display }}</span><span class="small muted">{{ p.starts_at|date:"M d" }} – {{ p.ends_at|date:"M d" }} {% if p.is_active %}<span class="chip green">Live</span>{% endif %}</span></div>
+    <div class="row between" style="padding:6px 0"><span>{{ p.get_section_display }}</span><span class="small muted">{{ p.starts_at|date:"M d" }} &#x2013; {{ p.ends_at|date:"M d" }} {% if p.is_active %}<span class="chip green">Live</span>{% endif %}</span></div>
   {% empty %}
-    <p class="small muted"><i class="ph ph-info"></i> No promotions yet. Signed books that update steadily, keep chapters 600–1,000 words and get good reviews are picked by our editors.</p>
+    <p class="small muted"><i class="ph ph-info"></i> No promotions yet. Signed books that update steadily, keep chapters 600&#x2013;1,000 words and get good reviews are picked by our editors.</p>
   {% endfor %}
 </div>
 

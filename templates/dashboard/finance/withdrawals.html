@@ -1,7 +1,7 @@
 {% extends 'dashboard/finance/layout.html' %}{% load bv %}
 {% block title %}Withdrawals{% endblock %}
 {% block content %}
-<div class="f-head"><div><div class="f-eyebrow">Payments</div><h1>Withdrawal Management</h1><p>Withdrawals authors place from their Income page. They are never marked Paid on approval — a payout confirmation reference is required.</p></div></div>
+<div class="f-head"><div><div class="f-eyebrow">Payments</div><h1>Withdrawal Management</h1><p>Withdrawals authors place from their Income page. They are never marked Paid on approval &#x2014; a payout confirmation reference is required.</p></div></div>
 <div class="f-stats">
   <div class="f-stat"><div class="l">Minimum withdrawal</div><div class="v">{{ fs.minimum_payout_cents|money }}</div><div class="d">Enforced by the server</div></div>
   <div class="f-stat"><div class="l">Maximum single withdrawal</div><div class="v">{{ fs.max_withdrawal_cents|money }}</div><div class="d">Change in Finance Settings</div></div>

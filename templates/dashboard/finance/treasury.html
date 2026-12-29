@@ -6,7 +6,7 @@
 <div class="f-stats">
   <div class="f-stat hero"><div class="l">Total recorded revenue</div><div class="v">{{ t.gross|money }}</div><div class="d">All succeeded reader payments</div></div>
   <div class="f-stat"><div class="l">Total settled funds</div><div class="v">{{ t.settled_net|money }}</div><div class="d">Received in settlement accounts</div></div>
-  <div class="f-stat gold"><div class="l">Available treasury balance</div><div class="v">{{ t.available|money }}</div><div class="d">Settled − reserved − payables</div></div>
+  <div class="f-stat gold"><div class="l">Available treasury balance</div><div class="v">{{ t.available|money }}</div><div class="d">Settled &#x2212; reserved &#x2212; payables</div></div>
   <div class="f-stat"><div class="l">Reserved funds</div><div class="v">{{ t.reserved|money }}</div><div class="d">Not freely available</div></div>
   <div class="f-stat"><div class="l">Pending settlements</div><div class="v">{{ t.pending_settlement|money }}</div></div>
   <div class="f-stat"><div class="l">Total payables</div><div class="v">{{ t.payables|money }}</div><div class="d">Approved, awaiting payout</div></div>
@@ -18,13 +18,13 @@
 <div class="f-card" style="margin-bottom:16px"><div class="h"><div><h2>Treasury accounts</h2><div style="font-size:12.5px;color:var(--f-muted)">Recorded ledger balance vs the latest balance verified against a bank or provider statement.</div></div></div>
   <div class="f-scroll"><table class="f-table"><tr><th>Account</th><th>Type</th><th class="num">Recorded balance</th><th class="num">Verified balance</th><th class="num">Difference</th></tr>
   {% for a in accounts %}<tr><td><b>{{ a.name }}</b><div style="font-size:12px;color:var(--f-muted)">{{ a.desc }}</div></td><td><span class="f-chip">{{ a.type }}</span></td><td class="num">{{ a.recorded|money }}</td>
-    <td class="num">{% if a.verified %}{{ a.verified.cents|money }}<div style="font-size:11px;color:var(--f-muted)">{{ a.verified.as_of|date:'d M Y' }} · {{ a.verified.statement_ref }}</div>{% else %}<span style="color:var(--f-muted)">Not yet verified</span>{% endif %}</td>
-    <td class="num">{% if a.difference is None %}—{% elif a.difference == 0 %}<span class="f-chip ok">Matches</span>{% else %}<span class="f-chip bad">{{ a.difference|signed }}</span>{% endif %}</td></tr>{% endfor %}</table></div></div>
-<div class="f-card"><div class="h"><div><h2>Treasury transaction history</h2><div style="font-size:12.5px;color:var(--f-muted)">Settled funds, line by line, with the previous and new balance. Lines are built from recorded settlements, payouts, expenses and refunds — corrections are new entries.</div></div></div>
+    <td class="num">{% if a.verified %}{{ a.verified.cents|money }}<div style="font-size:11px;color:var(--f-muted)">{{ a.verified.as_of|date:'d M Y' }} &#xb7; {{ a.verified.statement_ref }}</div>{% else %}<span style="color:var(--f-muted)">Not yet verified</span>{% endif %}</td>
+    <td class="num">{% if a.difference is None %}&#x2014;{% elif a.difference == 0 %}<span class="f-chip ok">Matches</span>{% else %}<span class="f-chip bad">{{ a.difference|signed }}</span>{% endif %}</td></tr>{% endfor %}</table></div></div>
+<div class="f-card"><div class="h"><div><h2>Treasury transaction history</h2><div style="font-size:12.5px;color:var(--f-muted)">Settled funds, line by line, with the previous and new balance. Lines are built from recorded settlements, payouts, expenses and refunds &#x2014; corrections are new entries.</div></div></div>
   <div class="f-scroll"><table class="f-table"><tr><th>Date</th><th>Treasury txn</th><th>Description</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Previous</th><th class="num">New balance</th><th>Reference</th></tr>
   {% for l in journal %}<tr><td style="white-space:nowrap">{{ l.when|date:'d M Y, H:i' }}</td><td><div style="font-family:ui-monospace,monospace;font-size:13px">{{ l.code }}</div><div style="font-size:12px;color:var(--f-muted)">{{ l.kind }}</div></td>
     <td>{{ l.desc }}<div style="font-size:12px;color:var(--f-muted)">{{ l.ref }}</div></td><td class="num">{% if l.debit %}{{ l.debit|money }}{% endif %}</td><td class="num">{% if l.credit %}{{ l.credit|money }}{% endif %}</td>
-    <td class="num" style="color:var(--f-muted)">{{ l.previous|money }}</td><td class="num"><b>{{ l.balance|money }}</b></td><td style="font-size:12.5px">{{ l.officer|default:'—' }}</td></tr>{% empty %}<tr><td colspan="8" class="f-empty">No settled funds yet. Record a settlement when a store or provider pays out.</td></tr>{% endfor %}</table></div></div>
+    <td class="num" style="color:var(--f-muted)">{{ l.previous|money }}</td><td class="num"><b>{{ l.balance|money }}</b></td><td style="font-size:12.5px">{{ l.officer|default:'&#x2014;' }}</td></tr>{% empty %}<tr><td colspan="8" class="f-empty">No settled funds yet. Record a settlement when a store or provider pays out.</td></tr>{% endfor %}</table></div></div>
 {% if can_record %}
 <div class="f-sheet" id="verify"><div class="p"><h2>Record verified balance</h2><form method="post">{% csrf_token %}<input type="hidden" name="action" value="verify">
   <label class="f-field"><span>Account</span><select name="account">{% for a in accounts %}<option value="{{ a.key }}">{{ a.name }}</option>{% endfor %}</select></label>

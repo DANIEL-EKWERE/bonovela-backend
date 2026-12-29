@@ -47,6 +47,14 @@ services:
       # Optional: written AI completion reviews.
       - key: ANTHROPIC_API_KEY
         sync: false
+      # In-app purchases (RevenueCat secret key sk_… and webhook auth value).
+      - key: REVENUECAT_SECRET_KEY
+        sync: false
+      - key: REVENUECAT_WEBHOOK_AUTH
+        sync: false
+      # Google Sign-In client IDs, comma-separated.
+      - key: GOOGLE_CLIENT_IDS
+        sync: false
       - key: SEED_DEMO
         value: "false"
 

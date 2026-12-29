@@ -11,7 +11,7 @@
   <div class="f-row">
     <span class="f-ico" style="font-weight:700;font-size:12px">{{ m.user.display_name|slice:":2"|upper }}</span>
     <div class="f-grow"><div class="t">{{ m.user.display_name }}{% if m.pk == me.pk %} <span class="f-chip">You</span>{% endif %}</div>
-      <div class="m">{{ m.user.email }}{% if m.last_active %} · Active {{ m.last_active|date:"M j, h:i A" }}{% endif %}</div></div>
+      <div class="m">{{ m.user.email }}{% if m.last_active %} &#xb7; Active {{ m.last_active|date:"M j, h:i A" }}{% endif %}</div></div>
     {% if can_manage and m.pk != me.pk %}
       <form method="post" style="display:flex;gap:6px;align-items:center">{% csrf_token %}<input type="hidden" name="member" value="{{ m.pk }}">
         <select name="role" onchange="this.form.querySelector('[value=role]').click()" style="width:auto">{% for k, l in roles %}<option value="{{ k }}" {% if m.role == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
@@ -26,7 +26,7 @@
   <div class="h"><h2>What each role can do</h2></div>
   <table class="f-table">
     <tr><th>Permission</th>{% for k, l in roles %}<th style="text-align:center">{{ l }}</th>{% endfor %}</tr>
-    {% for label, cells in perms %}<tr><td>{{ label }}</td>{% for ok in cells %}<td style="text-align:center">{% if ok %}<i class="ph-bold ph-check" style="color:var(--f-success)"></i>{% else %}<span style="color:var(--f-muted)">—</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+    {% for label, cells in perms %}<tr><td>{{ label }}</td>{% for ok in cells %}<td style="text-align:center">{% if ok %}<i class="ph-bold ph-check" style="color:var(--f-success)"></i>{% else %}<span style="color:var(--f-muted)">&#x2014;</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
   </table>
 </div>
 

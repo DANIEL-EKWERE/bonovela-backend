@@ -1864,7 +1864,7 @@ class AuthorCorrectionsTests(TestCase):
         self.client.force_login(thief)
         r = self.client.get(f'/author/stories/{copied.pk}/signing/')
         self.assertContains(r, 'Originality screening failed')
-        self.assertContains(r, '“The Original”, Chapter 5')
+        self.assertContains(r, '&#x201c;The Original&#x201d;, Chapter 5')
         self.assertRedirects(self.client.get(f'/author/stories/{copied.pk}/contract/'),
                              f'/author/stories/{copied.pk}/signing/')
         api = APIClient()

@@ -15,7 +15,7 @@
         <input type="text" name="last_name" value="{{ data.last_name }}" autocomplete="family-name" maxlength="150" required></label>
     </div>
     {% if errors.name %}<p class="hint" style="color:var(--bad-fg);margin:-8px 0 12px">{{ errors.name }}</p>{% endif %}
-    <label class="field"><span class="label">Pen name <span class="hint" style="display:inline">(optional — shown to readers)</span></span>
+    <label class="field"><span class="label">Pen name <span class="hint" style="display:inline">(optional &#x2014; shown to readers)</span></span>
       <input type="text" name="pen_name" value="{{ data.pen_name }}" maxlength="60">
       </label>
     <label class="field"><span class="label">Email address</span>
@@ -23,7 +23,7 @@
       {% if errors.email %}<span class="hint" style="color:var(--bad-fg)">{{ errors.email }}{% if 'sign in' in errors.email %} <a class="pink" href="{% url 'dashboard:login' %}">Sign in</a>{% endif %}</span>{% endif %}</label>
     <label class="field"><span class="label">Password</span>
       <input type="password" name="password" autocomplete="new-password" minlength="6" maxlength="18" required>
-      <span class="hint" {% if errors.password %}style="color:var(--bad-fg)"{% endif %}>{{ errors.password|default:'6–18 characters with letters and numbers; underscore is the only symbol allowed.' }}</span></label>
+      <span class="hint" {% if errors.password %}style="color:var(--bad-fg)"{% endif %}>{{ errors.password|default:'6&#x2013;18 characters with letters and numbers; underscore is the only symbol allowed.' }}</span></label>
     <label class="field"><span class="label">Confirm password</span>
       <input type="password" name="password2" autocomplete="new-password" required>
       {% if errors.password2 %}<span class="hint" style="color:var(--bad-fg)">{{ errors.password2 }}</span>{% endif %}</label>

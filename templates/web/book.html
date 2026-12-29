@@ -17,7 +17,7 @@
 </div>
 <h2>Synopsis</h2>
 <div id="syn" style="white-space:pre-line;max-height:7.2em;overflow:hidden">{{ story.synopsis }}</div>
-<a href="#" style="color:var(--pink);font-size:14px" onclick="const s=document.getElementById('syn');const o=s.style.maxHeight!=='none';s.style.maxHeight=o?'none':'7.2em';this.textContent=o?'Less ▲':'…More ▼';return false">…More ▼</a>
+<a href="#" style="color:var(--pink);font-size:14px" onclick="const s=document.getElementById('syn');const o=s.style.maxHeight!=='none';s.style.maxHeight=o?'none':'7.2em';this.textContent=o?'Less &#x25b2;':'&#x2026;More &#x25bc;';return false">&#x2026;More &#x25bc;</a>
 <div style="margin-top:12px">{% for t in tags %}<span class="chip">{{ t.name }}</span>{% endfor %}</div>
 
 <h2>Chapters</h2>

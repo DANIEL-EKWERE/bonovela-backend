@@ -1,7 +1,7 @@
 {% extends 'dashboard/marketing/layout.html' %}{% load bv %}
 {% block title %}Reports & ROAS{% endblock %}
 {% block content %}
-<div class="f-head"><div><div class="f-eyebrow">Insights</div><h1>Reports and ROAS</h1><p>Only verified, successful payments count as revenue · {{ range_label }}</p></div>{% include 'dashboard/marketing/_range.html' %}</div>
+<div class="f-head"><div><div class="f-eyebrow">Insights</div><h1>Reports and ROAS</h1><p>Only verified, successful payments count as revenue &#xb7; {{ range_label }}</p></div>{% include 'dashboard/marketing/_range.html' %}</div>
 {% if not t.spend_cents %}{% include 'dashboard/marketing/_no_ads.html' %}{% endif %}
 <div class="f-stats">
   <div class="f-stat tint"><div class="l">Advertising expenditure</div><div class="v">{{ t.spend_cents|money0 }}</div></div>
@@ -19,5 +19,5 @@
   <thead><tr><th>Name</th><th class="num">Spend</th><th class="num">Revenue</th><th class="num">ROAS</th><th class="num">CPC</th><th class="num">Cost / install</th><th class="num">Cost / registration</th><th class="num">Cost / paying reader</th></tr></thead>
   <tbody>{% for r in rows %}<tr><td style="font-weight:500">{{ r.name }}</td><td class="num">{{ r.spend_cents|money0 }}</td><td class="num">{{ r.revenue_cents|money0 }}</td><td class="num">{{ r.roas|roas }}</td><td class="num">{{ r.cpc|cents }}</td><td class="num">{{ r.cpi|cents }}</td><td class="num">{{ r.cpr|cents }}</td><td class="num">{{ r.cpp|cents }}</td></tr>{% empty %}<tr><td colspan="8"><div class="f-empty">Nothing to report yet.</div></td></tr>{% endfor %}</tbody>
 </table>
-<div class="f-note">Totals: {{ t.clicks|floatformat:'0g' }} clicks · {{ t.installs|floatformat:'0g' }} installs · {{ t.registrations|floatformat:'0g' }} registrations · {{ t.paying|floatformat:'0g' }} paying readers.</div></div>
+<div class="f-note">Totals: {{ t.clicks|floatformat:'0g' }} clicks &#xb7; {{ t.installs|floatformat:'0g' }} installs &#xb7; {{ t.registrations|floatformat:'0g' }} registrations &#xb7; {{ t.paying|floatformat:'0g' }} paying readers.</div></div>
 {% endblock %}

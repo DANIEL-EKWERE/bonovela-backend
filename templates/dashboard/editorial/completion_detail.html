@@ -1,14 +1,14 @@
 {% extends 'dashboard/base.html' %}{% load bv %}
-{% block title %}Completion · {{ app.story.title }}{% endblock %}
+{% block title %}Completion &#xb7; {{ app.story.title }}{% endblock %}
 {% block back %}<a class="back" href="{% url 'dashboard:editorial_completion' %}"><i class="ph ph-caret-left"></i></a>{% endblock %}
 {% block heading %}<span class="truncate" style="display:block">{{ app.story.title }}</span>{% endblock %}
 {% block actions %}<span class="chip gold">{{ app.get_status_display }}</span>{% endblock %}
 {% block content %}
 <div class="grid cols-4">
   <div class="kpi"><div class="l">Chapters</div><div class="v">{{ a.chapters }}</div><div class="d">{{ a.avg_words|compact }} words on average</div></div>
-  <div class="kpi"><div class="l">Words</div><div class="v">{{ a.words|compact }}</div><div class="d">{{ a.shortest }}–{{ a.longest }} per chapter</div></div>
-  <div class="kpi"><div class="l">Writing span</div><div class="v">{{ a.span_days }}d</div><div class="d">{{ a.per_week }} chapters/week · longest gap {{ a.longest_gap }}d</div></div>
-  <div class="kpi {% if a.verdict == 'not_ready' %}alert{% endif %}"><div class="l">Verdict</div><div class="v">{% if a.verdict == 'ready' %}Ready{% elif a.verdict == 'review' %}Check warnings{% else %}Not ready{% endif %}</div><div class="d">{{ a.fails }} fail · {{ a.warns }} warning{{ a.warns|pluralize }}</div></div>
+  <div class="kpi"><div class="l">Words</div><div class="v">{{ a.words|compact }}</div><div class="d">{{ a.shortest }}&#x2013;{{ a.longest }} per chapter</div></div>
+  <div class="kpi"><div class="l">Writing span</div><div class="v">{{ a.span_days }}d</div><div class="d">{{ a.per_week }} chapters/week &#xb7; longest gap {{ a.longest_gap }}d</div></div>
+  <div class="kpi {% if a.verdict == 'not_ready' %}alert{% endif %}"><div class="l">Verdict</div><div class="v">{% if a.verdict == 'ready' %}Ready{% elif a.verdict == 'review' %}Check warnings{% else %}Not ready{% endif %}</div><div class="d">{{ a.fails }} fail &#xb7; {{ a.warns }} warning{{ a.warns|pluralize }}</div></div>
 </div>
 <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:12px" id="cGrid">
   <div class="stack">
@@ -16,8 +16,8 @@
         <form method="post">{% csrf_token %}<button class="btn sm outline" name="action" value="analyse"><i class="ph ph-magnifying-glass"></i>{% if app.analysed_at %}Re-run{% else %}Run{% endif %}{% if ai_enabled %} with AI{% endif %}</button></form></div>
       {% if not app.analysed_at %}<p class="hint" style="margin-top:4px">Preview: not saved yet.</p>{% endif %}
       {% for c in a.checks %}<div class="check {{ c.status }}"><i class="ph-fill {% if c.status == 'pass' %}ph-check-circle{% elif c.status == 'warn' %}ph-warning-circle{% else %}ph-x-circle{% endif %}"></i><div><b class="small">{{ c.label }}</b><div class="hint">{{ c.detail }}</div></div></div>{% endfor %}
-      {% if a.plagiarism_hits %}<a class="small pink" href="{% url 'dashboard:editorial_plagiarism' %}?book={{ app.story.pk }}">Open in Plagiarism Checker ›</a>{% endif %}
-      {% if a.duplicate_pairs %}<a class="small pink" href="{% url 'dashboard:editorial_duplicates' %}?book={{ app.story.pk }}" style="margin-left:10px">Open in Duplicate Detector ›</a>{% endif %}
+      {% if a.plagiarism_hits %}<a class="small pink" href="{% url 'dashboard:editorial_plagiarism' %}?book={{ app.story.pk }}">Open in Plagiarism Checker &#x203a;</a>{% endif %}
+      {% if a.duplicate_pairs %}<a class="small pink" href="{% url 'dashboard:editorial_duplicates' %}?book={{ app.story.pk }}" style="margin-left:10px">Open in Duplicate Detector &#x203a;</a>{% endif %}
     </div>
     {% if app.message %}<div class="card"><div class="hint">Author's message</div><p style="white-space:pre-line">{{ app.message }}</p></div>{% endif %}
   </div>
@@ -31,7 +31,7 @@
       <h3 style="margin-bottom:8px">Decision</h3>
       {% if app.reviewer %}<p class="small">Editor: <b>{{ app.reviewer.display_name }}</b>{% if app.reviewer_note %}: {{ app.reviewer_note }}{% endif %}</p>{% endif %}
       {% if app.status == 'pending' or app.status == 'recommended' %}
-        <p class="small muted" style="margin-bottom:8px">{{ app.story.author.pen_name|default:app.story.author.display_name }} · {% if app.story.is_short %}Short Story{% else %}Long Story{% endif %} · {{ app.story.total_words|stringformat:'d' }} published words · requested {{ app.created_at|date:"M d, Y H:i" }}</p>
+        <p class="small muted" style="margin-bottom:8px">{{ app.story.author.pen_name|default:app.story.author.display_name }} &#xb7; {% if app.story.is_short %}Short Story{% else %}Long Story{% endif %} &#xb7; {{ app.story.total_words|stringformat:'d' }} published words &#xb7; requested {{ app.created_at|date:"M d, Y H:i" }}</p>
         <label class="field"><span class="label">Feedback for the author <span class="hint" style="display:inline">(required to return)</span></span><textarea name="note" rows="3"></textarea></label>
         <div class="grid cols-2"><button class="btn outline" name="action" value="changes" onclick="if(!this.form.note.value.trim()){alert('Write feedback for the author when returning a request.');return false}return confirm('Return this completion request to the author?')">Return for Revision</button><button class="btn" name="action" value="approve" onclick="return confirm('Approve completion? The book becomes Completed and the author is notified.')">Approve Completion</button></div>
       {% else %}<p class="muted small">Decided{% if app.decided_by %} by {{ app.decided_by.display_name }}{% endif %}.{% if app.bonus_cents %} Bonus {{ app.bonus_cents|money }}.{% endif %}</p>{% endif %}

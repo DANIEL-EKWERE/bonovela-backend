@@ -47,8 +47,8 @@
     <div class="head"><div><h2>Featured This Week</h2><div class="mu">Editor's Picks</div></div></div>
     <div class="picks">{% for b in picks %}<div class="wide">
       <a class="card" href="{% url 'dashboard:public_book' b.slug %}" style="width:110px;flex:none"><div class="cv">{% if b.has_available_cover %}<img src="{{ b.cover.url }}" alt="">{% else %}{{ b.display_title }}{% endif %}</div></a>
-      <div style="min-width:0"><b style="font-size:16px">{{ b.display_title }}</b><div class="card"><div class="tags">{% for t in b.tags.all|slice:":3" %}{{ t.name }}{% if not forloop.last %} · {% endif %}{% endfor %}</div></div>
-        <p>{{ b.synopsis }}</p><div class="meta mu" style="font-size:12px;margin-bottom:8px"><span class="star">★</span> {{ b.rating }} · {{ b.views|compact }} views</div>
+      <div style="min-width:0"><b style="font-size:16px">{{ b.display_title }}</b><div class="card"><div class="tags">{% for t in b.tags.all|slice:":3" %}{{ t.name }}{% if not forloop.last %} &#xb7; {% endif %}{% endfor %}</div></div>
+        <p>{{ b.synopsis }}</p><div class="meta mu" style="font-size:12px;margin-bottom:8px"><span class="star">&#x2605;</span> {{ b.rating }} &#xb7; {{ b.views|compact }} views</div>
         <a class="btn sm" href="{% url 'dashboard:public_book' b.slug %}">Read</a></div>
     </div>{% endfor %}</div>
   </section>
@@ -62,7 +62,7 @@
 
   {% if shorts %}
   <section>
-    <div class="head"><div><h2>Short Stories</h2><div class="mu">Complete stories you can finish in one sitting</div></div><a class="more" href="{% url 'dashboard:public_browse' %}?kind=shorts">More ›</a></div>
+    <div class="head"><div><h2>Short Stories</h2><div class="mu">Complete stories you can finish in one sitting</div></div><a class="more" href="{% url 'dashboard:public_browse' %}?kind=shorts">More &#x203a;</a></div>
     <div class="grid six">{% for b in shorts %}{% include 'web/_card.html' %}{% endfor %}</div>
   </section>
   {% endif %}
@@ -84,7 +84,7 @@
   <section>
     <div class="head"><h2>You Might Like</h2></div>
     <div class="grid" id="mightLike"></div>
-    <div id="mightMore" class="mu" style="text-align:center;padding:18px">Loading…</div>
+    <div id="mightMore" class="mu" style="text-align:center;padding:18px">Loading&#x2026;</div>
   </section>
 </main>
 {% endblock %}
@@ -111,7 +111,7 @@
     let offset = 0, busy = false;
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
     const fmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : n;
-    const card = (b) => `<a class="card" href="/book/${encodeURIComponent(b.slug)}/"><div class="cv">${b.cover_url ? `<img src="${esc(b.cover_url)}" alt="" loading="lazy">` : esc(b.title)}</div><b>${esc(b.title)}</b><div class="tags">${esc((b.tags || []).slice(0, 3).join(' · ') || b.genre)}</div><div class="meta"><span class="star">★</span> ${esc(b.rating)} · ${fmt(b.views)} views</div></a>`;
+    const card = (b) => `<a class="card" href="/book/${encodeURIComponent(b.slug)}/"><div class="cv">${b.cover_url ? `<img src="${esc(b.cover_url)}" alt="" loading="lazy">` : esc(b.title)}</div><b>${esc(b.title)}</b><div class="tags">${esc((b.tags || []).slice(0, 3).join(' \u00b7 ') || b.genre)}</div><div class="meta"><span class="star">\u2605</span> ${esc(b.rating)} \u00b7 ${fmt(b.views)} views</div></a>`;
     const load = async () => {
       if (busy || offset === null) return;
       busy = true;

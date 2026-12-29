@@ -9,7 +9,7 @@
 {% for i in integrations %}{% include 'dashboard/marketing/_connection.html' with key=i.key name=i.name api=i.api conn=i.conn can_setup=can_settings %}{% endfor %}
 
 {% elif tab == 'segments' %}
-<div class="f-card"><div class="h"><div><h2>Segment rules</h2><p>Reader segments A–H update as soon as you save.</p></div></div><div class="b">
+<div class="f-card"><div class="h"><div><h2>Segment rules</h2><p>Reader segments A&#x2013;H update as soon as you save.</p></div></div><div class="b">
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="segments">
   <div class="m-two">
     <label class="f-field"><span>C. Former paying: no purchase for</span><div class="f-suffix"><input type="number" name="paying_lapse_days" value="{{ cfg.paying_lapse_days }}" min="1" {% if not can_settings %}disabled{% endif %}><span>days</span></div></label>
@@ -41,11 +41,11 @@
   <div class="f-scroll"><table class="f-table"><thead><tr><th>Person</th><th>Role</th><th>Last active</th><th></th></tr></thead><tbody>
   {% for m in members %}<tr><td><div style="font-weight:500">{{ m.user.display_name }}</div><div class="m">{{ m.user.email }}</div></td>
     <td>{% if can_team and m.user != user %}<form method="post" style="display:flex;gap:6px">{% csrf_token %}<input type="hidden" name="action" value="set_role"><input type="hidden" name="id" value="{{ m.pk }}"><select name="role" onchange="this.form.submit()" style="width:auto">{% for k, l in roles %}<option value="{{ k }}" {% if k == m.role %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></form>{% else %}{{ m.get_role_display }}{% endif %}</td>
-    <td>{{ m.last_active|date:'d M Y, H:i'|default:'—' }}</td>
+    <td>{{ m.last_active|date:'d M Y, H:i'|default:'&#x2014;' }}</td>
     <td>{% if can_team and m.user != user %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_member"><input type="hidden" name="id" value="{{ m.pk }}"><button class="f-btn danger sm" onclick="return confirm('Remove {{ m.user.email }} from Marketing?')">Remove</button></form>{% endif %}</td></tr>{% endfor %}
   </tbody></table></div></div>
 <div class="f-card f-scroll"><div class="h"><h2>What each role can do</h2></div><table class="f-table"><thead><tr><th>Permission</th>{% for k, l in roles %}<th style="text-align:center">{{ l }}</th>{% endfor %}</tr></thead><tbody>
-  {% for label, allowed in permissions %}<tr><td>{{ label }}</td>{% for k, l in roles %}<td style="text-align:center">{% if k in allowed %}<i class="ph ph-check" style="color:var(--f-success)"></i>{% else %}<span style="color:var(--f-muted)">—</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  {% for label, allowed in permissions %}<tr><td>{{ label }}</td>{% for k, l in roles %}<td style="text-align:center">{% if k in allowed %}<i class="ph ph-check" style="color:var(--f-success)"></i>{% else %}<span style="color:var(--f-muted)">&#x2014;</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
 </tbody></table></div>
 {% if can_team %}<div class="f-sheet" id="addMember"><div class="p"><h2>Add to Marketing</h2><form method="post">{% csrf_token %}<input type="hidden" name="action" value="add_member">
   <label class="f-field"><span>Email of their Bonovela account</span><input type="email" name="email" required></label>
@@ -59,7 +59,7 @@
 
 {% else %}
 <div class="f-card f-scroll"><div class="h"><div><h2>Audit log</h2><p>Every marketing change, written once and never edited.</p></div></div><table class="f-table"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Category</th><th>Reference</th></tr></thead><tbody>
-  {% for a in audit %}<tr><td style="white-space:nowrap">{{ a.created_at|date:'d M Y, H:i' }}</td><td>{{ a.actor_label }}</td><td>{{ a.action }}</td><td><span class="f-chip">{{ a.category }}</span></td><td class="m">{{ a.reference|default:'—' }}</td></tr>{% empty %}<tr><td colspan="5"><div class="f-empty">Nothing recorded yet.</div></td></tr>{% endfor %}
+  {% for a in audit %}<tr><td style="white-space:nowrap">{{ a.created_at|date:'d M Y, H:i' }}</td><td>{{ a.actor_label }}</td><td>{{ a.action }}</td><td><span class="f-chip">{{ a.category }}</span></td><td class="m">{{ a.reference|default:'&#x2014;' }}</td></tr>{% empty %}<tr><td colspan="5"><div class="f-empty">Nothing recorded yet.</div></td></tr>{% endfor %}
 </tbody></table></div>
 {% endif %}
 {% endblock %}

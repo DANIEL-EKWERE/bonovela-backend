@@ -13,10 +13,10 @@
 <form method="get" class="f-card" style="margin-bottom:20px"><div class="b" style="display:flex;gap:8px;flex-wrap:wrap">
   <input type="search" name="q" value="{{ q }}" placeholder="Find reader: email or reader ID (R-123)" style="flex:1;min-width:220px"><button class="f-btn ghost">Find reader</button></div>
   {% if q %}{% if found %}
-    <div class="f-row"><div class="f-grow"><div class="t">{{ found.email }} · R-{{ found.pk }}</div><div class="m">Their latest payments and coin movements</div></div></div>
-    {% for t in found_payments %}<div class="f-row"><div class="f-grow"><div class="t">{{ t.title }}</div><div class="m">TX-{{ t.pk }} · {{ t.get_kind_display }} · {{ t.created_at|date:"M j, h:i A" }}</div></div><div class="amt">{% if t.price_cents %}{{ t.price_cents|money }}{% else %}{{ t.coins }} coins{% endif %}</div></div>
+    <div class="f-row"><div class="f-grow"><div class="t">{{ found.email }} &#xb7; R-{{ found.pk }}</div><div class="m">Their latest payments and coin movements</div></div></div>
+    {% for t in found_payments %}<div class="f-row"><div class="f-grow"><div class="t">{{ t.title }}</div><div class="m">TX-{{ t.pk }} &#xb7; {{ t.get_kind_display }} &#xb7; {{ t.created_at|date:"M j, h:i A" }}</div></div><div class="amt">{% if t.price_cents %}{{ t.price_cents|money }}{% else %}{{ t.coins }} coins{% endif %}</div></div>
     {% empty %}<div class="f-empty">No payments on this account.</div>{% endfor %}
-  {% else %}<div class="f-empty">No reader matches “{{ q }}”.</div>{% endif %}{% endif %}
+  {% else %}<div class="f-empty">No reader matches &#x201c;{{ q }}&#x201d;.</div>{% endif %}{% endif %}
 </form>
 <div class="f-tabs"><a href="?tab=open" class="{% if tab == 'open' %}on{% endif %}">Open ({{ open_n }})</a><a href="?tab=resolved" class="{% if tab != 'open' %}on{% endif %}">Resolved</a></div>
 <div class="f-card">
@@ -24,10 +24,10 @@
   <div class="f-row" style="align-items:flex-start;flex-wrap:wrap">
     <div class="f-grow" style="min-width:240px">
       <div class="t"><span class="f-chip">{{ t.get_category_display }}</span> <span class="f-chip {% if t.issue == 'not_delivered' %}warn{% elif t.issue == 'credited' %}ok{% else %}bad{% endif %}">{{ t.get_issue_display }}</span></div>
-      <div style="margin:6px 0">“{{ t.message }}”</div>
-      <div class="m">{{ t.code }} · R-{{ t.reader.pk }} · {{ t.reader.email }} · {{ t.created_at|date:"M j, h:i A" }}{% if t.payment_ref %} · ref {{ t.payment_ref }}{% endif %}</div>
+      <div style="margin:6px 0">&#x201c;{{ t.message }}&#x201d;</div>
+      <div class="m">{{ t.code }} &#xb7; R-{{ t.reader.pk }} &#xb7; {{ t.reader.email }} &#xb7; {{ t.created_at|date:"M j, h:i A" }}{% if t.payment_ref %} &#xb7; ref {{ t.payment_ref }}{% endif %}</div>
       <div class="m">Recent payments: {% for p in t.payments %}TX-{{ p.pk }} {{ p.title }} ({{ p.price_cents|money }}){% if not forloop.last %}, {% endif %}{% empty %}none recorded{% endfor %}</div>
-      {% if t.status == 'resolved' %}<div class="m" style="margin-top:4px"><b>{{ t.resolution }}</b> · {{ t.resolved_by.display_name }}</div>{% endif %}
+      {% if t.status == 'resolved' %}<div class="m" style="margin-top:4px"><b>{{ t.resolution }}</b> &#xb7; {{ t.resolved_by.display_name }}</div>{% endif %}
     </div>
     {% if t.status == 'open' and can_act %}
     <form method="post" style="display:grid;gap:6px;grid-template-columns:repeat(3,90px) auto;align-items:end">{% csrf_token %}<input type="hidden" name="ticket" value="{{ t.pk }}">

@@ -1,5 +1,5 @@
 {% extends 'web/_site.html' %}{% load bv %}
-{% block title %}Rankings · Bonovela{% endblock %}
+{% block title %}Rankings &#xb7; Bonovela{% endblock %}
 {% block style %}
   .rank { display: flex; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--bd); }
   .rank .n { width: 34px; text-align: center; font: 700 20px 'Playfair Display', serif; color: var(--mu); flex: none; } .rank .n.top { color: var(--pink); }
@@ -16,7 +16,7 @@
     {% for b in rows %}<a class="rank" href="{% url 'dashboard:public_book' b.slug %}">
       <span class="n {% if forloop.counter <= 3 %}top{% endif %}">{{ forloop.counter }}</span>
       <span class="cv">{% if b.has_available_cover %}<img src="{{ b.cover.url }}" alt="" loading="lazy">{% endif %}</span>
-      <span style="min-width:0;flex:1"><b>{{ b.display_title }}</b><div class="mu" style="font-size:12px">{{ b.author.display_name }}{% if b.genre %} · {{ b.genre.name }}{% endif %} · <span class="star">★</span> {{ b.rating }} · {{ b.views|compact }} views</div><p>{{ b.synopsis }}</p></span>
+      <span style="min-width:0;flex:1"><b>{{ b.display_title }}</b><div class="mu" style="font-size:12px">{{ b.author.display_name }}{% if b.genre %} &#xb7; {{ b.genre.name }}{% endif %} &#xb7; <span class="star">&#x2605;</span> {{ b.rating }} &#xb7; {{ b.views|compact }} views</div><p>{{ b.synopsis }}</p></span>
     </a>{% empty %}<p class="mu">No stories in this ranking yet.</p>{% endfor %}
   </section>
 </main>

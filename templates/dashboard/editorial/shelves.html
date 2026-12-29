@@ -30,7 +30,7 @@
         <button class="icon-btn" name="action" value="up" title="Move up" {% if forloop.first %}disabled{% endif %}><i class="ph ph-arrow-up"></i></button>
         <button class="icon-btn" name="action" value="down" title="Move down" {% if forloop.last %}disabled{% endif %}><i class="ph ph-arrow-down"></i></button>
       </form>
-    {% else %}<h3 style="margin-bottom:8px">{{ shelf.title }} <span class="hint">· {{ shelf.get_layout_display }}</span></h3>{% endif %}
+    {% else %}<h3 style="margin-bottom:8px">{{ shelf.title }} <span class="hint">&#xb7; {{ shelf.get_layout_display }}</span></h3>{% endif %}
 
     <div class="row wrap" style="gap:12px;align-items:flex-start">
       {% for e in shelf.entries.all %}{% if e.status == 'approved' %}
@@ -51,7 +51,7 @@
     {% for e in shelf.entries.all %}{% if e.status == 'pending' %}
       <div class="list-item" style="padding:8px 0">
         {% cover e.story 36 %}
-        <div class="grow"><b class="small">{{ e.story.display_title }}</b><div class="hint">Suggested by {{ e.added_by.display_name|default:'—' }} · {{ e.created_at|date:"M d" }}</div></div>
+        <div class="grow"><b class="small">{{ e.story.display_title }}</b><div class="hint">Suggested by {{ e.added_by.display_name|default:'&#x2014;' }} &#xb7; {{ e.created_at|date:"M d" }}</div></div>
         {% if is_chief %}
           <form method="post" class="row" style="gap:6px">{% csrf_token %}<input type="hidden" name="entry" value="{{ e.pk }}">
             <button class="btn sm ghost" name="action" value="reject">Reject</button><button class="btn sm" name="action" value="approve">Approve</button></form>
@@ -61,7 +61,7 @@
 
     {% if books %}
     <form method="post" class="row" style="gap:6px;margin-top:8px">{% csrf_token %}<input type="hidden" name="shelf" value="{{ shelf.pk }}">
-      <select name="story" required style="max-width:320px"><option value="">Add a book…</option>{% for b in books %}<option value="{{ b.pk }}">{{ b.display_title }}</option>{% endfor %}</select>
+      <select name="story" required style="max-width:320px"><option value="">Add a book&#x2026;</option>{% for b in books %}<option value="{{ b.pk }}">{{ b.display_title }}</option>{% endfor %}</select>
       <button class="btn sm outline" name="action" value="add">{% if is_chief %}Add{% else %}Suggest{% endif %}</button>
     </form>
     {% endif %}

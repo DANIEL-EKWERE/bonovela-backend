@@ -12,7 +12,7 @@
 <div class="table-wrap"><table class="table">
   <tr><th>Drama</th><th>Plays</th><th class="hide-mobile">Saves</th><th class="hide-mobile">Episodes</th><th></th></tr>
   {% for d in dramas %}<tr><td><b>{{ d.title }}</b> <span class="hint">{{ d.get_kind_display }}</span></td><td>{{ d.plays|compact }}</td><td class="hide-mobile">{{ d.n_saves }}</td><td class="hide-mobile">{{ d.n_published }}</td>
-    <td><a class="small pink" href="{% url 'dashboard:drama_stats' d.pk %}">Details ›</a></td></tr>
+    <td><a class="small pink" href="{% url 'dashboard:drama_stats' d.pk %}">Details &#x203a;</a></td></tr>
   {% empty %}<tr><td colspan="5" class="muted">No dramas yet.</td></tr>{% endfor %}
 </table></div>
 {% endblock %}

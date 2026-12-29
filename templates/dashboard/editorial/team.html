@@ -8,7 +8,7 @@
   <div class="card">
     <div class="row between">
       <a class="row" href="{% url 'dashboard:editorial_editor' r.editor.pk %}" style="gap:10px"><span class="avatar">{{ r.editor.display_name|first|upper }}</span>
-        <span><b>{{ r.editor.display_name }}</b><div class="hint">{{ r.editor.get_role_display }} · {{ r.editor.email }}</div></span></a>
+        <span><b>{{ r.editor.display_name }}</b><div class="hint">{{ r.editor.get_role_display }} &#xb7; {{ r.editor.email }}</div></span></a>
       <div style="text-align:right"><div class="hint">Rank #{{ r.rank }}</div><b style="font-size:20px">{{ r.score }}</b></div>
     </div>
     <div class="row wrap" style="gap:4px;margin:8px 0">
@@ -25,6 +25,6 @@
       <a class="btn sm ghost" href="{% url 'dashboard:editorial_performance' %}">Targets</a>
     </div>
   </div>
-{% empty %}<div class="card muted">No Senior Editors yet. Give an account the Senior Editor role in Admin › Users.</div>{% endfor %}
+{% empty %}<div class="card muted">No Senior Editors yet. Give an account the Senior Editor role in Admin &#x203a; Users.</div>{% endfor %}
 </div>
 {% endblock %}

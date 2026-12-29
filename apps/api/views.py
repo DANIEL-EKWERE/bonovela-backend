@@ -590,3 +590,104 @@ def support(request):
          'resolution': t.resolution, 'created_at': t.created_at}
         for t in request.user.support_tickets.all()[:50]
     ], status=201 if request.method == 'POST' else 200)
+
+
+@api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated])
+def delete_account(request):
+    """Delete the signed-in account (Google Play requirement).
+
+    Email accounts confirm with {password}; Google / Apple / Facebook
+    accounts with {confirm: "DELETE"}. Optional {reason}.
+    Returns {status: "deleted" | "review"}: "review" means the account is
+    switched off and staff finish within 30 days (contracts, unpaid earnings).
+    """
+    from apps.users.deletion import can_self_delete
+    from apps.users.deletion import delete_account as do_delete
+
+    user = request.user
+    if not can_self_delete(user):
+        return Response({'detail': 'Staff accounts are closed by a Bonovela administrator.', 'code': 'staff'},
+                        status=403)
+    if user.has_usable_password():
+        if not user.check_password(request.data.get('password') or ''):
+            return Response({'detail': 'Incorrect password.', 'code': 'password',
+                             'fields': {'password': ['Incorrect password.']}}, status=400)
+    elif str(request.data.get('confirm', '')).strip().upper() != 'DELETE':
+        return Response({'detail': 'Type DELETE to confirm.', 'code': 'confirm'}, status=400)
+    record = do_delete(user, source='app', reason=str(request.data.get('reason', ''))[:1000])
+    return Response({'status': 'review' if record.status == record.STATUS_REVIEW else 'deleted',
+                     'help_url': request.build_absolute_uri('/account/delete/')})
+
+
+# ── Google Sign-In ───────────────────────────────────────────────────────────
+_google_keys = None
+
+
+def _verify_google_id_token(token):
+    """Claims of a Google ID token, checked against Google's signing keys and
+    our own client IDs (settings.GOOGLE_CLIENT_IDS). Raises ValueError."""
+    import jwt
+    from django.conf import settings
+
+    global _google_keys
+    if not settings.GOOGLE_CLIENT_IDS:
+        raise ValueError('Google sign-in is not configured on the server (GOOGLE_CLIENT_IDS).')
+    if _google_keys is None:
+        _google_keys = jwt.PyJWKClient('https://www.googleapis.com/oauth2/v3/certs', cache_keys=True)
+    try:
+        key = _google_keys.get_signing_key_from_jwt(token).key
+        claims = jwt.decode(token, key, algorithms=['RS256'], audience=settings.GOOGLE_CLIENT_IDS,
+                            issuer=['accounts.google.com', 'https://accounts.google.com'])
+    except jwt.PyJWTError as e:
+        raise ValueError(f'Invalid Google token ({e}).') from e
+    if not claims.get('email') or claims.get('email_verified') not in (True, 'true'):
+        raise ValueError('This Google account has no verified email.')
+    return claims
+
+
+def _unique_username(email):
+    base = (email.split('@')[0] or 'reader')[:24]
+    name, n = base, 1
+    while User.objects.filter(username=name).exists():
+        n += 1
+        name = f'{base}{n}'
+    return name
+
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def google_sign_in(request):
+    """POST {id_token} from google_sign_in (serverClientId = our web client
+    ID). Signs in, or creates the account on first use. Same tokens as a
+    normal sign-in, plus is_new."""
+    token = str(request.data.get('id_token', '')).strip()
+    if not token:
+        return Response({'detail': 'id_token is required.'}, status=400)
+    try:
+        claims = _verify_google_id_token(token)
+    except ValueError as e:
+        return Response({'detail': str(e), 'code': 'google'}, status=401)
+    email = claims['email'].strip().lower()
+    user = User.objects.filter(email__iexact=email).first()
+    created = user is None
+    if created:
+        name = claims.get('name') or ''
+        user = User.objects.create_user(
+            username=_unique_username(email), email=email, password=None,
+            first_name=(claims.get('given_name') or name.split(' ')[0])[:150],
+            last_name=(claims.get('family_name') or ' '.join(name.split(' ')[1:]))[:150],
+            provider='google', email_verified=True)
+        user.set_unusable_password()
+        user.save()
+        from apps.users import referrals
+        from apps.users.ip import client_ip
+        referrals.attach(user, request.data.get('referral_code'), client_ip(request))
+    else:
+        if not user.is_active or getattr(user, 'is_suspended', False):
+            return Response({'detail': 'This account is not available.', 'code': 'inactive'}, status=403)
+        if not user.email_verified:  # Google confirmed the address
+            user.email_verified = True
+            user.save(update_fields=['email_verified'])
+    record_ip(user, request, 'signup' if created else 'login')
+    return Response({**tokens_for(user), 'is_new': created}, status=201 if created else 200)

@@ -16,11 +16,11 @@
       <label class="m-check"><input type="checkbox" name="channels" value="push" {% if 'push' in form.channels.value %}checked{% endif %}> Push {% if not push %}<span class="f-chip">Not connected</span>{% endif %}</label>
       <label class="m-check"><input type="checkbox" name="channels" value="email" {% if 'email' in form.channels.value %}checked{% endif %}> Email (consent only) {% if not email %}<span class="f-chip">Not connected</span>{% endif %}</label></div>
     <label class="f-field"><span>Gift bonus coins (optional)</span>{{ form.bonus }}{% for e in form.bonus.errors %}<small style="color:var(--f-danger)">{{ e }}</small>{% endfor %}<small>Up to 200 per reader, expiring in 7 days.</small></label></div>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span style="font-size:14px"><b id="reach">—</b> estimated reachable</span>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span style="font-size:14px"><b id="reach">&#x2014;</b> estimated reachable</span>
     <button class="f-btn" onclick="return confirm('Send to ' + document.getElementById('reach').textContent + ' readers?')"><i class="ph ph-paper-plane-tilt"></i>Review &amp; confirm</button></div>
 </form>
 <script>
   const sizes = {{ sizes_json|safe }};
-  const upd = () => { const seg = document.getElementById('id_segment').value; const aud = document.getElementById('aud').value; document.getElementById('reach').textContent = (sizes[seg || aud] ?? '—').toLocaleString(); };
+  const upd = () => { const seg = document.getElementById('id_segment').value; const aud = document.getElementById('aud').value; document.getElementById('reach').textContent = (sizes[seg || aud] ?? '\u2014').toLocaleString(); };
   document.getElementById('aud').onchange = upd; document.getElementById('id_segment').onchange = upd; upd();
 </script>

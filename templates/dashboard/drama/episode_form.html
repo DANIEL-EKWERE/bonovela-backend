@@ -21,7 +21,7 @@
     </label>
     {{ form.video.errors }}
   </div>
-  <label class="field"><span class="label">…or a hosted video link</span><input type="url" name="video_url" value="{{ form.video_url.value|default:'' }}" placeholder="https://cdn.example.com/ep1.mp4">{{ form.video_url.errors }}</label>
+  <label class="field"><span class="label">&#x2026;or a hosted video link</span><input type="url" name="video_url" value="{{ form.video_url.value|default:'' }}" placeholder="https://cdn.example.com/ep1.mp4">{{ form.video_url.errors }}</label>
   <div class="grid cols-2">
     <button class="btn outline" name="action" value="save">Save draft</button>
     <button class="btn" name="action" value="publish">{% if episode.status == 'published' %}Update{% else %}Publish{% endif %}</button>
@@ -34,7 +34,7 @@
   function pickVideo(input) {
     const f = input.files[0];
     if (!f) return;
-    document.getElementById('videoName').textContent = f.name + ' · ' + (f.size / 1048576).toFixed(1) + ' MB';
+    document.getElementById('videoName').textContent = f.name + ' \u00b7 ' + (f.size / 1048576).toFixed(1) + ' MB';
     const v = document.createElement('video');
     v.preload = 'metadata';
     v.onloadedmetadata = () => { document.getElementById('duration').value = Math.round(v.duration); URL.revokeObjectURL(v.src); };

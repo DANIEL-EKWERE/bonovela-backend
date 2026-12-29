@@ -6,6 +6,8 @@ from django.views.generic import TemplateView
 from django.views.static import serve
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from apps.users import views as user_views
+
 urlpatterns = [
     # Raw Django admin, kept off the obvious URL.
     path('bv-admin/database/', admin.site.urls),
@@ -17,6 +19,9 @@ urlpatterns = [
          name='terms'),
     path('privacy/', TemplateView.as_view(template_name='legal/privacy.html',
                                           extra_context={'updated': '7 December 2026'}), name='privacy'),
+    # Account deletion (the link listed on Google Play).
+    path('account/delete/', user_views.delete_request, name='account_delete'),
+    path('account/delete/<uidb64>/<token>/', user_views.delete_confirm, name='account_delete_confirm'),
     path('', include('apps.dashboard.urls')),
 ]
 

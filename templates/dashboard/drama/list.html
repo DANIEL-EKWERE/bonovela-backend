@@ -4,8 +4,8 @@
 {% block actions %}<a class="btn sm" href="{% url 'dashboard:drama_new' %}"><i class="ph ph-plus"></i><span class="hide-mobile">New drama</span></a>{% endblock %}
 {% block content %}
 <details class="tips" style="margin-bottom:14px">
-  <summary style="cursor:pointer">TIPS: Vertical 9:16 video, 1–2 minutes per episode, end on a hook…</summary>
-  <p style="margin-top:6px">Episodes 1–5 are free for viewers, so make them count. Adapted dramas link back to the novel, and readers can jump from the player to the book.</p>
+  <summary style="cursor:pointer">TIPS: Vertical 9:16 video, 1&#x2013;2 minutes per episode, end on a hook&#x2026;</summary>
+  <p style="margin-top:6px">Episodes 1&#x2013;5 are free for viewers, so make them count. Adapted dramas link back to the novel, and readers can jump from the player to the book.</p>
 </details>
 <div class="card flush">
   <div class="tabs">
@@ -18,7 +18,7 @@
       {% cover d 56 %}
       <div class="grow">
         <b class="truncate" style="display:block">{{ d.title }}</b>
-        <div class="hint">{{ d.genre|default:'—' }} · {{ d.n_published }}/{{ d.n_episodes }} episodes published{% if d.story %} · from <i>{{ d.story.title }}</i>{% endif %}</div>
+        <div class="hint">{{ d.genre|default:'&#x2014;' }} &#xb7; {{ d.n_published }}/{{ d.n_episodes }} episodes published{% if d.story %} &#xb7; from <i>{{ d.story.title }}</i>{% endif %}</div>
         <div class="row wrap" style="gap:4px;margin-top:4px">
           <span class="chip {% if d.kind == 'adapted' %}pink{% else %}grey{% endif %}"><i class="ph-fill ph-video-camera"></i> {{ d.get_kind_display }}</span>
           {% if d.is_removed %}<span class="chip" style="color:var(--error)">Removed</span>{% elif d.is_published %}<span class="chip green">Live</span>{% else %}<span class="chip gold">Draft</span>{% endif %}

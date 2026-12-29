@@ -5,12 +5,12 @@
 {% block content_class %}narrow{% endblock %}
 {% block content %}
 <div class="row between" style="margin-bottom:6px"><h2 style="font-weight:500">{{ month|date:'Y-m' }}</h2><b style="font-size:20px">{{ total|money }}</b></div>
-<p class="hint" style="margin-bottom:12px">Latest update {% now "M d, Y" %} · approved {{ label }} for this month</p>
+<p class="hint" style="margin-bottom:12px">Latest update {% now "M d, Y" %} &#xb7; approved {{ label }} for this month</p>
 <div class="card flush">
   {% for b in books %}<div class="list-item" style="align-items:flex-start;gap:14px">
     {% cover b.story 72 %}
     <div class="grow"><b style="font-size:16px">{{ b.story.display_title }}</b>
-      <div class="hint" style="margin-top:4px">Book ID {{ b.story.book_code }} · {{ b.length }}</div>
+      <div class="hint" style="margin-top:4px">Book ID {{ b.story.book_code }} &#xb7; {{ b.length }}</div>
       <div class="hint" style="margin-top:10px">{{ label }}</div><div style="font-size:18px">{{ b.cents|money }}</div>
       <div class="hint">Earning period: {{ month|date:'F Y' }}</div></div>
   </div>{% endfor %}

@@ -20,7 +20,7 @@
       <tr><td class="nowrap small">{{ t.created_at|date:"M d H:i" }}</td><td class="small"><span class="truncate" style="display:block;max-width:160px">{{ t.user.display_name }}</span></td>
         <td class="small"><span class="chip grey">{{ t.get_kind_display }}</span> <span class="hide-mobile">{{ t.title }}</span></td>
         <td class="nowrap {% if t.coins < 0 %}muted{% else %}pink{% endif %}">{% if t.coins > 0 %}+{% endif %}{{ t.coins }}{% if t.bonus_used %} <span class="hint">(+{{ t.bonus_used }} bonus)</span>{% endif %}</td>
-        <td class="nowrap">{% if t.price_cents %}{{ t.price_cents|money }}{% else %}—{% endif %}</td></tr>
+        <td class="nowrap">{% if t.price_cents %}{{ t.price_cents|money }}{% else %}&#x2014;{% endif %}</td></tr>
       {% empty %}<tr><td colspan="5" class="muted">No transactions yet.</td></tr>{% endfor %}
     </table></div>
   </div>

@@ -11,9 +11,9 @@
       {% cover story 88 %}
       <div class="grow">
         <h3>{{ story.display_title }}</h3>
-        <p class="small muted">by <b>{{ story.author.display_name }}</b> · {{ story.author.email }}</p>
+        <p class="small muted">by <b>{{ story.author.display_name }}</b> &#xb7; {{ story.author.email }}</p>
         <div class="row wrap" style="gap:6px;margin-top:8px">
-          <span class="tag">{{ story.genre|default:'—' }}</span><span class="tag">{{ story.content_rating }}</span>
+          <span class="tag">{{ story.genre|default:'&#x2014;' }}</span><span class="tag">{{ story.content_rating }}</span>
           <span class="tag">{{ story.get_audience_display }}</span><span class="tag">{{ story.get_novel_type_display }}</span>
           {% for t in story.tags.all %}<span class="tag on">{{ t.name }}</span>{% endfor %}
         </div>
@@ -25,16 +25,16 @@
 
     {% if can_act %}
     <form class="card" method="post">{% csrf_token %}
-      <div class="row between"><h3>Step 1 · Confirmation email</h3>
+      <div class="row between"><h3>Step 1 &#xb7; Confirmation email</h3>
         <button class="btn sm outline" name="action" value="info" onclick="return confirm('Email the confirmation questions to {{ story.author.display_name|escapejs }}?')"><i class="ph ph-info"></i> Info</button></div>
       <p class="hint" style="margin-top:6px">{% if app.info_sent_at %}Sent {{ app.info_sent_at|date:"M d, Y H:i" }} by {{ app.info_sent_by.display_name|default:'an editor' }}. You can send it again.{% else %}Emails the author the confirmation questions from noreply@bonovela.com in your name; their replies come to {{ request.user.email|default:'your email' }}.{% endif %}</p>
       <details style="margin-top:6px"><summary class="small pink" style="cursor:pointer">Preview the email</summary><div class="small" style="white-space:pre-line;background:var(--surface);border-radius:10px;padding:12px;margin-top:6px">{{ info_message }}</div></details>
     </form>
     <form class="card" method="post">{% csrf_token %}
       <h3 style="margin-bottom:10px">Decision</h3>
-      <label class="field"><span class="label">Feedback to the author</span><textarea name="feedback" rows="3" placeholder="What works, what to change…">{{ app.feedback }}</textarea></label>
+      <label class="field"><span class="label">Feedback to the author</span><textarea name="feedback" rows="3" placeholder="What works, what to change&#x2026;">{{ app.feedback }}</textarea></label>
       {% if app.status == 'pending' %}
-        <div class="grid cols-3"><button class="btn danger" name="action" value="se_reject">Reject</button><button class="btn outline" name="action" value="se_revise">Request revision</button><button class="btn" name="action" value="se_approve">Approve → CE</button></div>
+        <div class="grid cols-3"><button class="btn danger" name="action" value="se_reject">Reject</button><button class="btn outline" name="action" value="se_revise">Request revision</button><button class="btn" name="action" value="se_approve">Approve &#x2192; CE</button></div>
         <p class="hint" style="margin-top:6px">Approving sends the book to the Chief Editor for the contract.</p>
       {% elif app.status == 'se_approved' %}
         {% if is_chief %}

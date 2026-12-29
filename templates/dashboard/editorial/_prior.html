@@ -11,7 +11,7 @@
 
 <div class="sheet" id="priorInfo"><div class="panel" style="max-width:640px">
   <div class="row between" style="margin-bottom:12px"><h2>Submission history</h2><button class="icon-btn" data-close><i class="ph ph-x"></i></button></div>
-  <p class="hint" style="margin-bottom:10px">Now: <b>{{ prior_app.story.title }}</b> by {{ prior_app.story.author.display_name }} ({{ prior_app.story.author.email }}){% if prior_app.submitted_ip %} · submitted from {{ prior_app.submitted_ip }}{% endif %}</p>
+  <p class="hint" style="margin-bottom:10px">Now: <b>{{ prior_app.story.title }}</b> by {{ prior_app.story.author.display_name }} ({{ prior_app.story.author.email }}){% if prior_app.submitted_ip %} &#xb7; submitted from {{ prior_app.submitted_ip }}{% endif %}</p>
   {% for m in prior %}
   <div class="card" style="margin-bottom:10px;border:1px solid var(--divider)">
     <div class="row between wrap" style="gap:6px">
@@ -20,10 +20,10 @@
     </div>
     <div class="row wrap" style="gap:4px;margin:6px 0">{% for r in m.reasons %}<span class="chip pink">{{ r.label }}</span>{% endfor %}{% if m.rejected_by_team %}<span class="chip {% if m.other_team %}red{% else %}grey{% endif %}">SE: {{ m.rejected_by_team }}</span>{% endif %}</div>
     <table class="small" style="width:100%;border-collapse:collapse">
-      <tr><td class="hint" style="padding:3px 10px 3px 0;width:38%">Rejected by</td><td><b>{{ m.rejected_by|default:'—' }}</b>{% if m.rejected_by_role %} ({{ m.rejected_by_role }}){% endif %}</td></tr>
-      <tr><td class="hint" style="padding:3px 10px 3px 0">Senior Editor / team</td><td>{{ m.rejected_by_team|default:'—' }}</td></tr>
+      <tr><td class="hint" style="padding:3px 10px 3px 0;width:38%">Rejected by</td><td><b>{{ m.rejected_by|default:'&#x2014;' }}</b>{% if m.rejected_by_role %} ({{ m.rejected_by_role }}){% endif %}</td></tr>
+      <tr><td class="hint" style="padding:3px 10px 3px 0">Senior Editor / team</td><td>{{ m.rejected_by_team|default:'&#x2014;' }}</td></tr>
       <tr><td class="hint" style="padding:3px 10px 3px 0">Date</td><td>{{ m.rejected_at|date:"M d, Y H:i" }}</td></tr>
-      <tr><td class="hint" style="padding:3px 10px 3px 0">Author account then</td><td>{{ m.author }} · {{ m.author_email }}</td></tr>
+      <tr><td class="hint" style="padding:3px 10px 3px 0">Author account then</td><td>{{ m.author }} &#xb7; {{ m.author_email }}</td></tr>
       <tr><td class="hint" style="padding:3px 10px 3px 0;vertical-align:top">Reason given</td><td style="white-space:pre-line">{{ m.reason|default:'No reason recorded.' }}</td></tr>
     </table>
     <div class="row wrap" style="gap:6px;margin-top:8px">
@@ -34,7 +34,7 @@
   {% endfor %}
   {% if author_ips %}
   <h3 style="margin:6px 0">Author's IP addresses</h3>
-  <div class="small">{% for i in author_ips %}<div class="row between" style="padding:3px 0;border-bottom:1px solid var(--divider)"><span style="font-family:monospace">{{ i.ip }}</span><span class="hint">{{ i.get_last_event_display }} · {{ i.last_seen|date:"M d" }}</span></div>{% endfor %}</div>
+  <div class="small">{% for i in author_ips %}<div class="row between" style="padding:3px 0;border-bottom:1px solid var(--divider)"><span style="font-family:monospace">{{ i.ip }}</span><span class="hint">{{ i.get_last_event_display }} &#xb7; {{ i.last_seen|date:"M d" }}</span></div>{% endfor %}</div>
   {% endif %}
 </div></div>
 {% endif %}

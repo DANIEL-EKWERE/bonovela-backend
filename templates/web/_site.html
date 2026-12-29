@@ -1,8 +1,8 @@
 {% load static %}<!doctype html>
 <html lang="en"><head>{% include 'dashboard/_theme.html' %}<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Bonovela · Stories that stay with you{% endblock %}</title>
+<title>{% block title %}Bonovela &#xb7; Stories that stay with you{% endblock %}</title>
 <meta name="description" content="{% block description %}Read romance, werewolf, mafia, fantasy and short stories on Bonovela, and publish your own stories as a Bonovela author.{% endblock %}">
-<meta property="og:title" content="Bonovela · Stories that stay with you"><meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/bonovela-logo.jpg' %}">
+<meta property="og:title" content="Bonovela &#xb7; Stories that stay with you"><meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/bonovela-logo.jpg' %}">
 <link rel="icon" href="{% static 'img/app_icon.png' %}">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
@@ -79,6 +79,6 @@
   <div><h4>Read</h4><a href="{% url 'dashboard:public_rankings' %}">Rankings</a><a href="{% url 'dashboard:public_browse' %}?sort=completed">Completed stories</a><a href="{% url 'dashboard:public_browse' %}">Browse all</a><a href="{{ play }}">Download the app</a></div>
   <div><h4>Write</h4><a href="{% url 'dashboard:signup' %}">Become an author</a><a href="/#write">Writer benefits</a><a href="{% url 'dashboard:author_policy' %}">Content policy</a><a href="{% url 'dashboard:login' %}">Author sign in</a></div>
   <div><h4>Bonovela</h4><a href="mailto:support@bonovela.com">Contact &amp; help</a><a href="{% url 'terms' %}">Terms of Service</a><a href="{% url 'privacy' %}">Privacy Policy</a></div>
-</div><div class="w mu" style="margin-top:22px">© Bonovela. All rights reserved.</div></footer>
+</div><div class="w mu" style="margin-top:22px">&#xa9; Bonovela. All rights reserved.</div></footer>
 {% block script %}{% endblock %}
 </body></html>

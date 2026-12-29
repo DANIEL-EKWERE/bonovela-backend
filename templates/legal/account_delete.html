@@ -1,0 +1,43 @@
+{% extends 'legal/_layout.html' %}
+{% block title %}Delete your account{% endblock %}
+{% block body %}
+<h1>Delete your Bonovela account</h1>
+<p class="muted small">Bonovela &#xb7; novels, short stories and dramas</p>
+<p>You can delete your Bonovela account and the personal data linked to it at any time, from the app or from this page.</p>
+
+<h2>In the app</h2>
+<ol>
+  <li>Open Bonovela and sign in.</li>
+  <li>Go to <b>Profile &#x203a; Settings &#x203a; Delete account</b>.</li>
+  <li>Confirm. Your account is deleted straight away.</li>
+</ol>
+
+<h2>On the web</h2>
+{% if sent %}
+  <div class="notice" style="margin:10px 0">If a Bonovela account uses that email, we've sent it a confirmation link. Open it within 3 days to finish. Check your spam folder if you can't see it.</div>
+{% else %}
+  <p>Enter the email address of your account. We'll email you a link to confirm, so nobody else can delete your account.</p>
+  <form method="post" class="row wrap" style="gap:8px;margin:10px 0">{% csrf_token %}
+    <input type="email" name="email" required placeholder="you@example.com" style="flex:1;min-width:220px">
+    <button class="btn">Send confirmation link</button>
+  </form>
+{% endif %}
+
+<h2>What we delete</h2>
+<ul>
+  <li>Your profile: name, pen name, email address, photo, bio and preferences.</li>
+  <li>Your library, reading history and progress, saved dramas, comments, reviews and replies, inbox messages and rewards history.</li>
+  <li>Stories you wrote that were never signed, and your payout account details.</li>
+  <li>Device and sign-in records, including IP addresses.</li>
+</ul>
+<p>Unused coins, bonus and vouchers are lost when the account is deleted and can't be refunded.</p>
+
+<h2>What we keep, and for how long</h2>
+<ul>
+  <li><b>Purchase, earnings, payout and tax records</b> are kept for as long as the law requires (usually up to 7 years), no longer linked to your name or email.</li>
+  <li><b>Signed author contracts</b> and the books under them are kept for the length of the contract and as the law requires. Signed authors, drama creators and anyone with earnings still to be paid: your account is switched off at once and our team completes the deletion within 30 days, after settling what you're owed.</li>
+</ul>
+
+<h2>Need help?</h2>
+<p>Can't sign in or can't reach your email? Write to <a class="pink" href="mailto:support@bonovela.com?subject=Delete%20my%20account">support@bonovela.com</a> from the address on your account and we'll handle it within 30 days.</p>
+{% endblock %}

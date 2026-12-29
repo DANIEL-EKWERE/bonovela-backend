@@ -35,7 +35,7 @@
             <div class="card" style="position:absolute;right:0;z-index:5;min-width:180px;box-shadow:0 8px 30px rgba(0,0,0,.12)">
               {% if not s.under_review %}<a class="side-link" href="{% url 'dashboard:author_story_info' s.pk %}?step=1"><i class="ph ph-pencil-simple"></i>Edit story</a>{% endif %}
               <a class="side-link" href="{% url 'dashboard:author_stats' s.pk %}"><i class="ph ph-chart-bar"></i>Statistics</a>
-              {% if s.can_delete %}<form method="post" action="{% url 'dashboard:author_story_delete' s.pk %}" onsubmit="return confirm('Delete “{{ s.display_title|escapejs }}” and all its chapters?')">{% csrf_token %}
+              {% if s.can_delete %}<form method="post" action="{% url 'dashboard:author_story_delete' s.pk %}" onsubmit="return confirm('Delete &#x201c;{{ s.display_title|escapejs }}&#x201d; and all its chapters?')">{% csrf_token %}
                 <button class="side-link" style="border:0;background:none;width:100%;cursor:pointer;font:inherit;color:var(--error)"><i class="ph ph-trash"></i>Delete story</button>
               </form>{% else %}<p class="hint" style="padding:8px 12px;max-width:220px">{{ s.lock_reason }}</p>{% endif %}
             </div>

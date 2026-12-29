@@ -1,18 +1,18 @@
 {% load bv %}<div class="f-card">
-  <div class="h"><div><h2>{{ table_title|default:'Readers' }}</h2><p>{{ total }} reader{{ total|pluralize }} match{{ total|pluralize:'es,' }} · click a reader to see their profile.</p></div>
+  <div class="h"><div><h2>{{ table_title|default:'Readers' }}</h2><p>{{ total }} reader{{ total|pluralize }} match{{ total|pluralize:'es,' }} &#xb7; click a reader to see their profile.</p></div>
     <form method="get" style="display:flex;gap:8px;flex-wrap:wrap">{% if seg %}<input type="hidden" name="segment" value="{{ seg }}">{% endif %}
-      <input type="search" name="q" value="{{ q }}" placeholder="Name, email or RD-…" style="width:210px">
+      <input type="search" name="q" value="{{ q }}" placeholder="Name, email or RD-&#x2026;" style="width:210px">
       <select name="source" style="width:auto" onchange="this.form.submit()"><option value="">All sources</option>{% for s in sources %}<option value="{{ s }}" {% if s == source %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
     </form></div>
   <div class="f-scroll"><table class="f-table">
-    <thead><tr><th>Reader</th><th>Source · campaign</th><th>Country</th><th>Device</th><th>Registered</th><th>Last active</th><th class="num">Books</th><th class="num">Chapters</th><th class="num">Spent</th><th>Subscription</th><th>Consent</th></tr></thead>
+    <thead><tr><th>Reader</th><th>Source &#xb7; campaign</th><th>Country</th><th>Device</th><th>Registered</th><th>Last active</th><th class="num">Books</th><th class="num">Chapters</th><th class="num">Spent</th><th>Subscription</th><th>Consent</th></tr></thead>
     <tbody>{% for u in page %}{% with p=u.reader_profile %}<tr style="cursor:pointer" onclick="location='{% url 'dashboard:marketing_readers' %}?reader={{ u|rd }}'">
       <td><div style="font-weight:500">{{ u.username|default:u.email|mask_email|truncatechars:24 }}</div><div class="m">{{ u|rd }}</div></td>
-      <td><span class="m-src">{{ p.source|default:'organic' }}</span><div class="m">{{ p.campaign|default:'—' }}</div></td>
-      <td>{{ p.country|default:'—' }}</td>
-      <td>{% if p.platform %}{{ p.get_platform_display }}{% if p.app_version %} · {{ p.app_version }}{% endif %}{% else %}—{% endif %}</td>
+      <td><span class="m-src">{{ p.source|default:'organic' }}</span><div class="m">{{ p.campaign|default:'&#x2014;' }}</div></td>
+      <td>{{ p.country|default:'&#x2014;' }}</td>
+      <td>{% if p.platform %}{{ p.get_platform_display }}{% if p.app_version %} &#xb7; {{ p.app_version }}{% endif %}{% else %}&#x2014;{% endif %}</td>
       <td style="white-space:nowrap">{{ u.date_joined|date:'d M Y' }}</td>
-      <td style="white-space:nowrap">{% if u.seen %}{{ u.seen|date:'d M Y' }}{% elif u.last_login %}{{ u.last_login|date:'d M Y' }}{% else %}—{% endif %}</td>
+      <td style="white-space:nowrap">{% if u.seen %}{{ u.seen|date:'d M Y' }}{% elif u.last_login %}{{ u.last_login|date:'d M Y' }}{% else %}&#x2014;{% endif %}</td>
       <td class="num">{{ u.books|default:0 }}</td><td class="num">{{ u.chapters|default:0 }}</td><td class="num">{{ u.spent|default:0|money }}</td>
       <td>{% if u.subscribed %}<span class="f-chip ok">Member</span>{% else %}None{% endif %}</td>
       <td>{% if p and not p.marketing_consent %}<span class="f-chip bad">No</span>{% else %}<span class="f-chip ok">Yes</span>{% endif %}</td>

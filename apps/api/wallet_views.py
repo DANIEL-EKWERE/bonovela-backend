@@ -7,7 +7,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import permissions
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.response import Response
 
 from apps.engagement.models import CheckIn, ReadingTime, TaskClaim
@@ -121,19 +121,26 @@ def subscribe(request):
 @api_view(['POST'])
 @permission_classes(Auth)
 def purchase(request):
-    """A Google Play / App Store purchase: {"platform": "google"|"apple",
+    """A purchase made in the app. Through RevenueCat (current app):
+    {"platform": "revenuecat", "product_id": "..."}. Direct store
+    verification (older app builds): {"platform": "google"|"apple",
     "product_id": "...", "token": purchase token (Google) or transaction ID
     (Apple)}. Verified with the store, then credited once. Safe to repeat
     (e.g. after a crash or when restoring purchases)."""
     from django.core.exceptions import ValidationError
 
-    from apps.wallet import purchases, stores
-    platform, product_id = request.data.get('platform'), request.data.get('product_id', '')
+    from apps.wallet import purchases, revenuecat, stores
+    platform = request.data.get('platform')
+    product_id = revenuecat.base_id(request.data.get('product_id', ''))
     token = str(request.data.get('token', '')).strip()
-    if platform not in ('google', 'apple') or not product_id or not token:
+    if platform == 'revenuecat':  # the app buys through RevenueCat
+        if not product_id:
+            return Response({'detail': 'product_id is required.'}, status=400)
+    elif platform not in ('google', 'apple') or not product_id or not token:
         return Response({'detail': 'platform, product_id and token are required.'}, status=400)
     try:
-        p = purchases.record(request.user, platform, product_id, token)
+        p = (purchases.record_revenuecat(request.user, product_id) if platform == 'revenuecat'
+             else purchases.record(request.user, platform, product_id, token))
     except ValidationError as e:
         return Response({'detail': e.messages[0], 'code': 'not_confirmed'}, status=400)
     except stores.StoreError as e:
@@ -312,3 +319,27 @@ def claim_reading(request, minutes):
     if vouchers:
         services.grant_vouchers(user, vouchers, 'Reading task')
     return Response({'bonus': bonus, 'vouchers': vouchers})
+
+
+
+@api_view(['POST'])
+@authentication_classes([])
+@permission_classes([permissions.AllowAny])
+def revenuecat_webhook(request):
+    """RevenueCat → Integrations → Webhooks. Authorization header must equal
+    REVENUECAT_WEBHOOK_AUTH. Always 200 for events we can't use, so
+    RevenueCat doesn't retry them forever."""
+    import hmac
+
+    from django.conf import settings
+
+    from apps.wallet import revenuecat
+    expected = settings.REVENUECAT_WEBHOOK_AUTH
+    if not expected or not hmac.compare_digest(request.headers.get('Authorization', ''), expected):
+        return Response(status=401)
+    event = request.data.get('event') or {}
+    try:
+        note = revenuecat.handle(event)
+    except revenuecat.StoreError:
+        return Response({'detail': 'try again'}, status=503)
+    return Response({'ok': True, 'note': note})

@@ -17,7 +17,7 @@
     <a class="grow" href="{% url 'dashboard:open_notification' n.pk %}" style="color:inherit;min-width:0">
       <b style="display:block{% if n.is_read %};font-weight:500{% endif %}">{{ n.title }}</b>
       <div class="small muted" style="white-space:pre-line;margin-top:2px">{{ n.body|truncatechars:400 }}</div>
-      <div class="hint" style="margin-top:4px">{{ n.created_at|date:"M d, Y · H:i" }}{% if n.story %} · {{ n.story.display_title }}{% endif %}{% if not n.is_read %} · <b style="color:var(--primary)">Unread</b>{% endif %}</div>
+      <div class="hint" style="margin-top:4px">{{ n.created_at|date:"M d, Y" }} &middot; {{ n.created_at|date:"H:i" }}{% if n.story %} &#xb7; {{ n.story.display_title }}{% endif %}{% if not n.is_read %} &#xb7; <b style="color:var(--primary)">Unread</b>{% endif %}</div>
     </a>
     {% if n.kind == 'ptr_eligible' %}<div class="row wrap" style="gap:6px;flex-basis:100%;padding-left:20px">
       <a class="btn sm" href="{% url 'dashboard:open_notification' n.pk %}">Apply for Pay-to-Read</a>
@@ -27,5 +27,5 @@
   </div>
   {% empty %}<div class="muted" style="padding:28px;text-align:center"><i class="ph ph-bell-slash" style="font-size:28px"></i><br>{% if unread_only %}No unread notifications.{% else %}No notifications yet.{% endif %}</div>{% endfor %}
 </div>
-{% if page.has_other_pages %}<div class="row between" style="margin-top:12px">{% if page.has_previous %}<a class="btn sm outline" href="?page={{ page.previous_page_number }}{% if unread_only %}&unread=1{% endif %}">← Newer</a>{% else %}<span></span>{% endif %}{% if page.has_next %}<a class="btn sm outline" href="?page={{ page.next_page_number }}{% if unread_only %}&unread=1{% endif %}">Older →</a>{% endif %}</div>{% endif %}
+{% if page.has_other_pages %}<div class="row between" style="margin-top:12px">{% if page.has_previous %}<a class="btn sm outline" href="?page={{ page.previous_page_number }}{% if unread_only %}&unread=1{% endif %}">&#x2190; Newer</a>{% else %}<span></span>{% endif %}{% if page.has_next %}<a class="btn sm outline" href="?page={{ page.next_page_number }}{% if unread_only %}&unread=1{% endif %}">Older &#x2192;</a>{% endif %}</div>{% endif %}
 {% endblock %}

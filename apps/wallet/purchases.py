@@ -39,6 +39,21 @@ def record(user, platform, product_id, token):
     StorePurchase (an earlier one when this purchase was already credited)."""
     kind, item, first = product(product_id)
     info = stores.verify(platform, product_id, token, subscription=kind == StorePurchase.KIND_MEMBERSHIP)
+    return credit(user, platform, product_id, info)
+
+
+def record_revenuecat(user, product_id):
+    """The app bought through RevenueCat: confirm the purchase with
+    RevenueCat's API for this account, then credit it once."""
+    from . import revenuecat
+    kind, _, _ = product(product_id)
+    info = revenuecat.confirm(user, product_id, membership=kind == StorePurchase.KIND_MEMBERSHIP)
+    return credit(user, info['platform'], product_id, info)
+
+
+def credit(user, platform, product_id, info):
+    """Credit a verified purchase ([info] from the store or RevenueCat) once."""
+    kind, item, first = product(product_id)
     if not info['ok']:
         raise ValidationError('The store has not confirmed this payment (it may be pending, cancelled or refunded).')
     done = StorePurchase.objects.filter(order_id=info['order_id']).first()

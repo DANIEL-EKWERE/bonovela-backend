@@ -1,5 +1,5 @@
 {% extends 'dashboard/base.html' %}{% load bv %}
-{% block title %}Stats · {{ drama.title }}{% endblock %}
+{% block title %}Stats &#xb7; {{ drama.title }}{% endblock %}
 {% block back %}<a class="back" href="{% url 'dashboard:drama_episodes' drama.pk %}"><i class="ph ph-caret-left"></i></a>{% endblock %}
 {% block heading %}<span class="truncate" style="display:block">{{ drama.title }}</span>{% endblock %}
 {% block content %}

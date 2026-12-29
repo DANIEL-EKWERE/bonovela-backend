@@ -265,3 +265,14 @@ LOGGING = {
     'handlers': {'console': {'class': 'logging.StreamHandler'}},
     'root': {'handlers': ['console'], 'level': config('LOG_LEVEL', default='INFO')},
 }
+
+# RevenueCat (in-app purchases and subscriptions, same setup as NoveluX).
+# Secret API key: RevenueCat → Project settings → API keys (sk_…).
+REVENUECAT_SECRET_KEY = config('REVENUECAT_SECRET_KEY', default='')
+# Webhook: RevenueCat → Integrations → Webhooks, URL
+# https://<site>/api/wallet/revenuecat-webhook/ and this Authorization value.
+REVENUECAT_WEBHOOK_AUTH = config('REVENUECAT_WEBHOOK_AUTH', default='')
+
+# Google Sign-In: OAuth client IDs whose ID tokens we accept (web/server
+# client used as serverClientId in the app, plus Android and iOS clients).
+GOOGLE_CLIENT_IDS = [c for c in config('GOOGLE_CLIENT_IDS', default='', cast=Csv()) if c]

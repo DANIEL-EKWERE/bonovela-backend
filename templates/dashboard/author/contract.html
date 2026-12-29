@@ -19,7 +19,7 @@
 </style>
 {% endblock %}
 {% block content %}
-<div class="card row top" style="margin-bottom:12px">{% cover story 48 %}<div><b>{{ story.display_title }}</b><div class="hint">{% if story.is_short %}Short Story{% else %}Novel{% endif %} · {{ story.total_words|compact }} words</div></div></div>
+<div class="card row top" style="margin-bottom:12px">{% cover story 48 %}<div><b>{{ story.display_title }}</b><div class="hint">{% if story.is_short %}Short Story{% else %}Novel{% endif %} &#xb7; {{ story.total_words|compact }} words</div></div></div>
 {% if form.errors %}<div class="notice bad" style="margin-bottom:12px">Please fix the highlighted fields{% if form.id_front.value or form.id_back.value %}{% else %} and attach your ID photos again{% endif %}.{{ form.non_field_errors }}</div>{% endif %}
 
 <form id="ca" class="card" method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
@@ -27,21 +27,21 @@
   <p class="hint" id="caLabel"></p>
 
   {% if saved %}
-  {# ── Returning author: details saved from the first application ───────── #}
-  <section class="ca-step ca-review" data-step="1" data-title="Step 1 of 3 · Your author information">
+  {# &#x2500;&#x2500; Returning author: details saved from the first application &#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500; #}
+  <section class="ca-step ca-review" data-step="1" data-title="Step 1 of 3 &#xb7; Your author information">
     <div class="notice" style="margin-bottom:12px">Your personal information was saved with your first application and stays the same for every book. You only need to add this book's information.</div>
     <h3><span>Personal Information</span></h3>
-    <dl><dt>First Name</dt><dd>{{ saved.first_name }}</dd><dt>Middle Name</dt><dd>{{ saved.middle_name|default:'—' }}</dd><dt>Surname</dt><dd>{{ saved.surname }}</dd></dl>
-    <h3><span>Government ID</span></h3><p class="small">Front and back on file ✓</p>
+    <dl><dt>First Name</dt><dd>{{ saved.first_name }}</dd><dt>Middle Name</dt><dd>{{ saved.middle_name|default:'&#x2014;' }}</dd><dt>Surname</dt><dd>{{ saved.surname }}</dd></dl>
+    <h3><span>Government ID</span></h3><p class="small">Front and back on file &#x2713;</p>
     <h3><span>Residential Address</span></h3>
-    <dl><dt>House Address</dt><dd>{{ saved.house_address }}</dd><dt>Street Name</dt><dd>{{ saved.street_name }}</dd><dt>House Number</dt><dd>{{ saved.house_number }}</dd><dt>Country</dt><dd>{{ saved_country|default:saved.country }}</dd><dt>State</dt><dd>{{ saved_state|default:'—' }}</dd></dl>
+    <dl><dt>House Address</dt><dd>{{ saved.house_address }}</dd><dt>Street Name</dt><dd>{{ saved.street_name }}</dd><dt>House Number</dt><dd>{{ saved.house_number }}</dd><dt>Country</dt><dd>{{ saved_country|default:saved.country }}</dd><dt>State</dt><dd>{{ saved_state|default:'&#x2014;' }}</dd></dl>
     <h3><span>Contact Information</span></h3><dl><dt>Phone Number</dt><dd>{{ saved.phone }}</dd></dl>
-    {% if fixed_editor %}<h3><span>Your Editor</span></h3><dl><dt>Editor</dt><dd>{{ fixed_editor.display_name }} <span class="hint" style="display:inline">· your {% if story.is_short %}Short Stories{% else %}Long Story{% endif %} editor, assigned to you permanently</span></dd></dl>{% endif %}
+    {% if fixed_editor %}<h3><span>Your Editor</span></h3><dl><dt>Editor</dt><dd>{{ fixed_editor.display_name }} <span class="hint" style="display:inline">&#xb7; your {% if story.is_short %}Short Stories{% else %}Long Story{% endif %} editor, assigned to you permanently</span></dd></dl>{% endif %}
     <p class="hint" style="margin-top:12px">Something changed? Email <a class="pink" href="mailto:support@bonovela.com">support@bonovela.com</a>.</p>
   </section>
   {% else %}
-  {# ── Step 1 · Personal information and identity ───────────────────────── #}
-  <section class="ca-step" data-step="1" data-title="Step 1 of 4 · Personal information and identity">
+  {# &#x2500;&#x2500; Step 1 &#xb7; Personal information and identity &#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500; #}
+  <section class="ca-step" data-step="1" data-title="Step 1 of 4 &#xb7; Personal information and identity">
     <h2 style="margin-bottom:12px">Legal name</h2>
     <label class="field"><span class="label req">First Name</span><input name="first_name" value="{{ form.first_name.value|default:'' }}" maxlength="60" required autocomplete="given-name">{{ form.first_name.errors }}</label>
     <label class="field"><span class="label">Middle Name</span><input name="middle_name" value="{{ form.middle_name.value|default:'' }}" maxlength="60" autocomplete="additional-name">{{ form.middle_name.errors }}</label>
@@ -68,12 +68,12 @@
 
     <h2 style="margin:18px 0 6px">Social media</h2>
     <p class="hint" style="margin-bottom:10px">Optional. You can continue without either account.</p>
-    <label class="field"><span class="label">Facebook Profile Link</span><input type="url" name="facebook_url" value="{{ form.facebook_url.value|default:'' }}" placeholder="https://facebook.com/…">{{ form.facebook_url.errors }}</label>
-    <label class="field"><span class="label">Instagram Profile Link</span><input type="url" name="instagram_url" value="{{ form.instagram_url.value|default:'' }}" placeholder="https://instagram.com/…">{{ form.instagram_url.errors }}</label>
+    <label class="field"><span class="label">Facebook Profile Link</span><input type="url" name="facebook_url" value="{{ form.facebook_url.value|default:'' }}" placeholder="https://facebook.com/&#x2026;">{{ form.facebook_url.errors }}</label>
+    <label class="field"><span class="label">Instagram Profile Link</span><input type="url" name="instagram_url" value="{{ form.instagram_url.value|default:'' }}" placeholder="https://instagram.com/&#x2026;">{{ form.instagram_url.errors }}</label>
   </section>
 
-  {# ── Step 2 · Residential address and contact ─────────────────────────── #}
-  <section class="ca-step" data-step="2" data-title="Step 2 of 4 · Residential address and contact information">
+  {# &#x2500;&#x2500; Step 2 &#xb7; Residential address and contact &#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500; #}
+  <section class="ca-step" data-step="2" data-title="Step 2 of 4 &#xb7; Residential address and contact information">
     <label class="field"><span class="label req">House Address</span><input name="house_address" value="{{ form.house_address.value|default:'' }}" maxlength="200" required autocomplete="street-address">{{ form.house_address.errors }}</label>
     <div class="grid cols-2 stack-sm">
       <label class="field"><span class="label req">Street Name</span><input name="street_name" value="{{ form.street_name.value|default:'' }}" maxlength="120" required>{{ form.street_name.errors }}</label>
@@ -104,8 +104,8 @@
   </section>
   {% endif %}
 
-  {# ── Step 3 · Contract and book ───────────────────────────────────────── #}
-  <section class="ca-step" data-step="{% if saved %}2{% else %}3{% endif %}" data-title="Step {% if saved %}2 of 3{% else %}3 of 4{% endif %} · Contract and book information">
+  {# &#x2500;&#x2500; Step 3 &#xb7; Contract and book &#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500; #}
+  <section class="ca-step" data-step="{% if saved %}2{% else %}3{% endif %}" data-title="Step {% if saved %}2 of 3{% else %}3 of 4{% endif %} &#xb7; Contract and book information">
     <div class="field"><span class="label req">Contract Type</span>
       <label class="check-row"><input type="radio" checked disabled><b>Non-Exclusive Contract</b></label></div>
     <div class="field" id="prevContract"><span class="label req">Previous Publishing Contract</span>
@@ -139,8 +139,8 @@
       <textarea name="outline" rows="10" required style="margin-top:6px">{{ form.outline.value|default:'' }}</textarea>{{ form.outline.errors }}</label>
   </section>
 
-  {# ── Step 4 · Review and submit ───────────────────────────────────────── #}
-  <section class="ca-step ca-review" data-step="{% if saved %}3{% else %}4{% endif %}" data-title="Step {% if saved %}3 of 3{% else %}4 of 4{% endif %} · Review your application">
+  {# &#x2500;&#x2500; Step 4 &#xb7; Review and submit &#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500;&#x2500; #}
+  <section class="ca-step ca-review" data-step="{% if saved %}3{% else %}4{% endif %}" data-title="Step {% if saved %}3 of 3{% else %}4 of 4{% endif %} &#xb7; Review your application">
     <p class="hint">Check everything below. Tap Edit to change a section.</p>
     <div id="review"></div>
     <label class="check-row" style="margin-top:18px;align-items:flex-start"><input type="checkbox" name="confirm" value="on" required>I confirm that the information I have provided is true and correct, and that the ID belongs to me{% if form.is_minor.value %} or my parent/guardian has agreed to this application{% endif %}.</label>
@@ -165,7 +165,7 @@
   let step = Math.min({{ step }}, steps.length);
   const f = (n) => form.elements[n];
 
-  // ── ID photos: one file input per side; Take photo uses the camera.
+  // \u2500\u2500 ID photos: one file input per side; Take photo uses the camera.
   const preview = (name) => {
     const input = f(name), img = form.querySelector(`[data-preview=${name}]`);
     if (input.files[0]) { img.src = URL.createObjectURL(input.files[0]); img.hidden = false; }
@@ -178,11 +178,11 @@
   }));
   if (!SAVED) ['id_front', 'id_back'].forEach((n) => f(n).addEventListener('change', () => preview(n)));
 
-  // ── Country (searchable) → states and dialing code.
+  // \u2500\u2500 Country (searchable) \u2192 states and dialing code.
   const search = document.getElementById('countrySearch');
   const loadStates = async (code, selected) => {
     const sel = f('state'), box = document.getElementById('stateField');
-    sel.innerHTML = '<option value="">Loading…</option>';
+    sel.innerHTML = '<option value="">Loading\u2026</option>';
     const list = code ? await fetch(`/api/geo/countries/${code}/states/`).then((r) => r.json()).catch(() => []) : [];
     sel.innerHTML = '<option value="">Choose your state</option>' + list.map((s) => `<option value="${s.code}">${s.name}</option>`).join('');
     sel.value = selected || '';
@@ -202,7 +202,7 @@
   const initial = search && COUNTRIES.find((c) => c.code === f('country').value);
   if (initial) setCountry(initial, '{{ form.state.value|default:""|escapejs }}'); else if (search) search.setCustomValidity('Choose your country from the list.');
 
-  // ── Under 18 → guardian fields required.
+  // \u2500\u2500 Under 18 \u2192 guardian fields required.
   const minor = () => {
     const on = f('is_minor').checked;
     document.getElementById('guardian').hidden = !on;
@@ -210,7 +210,7 @@
   };
   if (!SAVED) { f('is_minor').addEventListener('change', minor); minor(); }
 
-  // ── Signed on another platform? Yes → the book link is required.
+  // \u2500\u2500 Signed on another platform? Yes \u2192 the book link is required.
   const prev = () => {
     const yes = form.querySelector('[name=signed_elsewhere][value=yes]').checked;
     document.getElementById('prevLink').hidden = !yes;
@@ -218,8 +218,8 @@
   };
   form.querySelectorAll('[name=signed_elsewhere]').forEach((r) => r.addEventListener('change', prev)); prev();
 
-  // ── Review.
-  const esc = (s) => String(s || '—').replace(/[&<>"]/g, (ch) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch]));
+  // \u2500\u2500 Review.
+  const esc = (s) => String(s || '\u2014').replace(/[&<>"]/g, (ch) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch]));
   const val = (n) => { const el = f(n); return el.tagName === 'SELECT' ? (el.value ? el.options[el.selectedIndex].text : '') : el.value; };
   const section = (title, to, rows, extra = '') =>
     `<h3><span>${title}</span><a href="#" class="pink small" data-goto="${to}">Edit</a></h3>${extra}` +
@@ -237,7 +237,7 @@
       return;
     }
     let html = section('Personal Information', 1, [['First Name', val('first_name')], ['Middle Name', val('middle_name')], ['Surname', val('surname')]]);
-    html += section('Government ID – Front and Back', 1, [], `<div class="ids">${img('id_front')}${img('id_back')}</div>`);
+    html += section('Government ID \u2013 Front and Back', 1, [], `<div class="ids">${img('id_front')}${img('id_back')}</div>`);
     html += section('Social Media Links', 1, [['Facebook', val('facebook_url')], ['Instagram', val('instagram_url')]]);
     html += section('Residential Address', 2, [['House Address', val('house_address')], ['Street Name', val('street_name')], ['House Number', val('house_number')], ['Country', search.value], ['State', val('state')]]);
     html += section('Contact Information', 2, [['Phone Number', `${f('phone_dial').value} ${val('phone_number')}`]]);
@@ -251,7 +251,7 @@
     const a = e.target.closest('[data-goto]'); if (a) { e.preventDefault(); show(+a.dataset.goto); }
   });
 
-  // ── Steps: validate the current one before moving on.
+  // \u2500\u2500 Steps: validate the current one before moving on.
   const valid = (n) => {
     for (const el of steps[n - 1].querySelectorAll('input,select,textarea')) {
       if (el.type === 'file' && el.required && !el.files.length) {

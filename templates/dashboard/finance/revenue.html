@@ -2,7 +2,7 @@
 {% block title %}Revenue Distribution{% endblock %}
 {% block content %}
 <div class="f-head">
-  <div><div class="f-eyebrow"><a href="?month={{ prev|date:'Y-m' }}">‹</a> {{ month|date:"F Y" }} {% if next %}<a href="?month={{ next|date:'Y-m' }}">›</a>{% endif %}</div>
+  <div><div class="f-eyebrow"><a href="?month={{ prev|date:'Y-m' }}">&#x2039;</a> {{ month|date:"F Y" }} {% if next %}<a href="?month={{ next|date:'Y-m' }}">&#x203a;</a>{% endif %}</div>
     <h1>Revenue Distribution</h1><p>Every dollar readers spend, split between authors, Bonovela and payment processors.</p></div>
   <a class="f-btn ghost" href="?month={{ month|date:'Y-m' }}&export=csv"><i class="ph ph-download-simple"></i>CSV</a>
 </div>
@@ -19,10 +19,10 @@
   <div class="f-card"><div class="h"><h2>Preview author share</h2><b id="pvPct">{{ share|floatformat:"0" }}%</b></div><div class="b">
     <input type="range" id="pv" min="0" max="100" step="1" value="{{ share|floatformat:'0' }}" style="width:100%;accent-color:var(--f-primary)">
     <div class="f-grid" style="grid-template-columns:1fr 1fr;margin-top:12px">
-      <div><div class="m" style="color:var(--f-muted);font-size:13px">Authors would get</div><div class="display" style="font-size:24px" id="pvA">—</div></div>
-      <div><div class="m" style="color:var(--f-muted);font-size:13px">Bonovela would keep</div><div class="display" style="font-size:24px" id="pvB">—</div></div>
+      <div><div class="m" style="color:var(--f-muted);font-size:13px">Authors would get</div><div class="display" style="font-size:24px" id="pvA">&#x2014;</div></div>
+      <div><div class="m" style="color:var(--f-muted);font-size:13px">Bonovela would keep</div><div class="display" style="font-size:24px" id="pvB">&#x2014;</div></div>
     </div>
-    <p style="color:var(--f-muted);font-size:13px;margin:12px 0 0">Preview only — change the real share in <a href="{% url 'dashboard:finance_settings' %}" style="text-decoration:underline">Finance Settings</a>.</p>
+    <p style="color:var(--f-muted);font-size:13px;margin:12px 0 0">Preview only &#x2014; change the real share in <a href="{% url 'dashboard:finance_settings' %}" style="text-decoration:underline">Finance Settings</a>.</p>
   </div></div>
 </div>
 <div class="f-card f-scroll"><div class="h"><h2>By title</h2></div>

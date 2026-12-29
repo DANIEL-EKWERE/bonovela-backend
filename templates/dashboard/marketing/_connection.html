@@ -3,7 +3,7 @@
     <div style="display:flex;gap:10px;align-items:center">{% if conn.connected %}<span class="f-chip ok">Connected</span>{% else %}<span class="f-chip">Not connected</span>{% endif %}
       {% if can_setup %}<button type="button" class="f-btn ghost sm" data-open="conn-{{ key }}"><i class="ph ph-plug"></i>Set up connection</button>{% endif %}</div></div>
   <div class="b"><dl class="m-kv" style="grid-template-columns:repeat(4,auto 1fr)">
-    <dt>Account ID</dt><dd>{{ conn.account_id|default:'—' }}</dd>
+    <dt>Account ID</dt><dd>{{ conn.account_id|default:'&#x2014;' }}</dd>
     <dt>Last sync</dt><dd>{% if conn.last_sync %}{{ conn.last_sync|date:'d M Y, H:i' }}{% else %}Never{% endif %}</dd>
     <dt>Permissions</dt><dd>{% if conn.connected %}Granted{% elif conn.requested_at %}Requested {{ conn.requested_at|date:'d M' }}{% else %}Not granted{% endif %}</dd>
     <dt>Error log</dt><dd>{{ conn.error_log|default:'No entries'|truncatechars:40 }}</dd>

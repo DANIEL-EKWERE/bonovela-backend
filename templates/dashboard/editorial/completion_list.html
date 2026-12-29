@@ -10,8 +10,8 @@
     {% cover a.story 44 %}
     <a class="grow" href="{% url 'dashboard:editorial_completion_detail' a.pk %}" style="color:inherit;min-width:0">
       <b class="truncate" style="display:block">{{ a.story.display_title }}</b>
-      <div class="hint">{{ a.story.author.pen_name|default:a.story.author.display_name }} · {% if a.story.is_short %}Short Story{% else %}Long Story{% endif %} · {{ a.story.total_words|stringformat:'d' }} published words</div>
-      <div class="hint">Requested {{ a.created_at|date:"M d, Y H:i" }} · editor {{ a.story.editor.display_name|default:'—' }}{% if a.analysed_at %} · analysis: {{ a.analysis.fails }} fail, {{ a.analysis.warns }} warn{% endif %}</div>
+      <div class="hint">{{ a.story.author.pen_name|default:a.story.author.display_name }} &#xb7; {% if a.story.is_short %}Short Story{% else %}Long Story{% endif %} &#xb7; {{ a.story.total_words|stringformat:'d' }} published words</div>
+      <div class="hint">Requested {{ a.created_at|date:"M d, Y H:i" }} &#xb7; editor {{ a.story.editor.display_name|default:'&#x2014;' }}{% if a.analysed_at %} &#xb7; analysis: {{ a.analysis.fails }} fail, {{ a.analysis.warns }} warn{% endif %}</div>
     </a>
     <span class="chip {% if a.status == 'approved' %}green{% elif a.status == 'rejected' %}grey{% elif a.status == 'changes' %}red{% else %}gold{% endif %}">{{ a.get_status_display }}</span>
     {% if a.status == 'pending' or a.status == 'recommended' %}

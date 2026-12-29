@@ -1,5 +1,5 @@
 {% extends 'web/_base.html' %}
-{% block title %}Chapter {{ chapter.number }} · {{ story.display_title }}{% endblock %}
+{% block title %}Chapter {{ chapter.number }} &#xb7; {{ story.display_title }}{% endblock %}
 {% block content %}
 <div style="display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--bd)">
   <a href="{% url 'dashboard:public_book' story.slug %}" aria-label="Back to the book"><i class="ph ph-arrow-left" style="font-size:22px"></i></a>
@@ -31,7 +31,7 @@
 <div class="card" id="gift">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Send a gift to {{ story.author.display_name }}</h2>{% if balance is not None %}<span class="mu">{{ balance }} coins</span>{% endif %}</div>
   <form method="post" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">{% csrf_token %}<input type="hidden" name="action" value="gift">
-    {% for g in gifts %}<button class="btn alt sm" name="item" value="{{ g.pk }}" onclick="return confirm('Send {{ g.name|escapejs }} for {{ g.price }} coins?')">{{ g.emoji }} {{ g.name }} · {{ g.price }}</button>{% empty %}<span class="mu">Gifts are coming soon.</span>{% endfor %}
+    {% for g in gifts %}<button class="btn alt sm" name="item" value="{{ g.pk }}" onclick="return confirm('Send {{ g.name|escapejs }} for {{ g.price }} coins?')">{{ g.emoji }} {{ g.name }} &#xb7; {{ g.price }}</button>{% empty %}<span class="mu">Gifts are coming soon.</span>{% endfor %}
   </form>
   {% if not user.is_authenticated %}<p class="mu" style="margin-top:8px">Sign in to send gifts with your Bonovela coins.</p>{% endif %}
 </div>

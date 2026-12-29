@@ -3,7 +3,7 @@
 {% block content %}
 <div class="f-head">
   <div>
-    <div class="f-eyebrow"><a href="?month={{ prev|date:'Y-m' }}" title="Previous month">‹</a> {{ month|date:"F Y" }} {% if next %}<a href="?month={{ next|date:'Y-m' }}" title="Next month">›</a>{% endif %}</div>
+    <div class="f-eyebrow"><a href="?month={{ prev|date:'Y-m' }}" title="Previous month">&#x2039;</a> {{ month|date:"F Y" }} {% if next %}<a href="?month={{ next|date:'Y-m' }}" title="Next month">&#x203a;</a>{% endif %}</div>
     <h1>Expenses</h1>
     <p>What it costs to run Bonovela.</p>
   </div>
@@ -30,7 +30,7 @@
     <div class="h"><h2>All expenses</h2></div>
     {% for e in expenses %}
     <div class="f-row">
-      <div class="f-grow"><div class="t">{{ e.title }}</div><div class="m">{{ e.category }} · {{ e.date|date:"M j, Y" }}{% if e.note %} · {{ e.note }}{% endif %}</div></div>
+      <div class="f-grow"><div class="t">{{ e.title }}</div><div class="m">{{ e.category }} &#xb7; {{ e.date|date:"M j, Y" }}{% if e.note %} &#xb7; {{ e.note }}{% endif %}</div></div>
       <span class="f-chip {% if e.status == 'paid' %}ok{% else %}warn{% endif %}">{{ e.get_status_display }}</span>
       <div class="amt" style="min-width:90px">{{ e.amount_cents|money0 }}</div>
       {% if can_edit %}<form method="post" style="display:flex;gap:6px">{% csrf_token %}<input type="hidden" name="expense" value="{{ e.pk }}">
