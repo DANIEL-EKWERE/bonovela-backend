@@ -20,19 +20,33 @@
 <a href="#" style="color:var(--pink);font-size:14px" onclick="const s=document.getElementById('syn');const o=s.style.maxHeight!=='none';s.style.maxHeight=o?'none':'7.2em';this.textContent=o?'Less &#x25b2;':'&#x2026;More &#x25bc;';return false">&#x2026;More &#x25bc;</a>
 <div style="margin-top:12px">{% for t in tags %}<span class="chip">{{ t.name }}</span>{% endfor %}</div>
 
-<h2>Chapters</h2>
-<div class="card" style="padding:4px 16px">
-  {% for c in chapters %}<a href="{% url 'dashboard:public_chapter' story.slug c.number %}" style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--bd);text-decoration:none">
-    <span>Chapter {{ c.number }}{% if c.title and 'Chapter' not in c.title %}: {{ c.title }}{% endif %}</span>{% if not c.is_free %}<i class="ph ph-lock-simple" style="color:var(--mu)" title="Read in the app"></i>{% endif %}</a>
-  {% empty %}<p class="mu">No chapters yet.</p>{% endfor %}
+{# Like the app: one "N Chapters" row; the list opens in a sheet when tapped. #}
+<button type="button" class="chrow" onclick="document.getElementById('chSheet').hidden=false">
+  <b>{{ chapters|length }} Chapter{{ chapters|length|pluralize }}</b>
+  <span class="mu">{% if story.status == 'completed' %}Completed{% else %}Updated {{ story.updated_at|ago }}{% endif %}</span><i class="ph ph-caret-right"></i>
+</button>
+<div class="sheet" id="chSheet" hidden onclick="if (event.target === this) this.hidden = true">
+  <div class="sheet-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:17px">{{ chapters|length }} Chapter{{ chapters|length|pluralize }}</b><button type="button" class="x" onclick="document.getElementById('chSheet').hidden=true" aria-label="Close"><i class="ph ph-x"></i></button></div>
+    <div class="sheet-list">{% for c in chapters %}<a href="{% url 'dashboard:public_chapter' story.slug c.number %}"><span>Chapter {{ c.number }}{% if c.title and 'Chapter' not in c.title %}: {{ c.title }}{% endif %}</span>{% if not c.is_free and c.pk not in unlocked_ids %}<i class="ph ph-lock-simple" style="color:var(--mu)"></i>{% endif %}</a>{% empty %}<p class="mu">No chapters yet.</p>{% endfor %}</div>
+  </div>
 </div>
 
 <h2>Share</h2>
-<div class="card"><div id="shareText" style="white-space:pre-line;font-size:14px">{{ share_text }}</div>
-  <button class="btn sm alt" style="margin-top:10px" onclick="navigator.clipboard.writeText(document.getElementById('shareText').innerText).then(()=>this.textContent='Copied!')"><i class="ph ph-copy"></i> Copy</button>
-  {% if share_text %}<a class="btn sm alt" style="margin-top:10px" href="https://wa.me/?text={{ share_text|urlencode }}" target="_blank" rel="noopener"><i class="ph ph-whatsapp-logo"></i> WhatsApp</a>{% endif %}</div>
+{# The message itself isn't shown: Copy puts it (with the link) on the clipboard; WhatsApp opens it ready to send. #}
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+  <button class="btn alt" type="button" data-share="{{ share_text }}" onclick="navigator.clipboard.writeText(this.dataset.share).then(() => { this.innerHTML = '<i class=&quot;ph ph-check&quot;></i> Copied'; })"><i class="ph ph-copy"></i> Copy link</button>
+  {% if share_text %}<a class="btn alt" href="https://wa.me/?text={{ share_text|urlencode }}" target="_blank" rel="noopener"><i class="ph ph-whatsapp-logo"></i> WhatsApp</a>{% endif %}
+  {% if share_text %}<button class="btn alt" type="button" hidden data-native="{{ share_text }}" onclick="navigator.share({text: this.dataset.native}).catch(() => {})"><i class="ph ph-share-network"></i> More</button><script>if (navigator.share) document.currentScript.previousElementSibling.hidden = false;</script>{% endif %}
+</div>
 
 <h2>Comments</h2>
 {% include 'web/_comments.html' with list=comments %}
 {% endblock %}
-{% block bar %}<div class="bar">{% if free %}<a class="btn" href="{% url 'dashboard:public_chapter' story.slug free.0.number %}"><i class="ph ph-book-open"></i> Read Now</a>{% endif %}<a class="btn alt" href="{{ play }}">Get the app</a></div>{% endblock %}
+{% block bar %}<div class="bar">
+  {% if user.is_authenticated %}<form method="post" action="{% url 'dashboard:reader_shelf' story.slug %}" style="display:contents">{% csrf_token %}<button class="btn alt" style="flex:0 1 auto;max-width:160px">{% if on_shelf %}<i class="ph-fill ph-bookmark-simple"></i> In Library{% else %}<i class="ph ph-bookmark-simple"></i> Add to Library{% endif %}</button></form>
+  {% else %}<a class="btn alt" href="{% url 'dashboard:login' %}?next={{ request.path|urlencode }}"><i class="ph ph-bookmark-simple"></i> Library</a>{% endif %}
+  {% if at_chapter %}<a class="btn" href="{% url 'dashboard:public_chapter' story.slug at_chapter %}"><i class="ph ph-book-open"></i> Continue &#xb7; Ch {{ at_chapter }}</a>
+  {% elif free %}<a class="btn" href="{% url 'dashboard:public_chapter' story.slug free.0.number %}"><i class="ph ph-book-open"></i> Read Now</a>
+  {% else %}<a class="btn" href="{{ play }}">Get the app</a>{% endif %}
+</div>{% endblock %}

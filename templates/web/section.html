@@ -1,0 +1,10 @@
+{% extends 'web/_site.html' %}{% load bv %}
+{% block title %}{{ section.title }} &#xb7; Bonovela{% endblock %}
+{% block content %}
+<main class="w" style="padding-top:10px">
+  <section class="shelf">
+    <div class="head"><h2><a href="{% url 'dashboard:public_discover' %}?tab={{ tab|urlencode }}{% if cat %}&amp;cat={{ cat|urlencode }}{% endif %}" aria-label="Back"><i class="ph ph-caret-left"></i></a> {{ section.title }}</h2></div>
+    <div class="rows">{% for b in section.books %}{% include 'web/_row.html' with rated=True %}{% endfor %}</div>
+  </section>
+</main>
+{% endblock %}

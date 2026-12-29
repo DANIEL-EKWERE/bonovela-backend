@@ -36,10 +36,33 @@ class PublicBookTests(TestCase):
         self.assertContains(ch1, f'href="/book/{self.story.slug}/2/"')
         ch2 = self.client.get(f'{url}2/')
         self.assertContains(ch2, "You've read all the free chapters!")
-        self.assertContains(ch2, 'Google Play')
+        self.assertContains(ch2, 'Continue to Chapter 3')
+        paid = self.story.chapters.get(number=3)  # a full-length paid chapter (600-2,000 words) has a price
+        paid.content = ' '.join(['word'] * 800)
+        paid.save()
         ch3 = self.client.get(f'{url}3/')
-        self.assertContains(ch3, 'Download the app to unlock it')
+        self.assertContains(ch3, 'Unlock this chapter for')
+        self.assertContains(ch3, 'Sign in to unlock')
         self.assertNotContains(ch3, self.story.chapters.get(number=3).content[:60])
+        # Readers unlock paid chapters with their coins right here, like in the app.
+        from apps.wallet.models import ChapterUnlock, Wallet
+        buyer = User.objects.create_user(email='buyer@example.com', password='Quill_2026x', email_verified=True)
+        self.client.force_login(buyer)
+        Wallet.objects.get_or_create(user=buyer)
+        self.assertContains(self.client.get(f'{url}3/'), 'Top up')
+        r = self.client.post(f'{url}3/', {'action': 'unlock'}, follow=True)
+        self.assertContains(r, 'more coins')
+        price = self.story.chapters.get(number=3).price
+        Wallet.objects.filter(user=buyer).update(coins=price + 5)
+        r = self.client.post(f'{url}3/', {'action': 'unlock'}, follow=True)
+        self.assertContains(r, 'Chapter 3 unlocked')
+        self.assertFalse(r.context['locked'])
+        self.client.post(f'{url}3/', {'action': 'unlock'})  # a second press doesn't charge again
+        self.assertEqual(Wallet.objects.get(user=buyer).coins, 5)
+        self.assertEqual(ChapterUnlock.objects.filter(user=buyer, chapter__story=self.story).count(), 1)
+        self.client.logout()
+        # Share: no message printed on the page, just the buttons.
+        self.assertNotContains(self.client.get(url), 'id="shareText"')
         # Commenting needs an account.
         r = self.client.post(f'{url}1/', {'text': 'Love it'})
         self.assertEqual(r['Location'], '/login/?next=' + f'{url}1/#comments'.replace('/', '%2F').replace('#', '%23'))
@@ -73,14 +96,24 @@ class PublicSiteTests(TestCase):
         call_command('seed_bonovela', chapters=3, episodes=1, verbosity=0)
 
     def test_home_browse_rankings_and_protected_reader(self):
+        # The home page mirrors the app's Discover: same tabs, same shelves in the same order.
         page = self.client.get('/')
         self.assertEqual(page.status_code, 200)
-        for text in ('Featured This Week', 'Recommended', 'New Releases', 'You Might Like', 'Write on Bonovela',
-                     'Short Stories', 'Bestsellers', 'Top Rated', '/browse/', '/rankings/', '/signup/', '/terms/'):
+        for text in ('?tab=Hot', '?tab=Free', '?tab=New', '?tab=Werewolf', '?tab=Romance', '?tab=Mafia', '?tab=Short',
+                     'id="endless"', '/browse/', '/rankings/', '/signup/', '/terms/', '/writers/'):
             self.assertContains(page, text)
+        for tab in ('Hot', 'Free', 'New', 'Werewolf', 'Romance', 'Mafia', 'Short'):
+            r = self.client.get('/', {'tab': tab})
+            self.assertEqual(r.status_code, 200)
+            if tab != 'Short':
+                app = [x['title'] for x in APIClient().get('/api/books/discover/', {'tab': tab}).data if x['books']]
+                self.assertEqual([x['title'] for x in r.context['sections']], app)
         top = Story.objects.visible_in_app().filter(is_short=False).exclude(slug='').order_by('-views').first()
         self.assertContains(page, f'/book/{top.slug}/')
-        self.assertEqual(self.client.get(f'/?genre={top.genre.name}&sort=completed').status_code, 200)
+        more = self.client.get('/discover/section/', {'tab': 'Hot', 'i': 0})
+        self.assertEqual(more.status_code, 200)
+        self.assertEqual(self.client.get('/discover/section/', {'tab': 'Hot', 'i': 99}).status_code, 404)
+        self.assertContains(self.client.get('/writers/'), 'Write on Bonovela')
         # Browse & search.
         found = self.client.get('/browse/', {'q': top.title[:8]})
         self.assertContains(found, f'/book/{top.slug}/')
@@ -91,8 +124,67 @@ class PublicSiteTests(TestCase):
         self.assertContains(ranks, 'class="n top"')
         # The reader can't select, copy or print chapters and carries a watermark.
         chapter = self.client.get(f'/book/{top.slug}/1/')
-        for text in ('class="protected"', 'user-select: none', "'copy', 'cut', 'contextmenu'", 'bonovela.com \\0000b7'):
+        for text in ('class="protected"', 'user-select: none', "'copy', 'cut', 'contextmenu'", '>bonovela.com<'):
             self.assertContains(chapter, text)
+        # The watermark says who is reading: a visitor code when signed out, the Reader ID when signed in.
+        self.assertRegex(chapter.context['watermark'], r'^V-[0-9A-F]{6} \d{2} \w{3} \d{4}$')
+        self.client.force_login(User.objects.get(email='reader@bonovela.app'))
+        self.assertTrue(self.client.get(f'/book/{top.slug}/1/').context['watermark'].startswith('RD-'))
+        self.client.logout()
         # Signed-in users still go to their dashboard.
         self.client.force_login(top.author)
         self.assertEqual(self.client.get('/').status_code, 302)
+
+
+@FEW
+class ReaderWebTests(TestCase):
+    """Readers have their app profile on the website too."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_bonovela', chapters=3, episodes=1, verbosity=0)
+
+    def test_reader_home_profile_library_progress_and_unlocked_chapters(self):
+        from apps.engagement.models import InboxMessage, LibraryEntry, ReadingProgress
+        from apps.wallet.models import ChapterUnlock
+        reader = User.objects.get(email='reader@bonovela.app')
+        self.client.force_login(reader)
+        home = self.client.get('/')  # readers get Discover, not the Author dashboard
+        self.assertEqual(home.status_code, 200)
+        self.assertContains(home, 'id="endless"')
+        self.assertContains(home, '/me/')
+        story = Story.objects.visible_in_app().filter(is_short=False).exclude(slug='').first()
+        LibraryEntry.objects.filter(user=reader, story=story).delete()
+        self.client.post(f'/book/{story.slug}/shelf/')
+        self.assertTrue(LibraryEntry.objects.filter(user=reader, story=story).exists())
+        self.assertContains(self.client.get(f'/book/{story.slug}/'), 'In Library')
+        # Reading on the web keeps the place, shown as Continue.
+        self.client.get(f'/book/{story.slug}/1/')
+        self.assertEqual(ReadingProgress.objects.get(user=reader, story=story).chapter_number, 1)
+        self.assertContains(self.client.get(f'/book/{story.slug}/'), 'Continue')
+        self.assertContains(self.client.get('/me/library/'), f'/book/{story.slug}/')
+        self.assertContains(self.client.get('/me/library/?tab=history'), f'/book/{story.slug}/')
+        # Profile like the app's: Reader ID, wallet, membership, menu.
+        me = self.client.get('/me/')
+        for text in ('Reader ID: RD-', 'My Wallet', 'Short Story Membership', 'Earn Rewards', 'Vouchers', 'Inbox'):
+            self.assertContains(me, text)
+        InboxMessage.objects.create(user=reader, title='Hello reader', body='Welcome')
+        self.assertContains(self.client.get('/me/notifications/'), 'Hello reader')
+        self.assertFalse(InboxMessage.objects.filter(user=reader, is_read=False).exists())
+        self.client.post('/me/settings/', {'pen_name': 'Night Reader', 'first_name': 'Ada', 'last_name': 'Obi',
+                                           'about': 'I read at night.'})
+        reader.refresh_from_db()
+        self.assertEqual((reader.pen_name, reader.about), ('Night Reader', 'I read at night.'))
+        # A chapter unlocked in the app opens on the web too.
+        paid = story.chapters.filter(status='published').order_by('number').last()
+        story.paid_from_chapter = paid.number
+        story.save(update_fields=['paid_from_chapter'])
+        self.assertContains(self.client.get(f'/book/{story.slug}/{paid.number}/'), 'Get the app')
+        ChapterUnlock.objects.create(user=reader, chapter=paid, coins_paid=10)
+        self.assertEqual(self.client.get(f'/book/{story.slug}/{paid.number}/').context['locked'], False)
+        # Signed out, the profile asks to sign in; authors still go to their dashboard.
+        self.client.logout()
+        self.assertEqual(self.client.get('/me/').status_code, 302)
+        author = User.objects.filter(role=User.ROLE_AUTHOR).first()
+        self.client.force_login(author)
+        self.assertRedirects(self.client.get('/'), '/author/', fetch_redirect_response=False)

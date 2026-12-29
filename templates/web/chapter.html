@@ -7,23 +7,34 @@
 </div>
 <h2 style="font-family:Lora,serif">Chapter {{ chapter.number }}{% if chapter.title and 'Chapter' not in chapter.title %}: {{ chapter.title }}{% endif %}</h2>
 {% if locked %}
-  <div class="card" style="text-align:center;background:var(--lp)"><i class="ph-fill ph-lock-simple" style="font-size:34px;color:var(--p)"></i>
-    <p><b>Keep reading {{ story.display_title }} in the Bonovela app.</b><br><span class="mu">This chapter is part of Bonovela's paid reading. Download the app to unlock it and continue the story.</span></p>
-    <a class="btn" href="{{ play }}">Google Play</a> <a class="btn alt" href="{{ appstore }}">App Store</a></div>
+  <div class="card" id="unlock" style="text-align:center;background:var(--lp)"><i class="ph-fill ph-lock-simple" style="font-size:34px;color:var(--p)"></i>
+    {% if unlock.price is None %}
+      <p><b>This chapter isn't available to unlock yet.</b><br><span class="mu">Please check back soon.</span></p>
+    {% elif not user.is_authenticated %}
+      <p><b>Unlock this chapter for {{ unlock.price }} coins</b><br><span class="mu">Sign in to use your Bonovela coins. Same account as the app.</span></p>
+      <a class="btn" href="{% url 'dashboard:login' %}?next={{ request.path|urlencode }}">Sign in to unlock</a> <a class="btn alt" href="{% url 'dashboard:signup' %}">Join free</a>
+    {% else %}
+      <p><b>Unlock this chapter for {{ unlock.price }} coins</b><br><span class="mu">Your balance: {{ unlock.balance }} (coins + bonus){% if unlock.short %} &#xb7; or read every short story with the Short Story Membership{% endif %}</span></p>
+      {% if unlock.enough %}<form method="post" style="display:inline">{% csrf_token %}<button class="btn" name="action" value="unlock"><i class="ph ph-lock-key-open"></i> Unlock &#xb7; {{ unlock.price }} coins</button></form>
+      {% else %}<a class="btn" href="{% url 'dashboard:reader_store' %}"><i class="ph ph-coins"></i> Top up &#xb7; {{ unlock.needed }} more coins</a>{% endif %}
+      {% if unlock.short %} <a class="btn alt" href="{% url 'dashboard:reader_store' %}#membership">Membership</a>{% endif %}
+    {% endif %}</div>
 {% else %}
   <div class="protected" style="font:17px/1.85 Lora,Georgia,serif;white-space:pre-line">{{ chapter.content }}</div>
 {% endif %}
 
 <div style="display:flex;gap:10px;margin:26px 0 6px">
   {% if prev %}<a class="btn alt" style="flex:1" href="{% url 'dashboard:public_chapter' story.slug prev.number %}"><i class="ph ph-caret-left"></i> Previous Chapter</a>{% else %}<span class="btn alt" style="flex:1;opacity:.45">Previous Chapter</span>{% endif %}
-  {% if next and next_free %}<a class="btn" style="flex:1" href="{% url 'dashboard:public_chapter' story.slug next.number %}">Next Chapter <i class="ph ph-caret-right"></i></a>{% elif next %}<a class="btn" style="flex:1" href="#download">Next Chapter <i class="ph ph-lock-simple"></i></a>{% else %}<span class="btn" style="flex:1;opacity:.45">Next Chapter</span>{% endif %}
+  {% if next and next_free %}<a class="btn" style="flex:1" href="{% url 'dashboard:public_chapter' story.slug next.number %}">Next Chapter <i class="ph ph-caret-right"></i></a>{% elif next %}<a class="btn" style="flex:1" href="{% url 'dashboard:public_chapter' story.slug next.number %}#unlock">Next Chapter <i class="ph ph-lock-simple"></i></a>{% else %}<span class="btn" style="flex:1;opacity:.45">Next Chapter</span>{% endif %}
 </div>
 
 {% if not locked and not next_free %}
 <div class="card" id="download" style="text-align:center;background:var(--lp)">
   <b>{% if next %}You've read all the free chapters!{% else %}You're all caught up!{% endif %}</b>
-  <p class="mu" style="margin:6px 0 12px">Download the Bonovela app to {% if next %}continue {{ story.display_title }}{% else %}get notified when the next chapter is out{% endif %}, add it to your library and discover more stories.</p>
-  <a class="btn" href="{{ play }}"><i class="ph ph-google-play-logo"></i> Google Play</a> <a class="btn alt" href="{{ appstore }}"><i class="ph ph-apple-logo"></i> App Store</a>
+  {% if next %}<p class="mu" style="margin:6px 0 12px">Unlock Chapter {{ next.number }} with your coins to continue {{ story.display_title }}, here or in the Bonovela app.</p>
+    <a class="btn" href="{% url 'dashboard:public_chapter' story.slug next.number %}#unlock"><i class="ph ph-lock-key-open"></i> Continue to Chapter {{ next.number }}</a>
+  {% else %}<p class="mu" style="margin:6px 0 12px">Add it to your Library to know when the next chapter is out.</p>
+    <a class="btn" href="{% url 'dashboard:public_book' story.slug %}"><i class="ph ph-bookmark-simple"></i> Book page</a>{% endif %}
 </div>
 {% endif %}
 
@@ -40,5 +51,12 @@
 {% include 'web/_comments.html' with list=chapter_comments %}
 {% endif %}
 {% include 'web/_protect.html' %}
+{% if user.is_authenticated and not locked %}<script>
+  // Daily Reading Rewards: one minute counted for each minute this chapter is open and visible.
+  setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    fetch('{% url 'dashboard:reader_reading_minute' %}', {method: 'POST', headers: {'X-CSRFToken': '{{ csrf_token }}'}, credentials: 'same-origin'}).catch(() => {});
+  }, 60000);
+</script>{% endif %}
 {% endblock %}
 {% block bar %}<div class="bar"><a class="btn alt" href="{% url 'dashboard:public_book' story.slug %}">Book page</a><a class="btn" href="{{ play }}">Get the app</a></div>{% endblock %}

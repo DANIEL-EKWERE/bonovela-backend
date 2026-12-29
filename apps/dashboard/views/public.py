@@ -11,7 +11,7 @@ from django.urls import reverse
 
 from apps.catalog.models import Story
 from apps.engagement.models import Review, ReviewReply
-from apps.wallet.models import GiftItem
+from apps.wallet.models import ChapterUnlock, GiftItem
 
 
 def _story(slug):
@@ -31,6 +31,8 @@ def share_text(story):
 
 def book_context(request, story):
     chapters = list(story.published_chapters().order_by('number').only('id', 'number', 'title', 'story_id'))
+    for c in chapters:
+        c.story = story  # is_free reads the story; no query per chapter
     author = story.author
     return {
         'story': story, 'chapters': chapters, 'free': [c for c in chapters if c.is_free],
@@ -43,7 +45,38 @@ def book_context(request, story):
         .prefetch_related('replies__user')[:10],
         'share_text': share_text(story), 'share_url': share_url(story),
         'play': settings.BONOVELA['PLAY_STORE_URL'], 'appstore': settings.BONOVELA['APP_STORE_URL'],
+        **_reader_state(request.user, story),
+        'unlocked_ids': set(ChapterUnlock.objects.filter(user=request.user, chapter__story=story)
+                            .values_list('chapter_id', flat=True)) if request.user.is_authenticated else set(),
     }
+
+
+def visitor_code(ip):
+    """A short code for a signed-out reader, from their IP address. Shown in
+    the chapter watermark so a leaked screenshot can be traced: the same IP
+    always gives the same code (support can work it out from an IP)."""
+    import hashlib
+    return 'V-' + hashlib.sha256(f'{settings.SECRET_KEY}:visitor:{ip}'.encode()).hexdigest()[:6].upper()
+
+
+def watermark(request):
+    """Who is reading, for the chapter watermark: Reader ID or visitor code, and the date."""
+    from django.utils import timezone
+
+    from apps.users.ids import reader_id
+    from apps.users.ip import client_ip
+    who = reader_id(request.user) if request.user.is_authenticated else visitor_code(client_ip(request) or '')
+    return f'{who} {timezone.localdate():%d %b %Y}'
+
+
+def _reader_state(user, story):
+    """On the shelf? Which chapter is this reader on? (signed-in readers)"""
+    if not user.is_authenticated:
+        return {'on_shelf': False, 'at_chapter': None}
+    from apps.engagement.models import LibraryEntry, ReadingProgress
+    progress = ReadingProgress.objects.filter(user=user, story=story).first()
+    return {'on_shelf': LibraryEntry.objects.filter(user=user, story=story).exists(),
+            'at_chapter': progress.chapter_number if progress else None}
 
 
 def book_page(request, slug):
@@ -63,24 +96,63 @@ def read_chapter(request, slug, number):
     if request.method == 'POST':
         if request.POST.get('action') == 'gift':
             return _gift(request, story, here + '#gift')
+        if request.POST.get('action') == 'unlock':
+            return _unlock(request, story, current, here)
         return _comment(request, story, current, here + '#comments')
     i = chapters.index(current)
     prev_ch = chapters[i - 1] if i else None
     next_ch = chapters[i + 1] if i + 1 < len(chapters) else None
-    locked = not current.is_free
+    from apps.wallet.services import can_read
+    locked = not can_read(request.user, current)
     if not locked:
         from apps.catalog.views_count import count_view
         count_view(request, story)
+        if request.user.is_authenticated:
+            from apps.engagement.models import ReadingProgress
+            ReadingProgress.objects.update_or_create(user=request.user, story=story,
+                                                     defaults={'chapter_number': current.number})
+    unlock = _unlock_offer(request.user, story.chapters.get(pk=current.pk)) if locked else None
     return render(request, 'web/chapter.html', {
-        **book_context(request, story),
+        **book_context(request, story), 'watermark': watermark(request), 'unlock': unlock,
         'chapter': story.chapters.get(pk=current.pk) if not locked else current, 'locked': locked,
-        'prev': prev_ch, 'next': next_ch, 'next_free': bool(next_ch and next_ch.is_free),
+        'prev': prev_ch, 'next': next_ch, 'next_free': bool(next_ch and can_read(request.user, next_ch)),
         'chapter_comments': story.reviews.filter(is_hidden=False, chapter=current).select_related('user')
         .prefetch_related('replies__user')[:50],
         'gifts': GiftItem.objects.all()[:8],
         'balance': (request.user.wallet.coins if request.user.is_authenticated and hasattr(request.user, 'wallet')
                     else None),
     })
+
+
+def _unlock_offer(user, chapter):
+    """What a locked chapter costs and whether this reader can pay for it now."""
+    from apps.wallet import services
+    price = chapter.price
+    balance = (services.wallet_for(user).coins + services.bonus_balance(user)) if user.is_authenticated else 0
+    return {'price': price, 'balance': balance, 'enough': price is not None and balance >= price,
+            'needed': max(0, (price or 0) - balance), 'short': chapter.story.is_short}
+
+
+def _unlock(request, story, current, back):
+    """Unlock a chapter with coins (then bonus), exactly as in the app."""
+    from django.core.exceptions import ValidationError
+
+    from apps.wallet import services
+    if not request.user.is_authenticated:
+        from urllib.parse import urlencode
+        messages.error(request, 'Sign in or create a free account to unlock chapters.')
+        return redirect(f"{reverse('dashboard:login')}?{urlencode({'next': back})}")
+    chapter = story.chapters.get(pk=current.pk)
+    try:
+        with transaction.atomic():
+            services.unlock_chapter(request.user, chapter)
+        messages.success(request, f'Chapter {chapter.number} unlocked. Enjoy!')
+    except services.InsufficientBalance:
+        offer = _unlock_offer(request.user, chapter)
+        messages.error(request, f'You need {offer["needed"]} more coins. Top up to keep reading.')
+    except ValidationError as e:
+        messages.error(request, e.messages[0])
+    return redirect(back)
 
 
 def _login_needed(request, back):
@@ -154,26 +226,67 @@ def _sorted(qs, sort):
     return qs.order_by('-views')
 
 
+# The same Discover tabs as the app (Hot, Free, New, then the genres), plus
+# Short Stories, which the app has as its own tab.
+DISCOVER_TABS = ['Hot', 'Free', 'New', 'Werewolf', 'Romance', 'Mafia']
+
+
+def _discover_sections(tab, cat=''):
+    """(sections, short categories, current short category) for a tab, with
+    the books the web can link to (they need a slug)."""
+    from apps.catalog.feeds import discover_feed, short_collections
+    cats, current = [], ''
+    if tab == 'Short':
+        cats = short_collections()
+        chosen = next((c for c in cats if c['title'] == cat), cats[0] if cats else None)
+        sections, current = (chosen['sections'], chosen['title']) if chosen else ([], '')
+    else:
+        sections = discover_feed(tab)
+    out = []
+    for s in sections:
+        s = {**s, 'books': _rated(b for b in s['books'] if b.slug)}
+        if s['books']:
+            out.append(s)
+    return out, [c['title'] for c in cats], current
+
+
 def landing(request):
-    """bonovela.com: featured carousel, genre + sort tabs over a book grid,
-    the app download, Featured This Week, Recommended, Short Stories, an
-    endless "You Might Like" feed and an invitation to write."""
+    """bonovela.com: the app's Discover screen. The same tabs, shelves and
+    shelf layouts as the app (cover grid, cover row, hero, ranked grid,
+    detail and rated lists); each tab ends in the endless list."""
     from apps.catalog.feeds import books, promoted
-    listed = books().exclude(slug='')
-    novels = listed.filter(is_short=False)
-    tab = request.GET.get('genre', 'Hot')
-    sort = request.GET.get('sort', 'popular') if request.GET.get('sort') in dict(SORTS) else 'popular'
-    tab_books = novels if tab in ('Hot', '') else novels.filter(genre__name=tab)
-    featured = promoted('featured', novels)[:5] or list(novels.order_by('-views')[:5])
-    picks = promoted('editors_pick', novels)[:3]
-    picks += [b for b in novels.order_by(F('avg_stars').desc(nulls_last=True), '-views')[:6] if b not in picks]
+    tab = request.GET.get('tab', 'Hot')
+    tab = tab if tab in DISCOVER_TABS + ['Short'] else 'Hot'
+    sections, short_cats, short_cat = _discover_sections(tab, request.GET.get('cat', ''))
+    featured = []
+    if tab == 'Hot':
+        novels = books().exclude(slug='').filter(is_short=False)
+        featured = promoted('featured', novels)[:5] or list(novels.order_by('-views')[:5])
+    for i, s in enumerate(sections):
+        s['index'] = i
     return render(request, 'web/landing.html', {
-        **_site(), 'tab': tab, 'sort': sort, 'sorts': SORTS,
-        'featured': featured, 'grid': _rated(_sorted(tab_books, sort)[:16]), 'picks': _rated(picks[:3]),
-        'completed': _rated(_sorted(novels, 'completed')[:6]),
-        'new_releases': _rated(novels.order_by('-created_at')[:6]),
-        'shorts': _rated(listed.filter(is_short=True).order_by('-views')[:6]),
+        **_site(), 'tab': tab, 'tabs': DISCOVER_TABS, 'sections': sections, 'featured': featured,
+        'short_cats': short_cats, 'short_cat': short_cat,
     })
+
+
+def discover_section(request):
+    """A shelf's "More": every book of one Discover section."""
+    from django.http import Http404
+    tab = request.GET.get('tab', 'Hot')
+    if tab not in DISCOVER_TABS + ['Short']:
+        raise Http404
+    sections, _, cat = _discover_sections(tab, request.GET.get('cat', ''))
+    i = request.GET.get('i', '')
+    if not i.isdigit() or int(i) >= len(sections):
+        raise Http404
+    section = sections[int(i)]
+    return render(request, 'web/section.html', {**_site(), 'section': section, 'tab': tab, 'cat': cat})
+
+
+def writers(request):
+    """Writer benefits (was the "Write on Bonovela" part of the home page)."""
+    return render(request, 'web/writers.html', _site())
 
 
 def browse(request):

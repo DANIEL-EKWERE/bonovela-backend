@@ -1,0 +1,18 @@
+{% extends 'web/_site.html' %}{% load bv %}
+{% block title %}Library &#xb7; Bonovela{% endblock %}
+{% block content %}
+<main class="w" style="padding-top:10px">
+  <nav class="dtabs"><a class="{% if tab == 'library' %}on{% endif %}" href="?tab=library">Library</a><a class="{% if tab == 'history' %}on{% endif %}" href="?tab=history">History</a></nav>
+  <section class="shelf">
+    {% if books %}
+      {% if tab == 'library' %}<div class="grid">{% for b in books %}<div>{% include 'web/_card.html' %}{% if b.at_chapter %}<a class="pink" style="font-size:12px" href="{% url 'dashboard:public_chapter' b.slug b.at_chapter %}">Continue &#xb7; Ch {{ b.at_chapter }}</a>{% endif %}</div>{% endfor %}</div>
+      {% else %}<div class="rows">{% for b in books %}{% include 'web/_row.html' %}{% endfor %}</div>{% endif %}
+    {% else %}
+      <div style="text-align:center;padding:30px 0"><i class="ph ph-books" style="font-size:44px;color:var(--hint)"></i>
+        <p class="mu">{% if tab == 'library' %}Your Library is empty. Tap "Add to Library" on any book.{% else %}Books you read show up here.{% endif %}</p>
+        <a class="btn sm" href="{% url 'dashboard:public_discover' %}">Discover stories</a></div>
+    {% endif %}
+  </section>
+  <p class="mu" style="text-align:center">Same Library as the Bonovela app: books you add on your phone show up here too.</p>
+</main>
+{% endblock %}

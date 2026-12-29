@@ -1,8 +1,9 @@
 from django.contrib.auth.views import LogoutView
+from django.views.decorators.csrf import csrf_exempt
 from django.urls import path
 
 # Drama Studio is closed for now: re-add `drama` here and uncomment its routes below.
-from .views import admin, author, auth, editorial, editorial_ce as ce, finance, finance_income, finance_records as fin, marketing, marketing_promo as promo
+from .views import admin, author, auth, editorial, editorial_ce as ce, finance, finance_income, finance_records as fin, marketing, marketing_promo as promo, reader
 from .views import editorial_people as people
 from .views import editorial_quality as quality
 from .views import notifications as notes
@@ -134,6 +135,21 @@ urlpatterns = [
     path('marketing/reports/', marketing.reports, name='marketing_reports'),
     path('marketing/settings/', promo.settings_page, name='marketing_settings'),
     # Public: where ads and campaign links land.
+    path('discover/', public.landing, name='public_discover'),
+    path('discover/section/', public.discover_section, name='public_section'),
+    path('writers/', public.writers, name='public_writers'),
+    path('me/', reader.me, name='reader_me'),
+    path('me/library/', reader.library, name='reader_library'),
+    path('me/notifications/', reader.inbox, name='reader_inbox'),
+    path('me/settings/', reader.settings_view, name='reader_settings'),
+    path('me/top-up/', reader.store, name='reader_store'),
+    path('me/top-up/buy/', reader.buy, name='reader_buy'),
+    path('me/top-up/trial/', reader.trial, name='reader_trial'),
+    path('me/top-up/done/', reader.payment_done, name='reader_payment_done'),
+    path('me/rewards/', reader.rewards_view, name='reader_rewards'),
+    path('me/rewards/reading/', reader.reading_minute, name='reader_reading_minute'),
+    path('payments/flutterwave/webhook/', csrf_exempt(reader.flutterwave_webhook), name='flutterwave_webhook'),
+    path('book/<slug:slug>/shelf/', reader.shelf, name='reader_shelf'),
     path('browse/', public.browse, name='public_browse'),
     path('rankings/', public.rankings, name='public_rankings'),
     path('book/<slug:slug>/', public.book_page, name='public_book'),

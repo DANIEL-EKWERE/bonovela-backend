@@ -135,3 +135,17 @@ def payee(user):
     if not u:
         return ''
     return f"{'STF' if u.role in ('se', 'ce', 'marketing', 'finance') else 'AUT'}-{code_of(u)}"
+
+
+@register.filter
+def ago(when):
+    """'1 day', '3 hours', 'just now': like the app's Fmt.ago."""
+    from django.utils import timezone
+    if not when:
+        return ''
+    secs = max(0, (timezone.now() - when).total_seconds())
+    for size, name in ((86400 * 365, 'year'), (86400 * 30, 'month'), (86400, 'day'), (3600, 'hour'), (60, 'minute')):
+        if secs >= size:
+            n = int(secs // size)
+            return f'{n} {name}{"s" if n != 1 else ""} ago'
+    return 'just now'

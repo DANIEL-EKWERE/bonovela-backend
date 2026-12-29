@@ -7,14 +7,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
 <style>
-  /* Bonovela app colours: plum & pink on white, blush surfaces. */
-  :root { --p: #693695; --p2: #8F4FC4; --lp: #F7EEFC; --pink: #E91E7A; --gold: #F5A623; --fg: #1E1A22; --mu: #74656A; --bd: #EFE6F5; --pg: #FFFFFF; --cd: #FFFFFF; --chip: #FCE4F0; color-scheme: light; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --p: #A877D6; --p2: #C29BE6; --lp: #221A2B; --pink: #F06AA5; --fg: #EEE8F2; --mu: #B2A6B6; --bd: #332B3A; --pg: #141118; --cd: #1D1822; --chip: #3A2233; color-scheme: dark; } }
-  :root[data-theme="dark"] { --p: #A877D6; --p2: #C29BE6; --lp: #221A2B; --pink: #F06AA5; --fg: #EEE8F2; --mu: #B2A6B6; --bd: #332B3A; --pg: #141118; --cd: #1D1822; --chip: #3A2233; color-scheme: dark; }
+  /* The app's colours (AppColors): brand purple, plum, blush; white cards on a light grey page. */
+  :root { --p: #903FD7; --p2: #BB7FEF; --plum: #3A1C54; --tag: #683B8F; --lp: #F6EEFD; --pink: #903FD7; --gold: #FF9F1C; --fg: #1E1A22; --mu: #6E6A75; --hint: #A7A3AD; --bd: #EFEDF1; --pg: #F7F5F8; --cd: #FFFFFF; --chip: #F6EEFD; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --p: #B98AE8; --p2: #D3B0F3; --plum: #E6D6F5; --tag: #C9A7EA; --lp: #241B2E; --pink: #B98AE8; --fg: #EEE8F2; --mu: #B2A6B6; --hint: #7E7486; --bd: #2E2735; --pg: #121014; --cd: #1D1822; --chip: #2B2135; color-scheme: dark; } }
+  :root[data-theme="dark"] { --p: #B98AE8; --p2: #D3B0F3; --plum: #E6D6F5; --tag: #C9A7EA; --lp: #241B2E; --pink: #B98AE8; --fg: #EEE8F2; --mu: #B2A6B6; --hint: #7E7486; --bd: #2E2735; --pg: #121014; --cd: #1D1822; --chip: #2B2135; color-scheme: dark; }
   * { box-sizing: border-box; } body { margin: 0; font: 15px/1.6 Poppins, system-ui, sans-serif; color: var(--fg); background: var(--pg); }
   a { color: inherit; text-decoration: none; } img { display: block; } button { font: inherit; } [hidden] { display: none !important; }
   .w { max-width: 1160px; margin: 0 auto; padding: 0 16px; }
-  .nav { position: sticky; top: 0; z-index: 20; background: var(--pg); border-bottom: 1px solid var(--bd); }
+  .nav { position: sticky; top: 0; z-index: 20; background: var(--cd); border-bottom: 1px solid var(--bd); }
   .nav .w { display: flex; align-items: center; gap: 16px; height: 62px; }
   .nav .logo img { height: 30px; } .nav .links { display: flex; gap: 4px; align-items: center; }
   .nav .links > a, .nav .drop > button { color: var(--fg); font-weight: 500; font-size: 14px; padding: 8px 10px; border-radius: 10px; background: none; border: 0; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
@@ -25,7 +25,7 @@
   .search { flex: 1; max-width: 340px; display: flex; align-items: center; gap: 8px; background: var(--lp); border-radius: 999px; padding: 0 14px; height: 40px; }
   .search input { border: 0; background: none; outline: none; font: inherit; color: inherit; width: 100%; }
   .grow { flex: 1; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border-radius: 999px; background: linear-gradient(90deg, var(--pink), #FF5FA2); color: #fff; font-weight: 600; border: 0; cursor: pointer; white-space: nowrap; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border-radius: 999px; background: linear-gradient(90deg, var(--p2), var(--p)); color: #fff; font-weight: 600; border: 0; cursor: pointer; white-space: nowrap; }
   .btn.alt { background: transparent; color: var(--p); border: 1.5px solid var(--p); } .btn.sm { padding: 6px 14px; font-size: 13px; }
   .btn.store { background: #111; padding: 9px 16px; border-radius: 12px; } .btn.store i { font-size: 22px; } .btn.store span { text-align: left; line-height: 1.1; } .btn.store small { font-size: 10px; opacity: .8; }
   section { padding: 30px 0; } h2 { font: 700 22px Poppins, sans-serif; margin: 0; } .mu { color: var(--mu); font-size: 14px; }
@@ -36,7 +36,7 @@
   .card .cv { aspect-ratio: 3/4; border-radius: 10px; overflow: hidden; background: linear-gradient(160deg, var(--p), var(--p2)); display: grid; place-items: center; padding: 8px; color: #fff; font: 600 13px/1.25 'Playfair Display', serif; text-align: center; box-shadow: 0 6px 16px rgba(60,20,90,.12); transition: transform .15s; position: relative; }
   .card:hover .cv { transform: translateY(-3px); } .card .cv img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .card b { display: block; font-size: 14px; margin-top: 8px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .card .tags { font-size: 12px; color: var(--p); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .card .meta { font-size: 12px; color: var(--mu); }
+  .card .tags { font-size: 12px; color: var(--tag); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .card .meta { font-size: 12px; color: var(--mu); }
   .star { color: var(--gold); }
   .wide { display: flex; gap: 14px; background: var(--cd); border: 1px solid var(--bd); border-radius: 16px; padding: 14px; }
   .wide .cv { width: 110px; flex: none; } .wide p { margin: 6px 0; font-size: 13px; color: var(--mu); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
@@ -50,26 +50,60 @@
     .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .grid.six { grid-template-columns: repeat(3, minmax(0, 1fr)); } footer .cols { grid-template-columns: 1fr 1fr; }
     .search { max-width: none; } .hide-sm { display: none !important; }
   }
-  @media (max-width: 520px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; } .wide .cv { width: 86px; } }
+  @media (max-width: 520px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; } .card b { font-size: 12px; } .card .meta { display: none; } .wide .cv { width: 86px; } }
+  /* Discover shelves, laid out like the app's FeedSectionView. */
+  .shelf { background: var(--cd); border-radius: 14px; padding: 14px 16px 16px; margin-bottom: 10px; }
+  .shelf .head { margin-bottom: 10px; } .shelf h2 { font-size: 18px; } .shelf .more { color: var(--hint); }
+  .scroller { display: grid; grid-auto-flow: column; grid-auto-columns: 112px; gap: 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; } .scroller::-webkit-scrollbar { display: none; }
+  .cv { aspect-ratio: 3/4; border-radius: 8px; overflow: hidden; background: linear-gradient(160deg, var(--p), var(--plum)); position: relative; color: #fff; font: 600 12px/1.25 'Playfair Display', serif; display: grid; place-items: center; text-align: center; padding: 6px; }
+  .cv img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .rows { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 28px; }
+  .brow { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--bd); } .brow .cv { width: 74px; flex: none; }
+  .brow .txt { min-width: 0; } .brow b { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brow p { margin: 4px 0 6px; font-size: 13px; color: var(--mu); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .brow .meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--hint); } .brow .meta .tags { color: var(--tag); } .pink { color: var(--p); }
+  .paged { display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; grid-auto-columns: min(82%, 360px); gap: 14px 16px; overflow-x: auto; scrollbar-width: none; }
+  .prow { display: flex; gap: 12px; align-items: center; } .prow .cv { width: 74px; flex: none; } .prow .txt { min-width: 0; }
+  .prow b { display: block; font-weight: 500; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .prow p { margin: 6px 0 0; font-size: 13px; color: var(--hint); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .herob { display: flex; gap: 10px; } .herob .cv { width: 100px; flex: none; }
+  .herob .blurb { flex: 1; height: 133px; padding: 12px; border-radius: 6px; color: #fff; font-size: 13px; line-height: 1.4; background: linear-gradient(90deg, #3A1C54, #683B8F); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; }
+  .hero-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 14px; } .hero-meta b { font-size: 17px; width: 100%; } .hero-meta .chip { background: var(--chip); color: var(--tag); border-radius: 6px; padding: 2px 8px; font-size: 12px; } .hero-meta .btn { margin-left: auto; }
+  .compact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 16px; }
+  .crow { display: flex; gap: 10px; align-items: center; min-width: 0; } .crow .cv { width: 54px; flex: none; font-size: 9px; } .crow .txt { min-width: 0; display: flex; flex-direction: column; font-size: 12px; }
+  .crow b { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .crow .tags { color: var(--tag); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rank { font: 700 18px Poppins, sans-serif; color: var(--hint); width: 18px; text-align: center; flex: none; } .rank.r1 { color: #E5484D; } .rank.r2 { color: #FF8A00; } .rank.r3 { color: #FFB020; }
+  .endless-more { text-align: center; padding: 14px 0 0; }
+  /* Discover tabs: like the app's tab bar. */
+  .dtabs { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; background: var(--cd); padding: 0 16px; border-radius: 14px; margin-bottom: 10px; }
+  .dtabs a { padding: 12px 0 10px; color: var(--mu); font-size: 15px; white-space: nowrap; border-bottom: 3px solid transparent; } .dtabs a.on { color: var(--fg); font-weight: 700; border-color: var(--p); }
+  .subtabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; } .subtabs a { padding: 6px 14px; border-radius: 999px; background: var(--cd); font-size: 13px; white-space: nowrap; } .subtabs a.on { background: var(--p); color: #fff; }
+  /* The app's bottom bar, on phones. */
+  .appbar { display: none; }
+  @media (max-width: 760px) {
+    .appbar { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--cd); border-top: 1px solid var(--bd); padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); }
+    .appbar a { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--hint); gap: 2px; } .appbar a i { font-size: 24px; } .appbar a.on { color: var(--p); }
+    body { padding-bottom: 66px; } .rows { grid-template-columns: 1fr; } .compact { grid-template-columns: 1fr 1fr; } .shelf { border-radius: 0; margin: 0 -16px 10px; } .dtabs { border-radius: 0; margin: 0 -16px 10px; }
+  }
   {% block style %}{% endblock %}
 </style></head>
 <body>
 <nav class="nav" id="nav"><div class="w">
-  <a class="logo" href="/" aria-label="Bonovela home"><img src="{% static 'img/logo_wordmark.png' %}" alt="Bonovela"></a>
+  <a class="logo" href="{% if user.is_authenticated %}{% url 'dashboard:public_discover' %}{% else %}/{% endif %}" aria-label="Bonovela home"><img src="{% static 'img/logo_wordmark.png' %}" alt="Bonovela"></a>
   <form class="search" action="{% url 'dashboard:public_browse' %}" role="search"><i class="ph ph-magnifying-glass" style="color:var(--mu)"></i><input name="q" value="{{ q|default:'' }}" placeholder="Search stories, authors, tags" aria-label="Search"></form>
   <div class="links">
     <div class="drop"><button type="button">Browse <i class="ph ph-caret-down"></i></button>
       <div class="menu"><div><h4>Novels</h4><a href="{% url 'dashboard:public_browse' %}?kind=novels">All novels</a>{% for g in genres %}<a href="{% url 'dashboard:public_browse' %}?kind=novels&genre={{ g.name|urlencode }}">{{ g.name }}</a>{% endfor %}</div>
         <div><h4>Short Stories</h4><a href="{% url 'dashboard:public_browse' %}?kind=shorts">All short stories</a>{% for g in genres %}<a href="{% url 'dashboard:public_browse' %}?kind=shorts&genre={{ g.name|urlencode }}">{{ g.name }}</a>{% endfor %}</div></div></div>
     <a href="{% url 'dashboard:public_rankings' %}">Ranking</a>
-    <a href="/#write">Writer Benefits</a>
-    <a href="{% url 'dashboard:author_stories' %}"><i class="ph ph-pencil-simple-line"></i> Write</a>
-    <a href="{% url 'dashboard:login' %}">Library</a>
-    {% if user.is_authenticated %}<a class="btn sm" href="/">My dashboard</a>{% else %}<a href="{% url 'dashboard:login' %}">Sign in</a><a class="btn sm" href="{% url 'dashboard:signup' %}">Join free</a>{% endif %}
+    <a href="{% url 'dashboard:public_writers' %}">Writer Benefits</a>
+    <a href="{% url 'dashboard:author_stories' %}"><i class="ph ph-pencil-simple-line"></i> {% if user.is_author %}Author Center{% else %}Write{% endif %}</a>
+    <a href="{% url 'dashboard:reader_library' %}"><i class="ph ph-books"></i> Library</a>
+    {% if user.is_authenticated %}{% if user.is_staff_member %}<a class="btn sm" href="/">My dashboard</a>{% else %}<a class="btn sm" href="{% url 'dashboard:reader_me' %}"><i class="ph-fill ph-user-circle"></i> Me</a>{% endif %}{% else %}<a href="{% url 'dashboard:login' %}">Sign in</a><a class="btn sm" href="{% url 'dashboard:signup' %}">Join free</a>{% endif %}
   </div>
   <button class="burger" type="button" aria-label="Menu" onclick="document.getElementById('nav').classList.toggle('open')"><i class="ph ph-list"></i></button>
 </div></nav>
 
+{% if messages %}<div class="w" style="padding-top:10px">{% for m in messages %}<div style="padding:10px 14px;border-radius:10px;margin-bottom:6px;{% if m.tags == 'error' %}background:#FDE2E4;color:#8A1C2B{% else %}background:var(--lp){% endif %}">{{ m }}</div>{% endfor %}</div>{% endif %}
 {% block content %}{% endblock %}
 
 <footer><div class="w cols">
@@ -77,8 +111,15 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><a class="btn store" href="{{ play }}" style="color:#fff"><i class="ph-fill ph-google-play-logo"></i><span><small>GET IT ON</small><br>Google Play</span></a><a class="btn store" href="{{ appstore }}" style="color:#fff"><i class="ph-fill ph-apple-logo"></i><span><small>DOWNLOAD ON THE</small><br>App Store</span></a></div></div>
   <div><h4>Hot Genres</h4>{% for g in genres|slice:":6" %}<a href="{% url 'dashboard:public_browse' %}?genre={{ g.name|urlencode }}">{{ g.name }}</a>{% endfor %}<a href="{% url 'dashboard:public_browse' %}?kind=shorts">Short Stories</a></div>
   <div><h4>Read</h4><a href="{% url 'dashboard:public_rankings' %}">Rankings</a><a href="{% url 'dashboard:public_browse' %}?sort=completed">Completed stories</a><a href="{% url 'dashboard:public_browse' %}">Browse all</a><a href="{{ play }}">Download the app</a></div>
-  <div><h4>Write</h4><a href="{% url 'dashboard:signup' %}">Become an author</a><a href="/#write">Writer benefits</a><a href="{% url 'dashboard:author_policy' %}">Content policy</a><a href="{% url 'dashboard:login' %}">Author sign in</a></div>
+  <div><h4>Write</h4><a href="{% url 'dashboard:signup' %}">Become an author</a><a href="{% url 'dashboard:public_writers' %}">Writer benefits</a><a href="{% url 'dashboard:author_policy' %}">Content policy</a><a href="{% url 'dashboard:login' %}">Author sign in</a></div>
   <div><h4>Bonovela</h4><a href="mailto:support@bonovela.com">Contact &amp; help</a><a href="{% url 'terms' %}">Terms of Service</a><a href="{% url 'privacy' %}">Privacy Policy</a></div>
 </div><div class="w mu" style="margin-top:22px">&#xa9; Bonovela. All rights reserved.</div></footer>
+{% block appbar %}{% with here=request.resolver_match.url_name %}
+<nav class="appbar" aria-label="Bonovela">
+  <a href="{% url 'dashboard:reader_library' %}" class="{% if here == 'reader_library' %}on{% endif %}"><i class="ph{% if here == 'reader_library' %}-fill{% endif %} ph-books"></i>Library</a>
+  <a href="{% url 'dashboard:public_discover' %}" class="{% if here == 'home' or here == 'public_discover' %}{% if tab != 'Short' %}on{% endif %}{% endif %}"><i class="ph{% if here == 'home' or here == 'public_discover' %}{% if tab != 'Short' %}-fill{% endif %}{% endif %} ph-compass"></i>Discover</a>
+  <a href="{% url 'dashboard:public_discover' %}?tab=Short" class="{% if tab == 'Short' %}on{% endif %}"><i class="ph{% if tab == 'Short' %}-fill{% endif %} ph-book-open-text"></i>Short</a>
+  <a href="{% url 'dashboard:reader_me' %}" class="{% if here == 'reader_me' or here == 'reader_settings' or here == 'reader_inbox' %}on{% endif %}"><i class="ph{% if here == 'reader_me' %}-fill{% endif %} ph-user"></i>Profile</a>
+</nav>{% endwith %}{% endblock %}
 {% block script %}{% endblock %}
 </body></html>

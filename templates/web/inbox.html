@@ -1,0 +1,14 @@
+{% extends 'web/_site.html' %}
+{% block title %}Inbox &#xb7; Bonovela{% endblock %}
+{% block content %}
+<main class="w" style="padding-top:10px">
+  <section class="shelf">
+    <div class="head"><h2><a href="{% url 'dashboard:reader_me' %}" aria-label="Back"><i class="ph ph-caret-left"></i></a> Inbox</h2></div>
+    {% for m in rows %}<div class="brow" style="display:block">
+      <div style="display:flex;justify-content:space-between;gap:10px"><b>{% if not m.is_read %}<span class="badge" style="background:#E5484D;color:#fff;border-radius:10px;padding:0 6px;font-size:10px;margin-right:6px">New</span>{% endif %}{{ m.title }}</b><span class="mu" style="white-space:nowrap">{{ m.created_at|date:"M d" }}</span></div>
+      <p style="-webkit-line-clamp:unset;white-space:pre-line">{{ m.body }}</p>
+      {% if m.story and m.story.slug %}<a class="pink" style="font-size:13px" href="{% url 'dashboard:public_book' m.story.slug %}">Open {{ m.story.display_title }} &#x203a;</a>{% endif %}
+    </div>{% empty %}<p class="mu" style="text-align:center;padding:30px 0">No messages yet.</p>{% endfor %}
+  </section>
+</main>
+{% endblock %}

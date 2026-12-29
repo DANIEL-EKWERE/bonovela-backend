@@ -98,6 +98,9 @@ def home(request):
         return redirect('dashboard:marketing_home')
     if user.is_finance:
         return redirect('dashboard:finance_home')
+    if not user.is_author:
+        from .public import landing
+        return landing(request)  # readers: Discover, as when they open the app
     return redirect('dashboard:author_stories')
 
 

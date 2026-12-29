@@ -1,0 +1,54 @@
+{% extends 'web/_site.html' %}{% load bv %}
+{% block title %}Me &#xb7; Bonovela{% endblock %}
+{% block style %}
+  /* The app's Profile tab. */
+  .pf { max-width: 640px; margin: 0 auto; padding: 0 0 20px; }
+  .pf-head { background: linear-gradient(180deg, var(--lp), transparent); padding: 18px 16px 6px; margin: 0 -16px; }
+  .pf-user { display: flex; align-items: center; gap: 14px; } .pf-av { width: 64px; height: 64px; border-radius: 50%; background: #3A1C54; color: #fff; display: grid; place-items: center; font: 600 26px Poppins, sans-serif; flex: none; overflow: hidden; } .pf-av img { width: 100%; height: 100%; object-fit: cover; }
+  .pf-user h1 { font-size: 20px; margin: 0; } .pf-stats { display: grid; grid-template-columns: 1fr 1px 1fr; align-items: center; text-align: center; margin: 14px 0 4px; } .pf-stats b { display: block; font-size: 18px; } .pf-stats i { height: 24px; background: var(--bd); }
+  .pf-card { border-radius: 12px; padding: 16px; margin-top: 12px; }
+  .wallet { background: #FFE4F0; color: #1E1A22; } .wallet .row { display: flex; align-items: center; gap: 22px; margin-top: 12px; } .wallet .bal { display: flex; align-items: center; gap: 6px; } .wallet .bal b { display: block; font-size: 17px; line-height: 1.1; } .wallet .bal span { font-size: 11px; color: #6E6A75; }
+  .shine { position: relative; overflow: hidden; } .shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%); transform: translateX(-120%); animation: shine 3.2s ease-in-out infinite; pointer-events: none; }
+  @keyframes shine { 0% { transform: translateX(-120%); } 40%, 100% { transform: translateX(120%); } }
+  .gold { background: linear-gradient(135deg, #B8860B, #E9C25A, #FFF1B0, #D4A537, #B07D12); color: #4A3200; }
+  .member { display: flex; align-items: center; gap: 12px; } .member b { display: block; } .member .go { margin-left: auto; background: #4A3200; color: #FFE9A6; border-radius: 16px; padding: 6px 16px; font-weight: 700; font-size: 13px; }
+  .menu-card { background: #EFE3FA; color: #1E1A22; padding: 4px 0; } .mi { display: flex; align-items: center; gap: 14px; padding: 14px 16px; font-size: 15px; } .mi i.ic { font-size: 22px; } .mi .end { margin-left: auto; color: #A7A3AD; display: flex; gap: 8px; align-items: center; }
+  .mi.pinkrow { background: linear-gradient(135deg, #FFD1E6, #FFA6CE, #FFE6F2, #FF9CC8); margin: 2px 8px; border-radius: 12px; } .mi.goldrow { background: linear-gradient(135deg, #FFF4D2, #FFE7A3, #FFFAE8, #FBE3A0); margin: 2px 8px; border-radius: 12px; }
+  .badge { background: #E5484D; color: #fff; border-radius: 10px; padding: 0 7px; font-size: 11px; }
+{% endblock %}
+{% block content %}
+<main class="w"><div class="pf">
+  <div class="pf-head">
+    <a class="pf-user" href="{% url 'dashboard:reader_settings' %}"><span class="pf-av">{% if user.avatar %}<img src="{{ user.avatar.url }}" alt="">{% else %}{{ user.display_name|first|upper }}{% endif %}</span>
+      <span class="grow"><h1>{{ user.display_name }}</h1><span class="mu">Reader ID: {{ reader_id }}</span></span><i class="ph ph-caret-right" style="color:var(--hint)"></i></a>
+    <div class="pf-stats"><div><b>{{ followers }}</b><span class="mu">Followers</span></div><i></i><div><b>{{ following }}</b><span class="mu">Following</span></div></div>
+  </div>
+
+  <div class="pf-card wallet">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">My Wallet</b></div>
+    <div class="row">
+      <div class="bal"><i class="ph-fill ph-coins" style="font-size:24px;color:#F5A623"></i><div><b>{{ wallet.coins }}</b><span>Coins</span></div></div>
+      <div class="bal"><i class="ph-fill ph-sparkle" style="font-size:24px;color:#903FD7"></i><div><b>{{ wallet.bonus }}</b><span>Bonus</span></div></div>
+      <a class="btn sm" style="margin-left:auto" href="{% url 'dashboard:reader_store' %}">TOP UP</a>
+    </div>
+  </div>
+
+  <a class="pf-card gold shine member" href="{% url 'dashboard:reader_store' %}#membership">
+    <i class="ph-fill ph-diamond" style="font-size:24px;color:#fff"></i>
+    <span><b>Short Story Membership{% if membership.active %} &#xb7; Active{% endif %}</b><span style="font-size:12px;color:#6B4A06">{% if membership.active %}{{ membership.plan }} until {{ membership.expires_at|date:"M d, Y H:i" }}{% else %}Unlimited reading of all short stories{% endif %}</span></span>
+    <span class="go">{% if membership.active %}VIEW{% else %}GO{% endif %}</span>
+  </a>
+
+  <div class="pf-card menu-card">
+    <a class="mi" href="{% url 'dashboard:reader_inbox' %}"><i class="ph ph-envelope-simple ic"></i>Inbox<span class="end">{% if unread %}<span class="badge">{{ unread }}</span>{% endif %}<i class="ph ph-caret-right"></i></span></a>
+    <a class="mi" href="{% url 'dashboard:author_stories' %}"><i class="ph ph-pencil-simple ic"></i>Author Center<span class="end"><i class="ph ph-caret-right"></i></span></a>
+    <a class="mi pinkrow shine" href="{% url 'dashboard:reader_rewards' %}"><i class="ph-fill ph-gift ic" style="color:#C2185B"></i>Earn Rewards<span class="end" style="color:#C2185B">{% if not checked_in %}Check in today {% endif %}<i class="ph ph-caret-right"></i></span></a>
+    <a class="mi goldrow shine" href="{% url 'dashboard:reader_me' %}#vouchers" id="vouchers"><i class="ph ph-ticket ic" style="color:#B8860B"></i>Vouchers<span class="end">{{ wallet.vouchers }}</span></a>
+    <a class="mi" href="{% url 'dashboard:reader_library' %}"><i class="ph ph-books ic"></i>Library<span class="end">{{ shelf_count }} <i class="ph ph-caret-right"></i></span></a>
+    <a class="mi" href="{% url 'dashboard:reader_library' %}?tab=history"><i class="ph ph-clock-counter-clockwise ic"></i>Viewed<span class="end"><i class="ph ph-caret-right"></i></span></a>
+    <a class="mi" href="mailto:support@bonovela.com"><i class="ph ph-headset ic"></i>Online Service<span class="end"><i class="ph ph-caret-right"></i></span></a>
+    <a class="mi" href="{% url 'dashboard:reader_settings' %}"><i class="ph ph-gear ic"></i>Settings<span class="end"><i class="ph ph-caret-right"></i></span></a>
+  </div>
+  <form method="post" action="{% url 'dashboard:logout' %}" style="text-align:center;margin-top:16px">{% csrf_token %}<button class="btn alt sm">Sign out</button></form>
+</div></main>
+{% endblock %}

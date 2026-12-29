@@ -21,6 +21,24 @@
   </div>
   {% empty %}<div class="f-empty">No {% if tab == 'open' %}open{% else %}resolved{% endif %} cases.</div>{% endfor %}
 </div>
+{% if can_act %}
+<div class="f-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:14px">
+  <div class="f-card"><div class="h"><h2>Record a refund or dispute</h2></div><div class="b">
+    <p class="m" style="margin:0 0 10px">Refunds and chargebacks from Google Play, Apple and Flutterwave are handled automatically. Use this for one made outside Bonovela (e.g. in the Flutterwave dashboard): what was bought is taken back and the reader is told.</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="reverse">
+      <label class="f-field"><span>Order reference</span><input type="text" name="reference" required placeholder="BNV-..., Flutterwave transaction ID or store order ID"></label>
+      <div class="f-grid" style="grid-template-columns:1fr 1fr"><label class="f-field"><span>Type</span><select name="kind"><option value="refund">Refund</option><option value="chargeback">Chargeback / dispute</option></select></label>
+        <label class="f-field"><span>Note</span><input type="text" name="note" maxlength="160"></label></div>
+      <button class="f-btn" onclick="return confirm('Take back what this purchase gave?')">Record</button>
+    </form></div></div>
+  <div class="f-card"><div class="h"><h2>Readers to review</h2></div>
+    <p class="m" style="margin:0 16px 10px">Accounts with 2 or more refunds or disputes. Blocking stops them buying on the website (store purchases can't be stopped).</p>
+    {% for u, n, blocked in flagged %}<div class="f-row"><div class="f-grow"><div class="t">{{ u.email }}{% if blocked %} <span class="f-chip bad">blocked</span>{% endif %}</div><div class="m">R-{{ u.pk }} &#xb7; {{ n }} refunds/disputes</div></div>
+      <form method="post">{% csrf_token %}<input type="hidden" name="user" value="{{ u.pk }}"><button class="f-btn sm {% if not blocked %}ghost{% endif %}" name="action" value="{% if blocked %}unblock{% else %}block{% endif %}">{% if blocked %}Unblock{% else %}Block purchases{% endif %}</button></form></div>
+    {% empty %}<div class="f-empty">No accounts to review.</div>{% endfor %}
+  </div>
+</div>
+{% endif %}
 <div class="f-sheet" id="newCase"><div class="p"><h2>Open a case</h2>
   <form method="post">{% csrf_token %}
     <label class="f-field"><span>Reader's account email</span><input type="email" name="email" required></label>

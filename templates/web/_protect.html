@@ -1,8 +1,9 @@
 {% load bv %}{# Anti-plagiarism for chapter text: no selecting, copying, printing or saving; a watermark with the reader's ID; the text blurs when the page loses focus (snipping and recording tools). Browsers can't fully block screenshots &#x2014; the watermark makes leaks traceable. #}
 <style>
   .protected { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  .protected::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .07;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='140'><text x='0' y='80' transform='rotate(-24 130 70)' font-family='Arial' font-size='15' fill='%23693695'>bonovela.com \0000b7 {% if user.is_authenticated %}{{ user|rd }}{% else %}protected{% endif %}</text></svg>"); }
+  /* Watermark: who is reading (Reader ID or visitor code) and the date, so a screenshot can be traced. */
+  .protected::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .13;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='230' height='120'><g transform='rotate(-24 115 60)' font-family='Arial' font-size='13' font-weight='bold' fill='%23693695'><text x='4' y='52'>bonovela.com</text><text x='4' y='70'>{{ watermark|default:'protected' }}</text></g></svg>"); }
   .protected.shield { filter: blur(9px); transition: filter .15s; }
   @media print { .protected, .protected * { display: none !important; } body::before { content: "Printing Bonovela chapters is not allowed."; } }
 </style>

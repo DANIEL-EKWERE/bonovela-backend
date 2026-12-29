@@ -3,14 +3,12 @@
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import permissions
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.response import Response
 
-from apps.engagement.models import CheckIn, ReadingTime, TaskClaim
 from apps.wallet import services
 from apps.wallet.models import (
     BonusBatch,
@@ -204,88 +202,46 @@ def redeem(request):
 
 
 # ── Rewards ──────────────────────────────────────────────────────────────────
-DAILY_TASKS = {'video': (1, 5), 'visit': (2, 3), 'share': (3, 1)}  # key: (bonus, times per day)
-ONE_TIME_TASKS = {'facebook': 3, 'instagram': 3, 'tiktok': 3, 'invite': 50, 'notifications': 10, 'verify_email': 20}
+# The rules live in apps.wallet.rewards, shared with the website.
+from django.core.exceptions import ValidationError as _Refused  # noqa: E402
+
+from apps.wallet import rewards as _rewards  # noqa: E402
+
+DAILY_TASKS, ONE_TIME_TASKS = _rewards.DAILY_TASKS, _rewards.ONE_TIME_TASKS
+READING_MILESTONES = _rewards.READING_MILESTONES
 
 
-def _task_ready(user, key):
-    """'' when [user] may claim one-time task [key], otherwise why not."""
-    if key == 'verify_email' and not (user.email_verified or user.provider != 'email'):
-        return 'Confirm your email first: open the link we sent you.'
-    if key == 'notifications':
-        from apps.marketing.models import ReaderProfile
-        if not ReaderProfile.objects.filter(user=user, push_consent=True).exists():
-            return 'Turn on notifications first.'
-    return ''
-READING_MILESTONES = {30: (5, 0), 60: (10, 1), 120: (20, 1)}  # minutes: (bonus, vouchers)
-
-
-def _streak(user, today):
-    last = CheckIn.objects.filter(user=user).first()
-    if last and last.date == today:
-        return last.streak_day, True
-    if last and last.date == today - timedelta(days=1) and last.streak_day < 7:
-        return last.streak_day, False
-    return 0, False
+def _refused(e):
+    code = getattr(e, 'code', None) or (e.error_list[0].code if getattr(e, 'error_list', None) else None)
+    body = {'detail': e.messages[0]}
+    if code == 'not_ready':
+        body['code'] = 'not_ready'
+    return Response(body, status=404 if code == 'unknown' else 400)
 
 
 @api_view(['GET'])
 @permission_classes(Auth)
 def rewards(request):
-    user, today = request.user, timezone.localdate()
-    streak, checked_in = _streak(user, today)
-    claims = TaskClaim.objects.filter(user=user)
-    minutes = ReadingTime.objects.filter(user=user, date=today).values_list('minutes', flat=True).first() or 0
-    return Response({
-        'checkin': {'streak': streak, 'checked_in_today': checked_in, 'rewards': settings.BONOVELA['CHECKIN_REWARDS']},
-        'daily_tasks': {k: {'bonus': b, 'max': m, 'done': claims.filter(key=k, date=today).count()}
-                        for k, (b, m) in DAILY_TASKS.items()},
-        'one_time_tasks': {k: {'bonus': b, 'done': claims.filter(key=k, date=None).exists()}
-                           for k, b in ONE_TIME_TASKS.items()},
-        'reading': {'minutes_today': minutes, 'milestones': [
-            {'minutes': m, 'bonus': b, 'vouchers': v, 'claimed': claims.filter(key=f'read_{m}', date=today).exists()}
-            for m, (b, v) in READING_MILESTONES.items()
-        ]},
-    })
+    return Response(_rewards.summary(request.user))
 
 
 @api_view(['POST'])
 @permission_classes(Auth)
-@transaction.atomic
 def check_in(request):
-    user, today = request.user, timezone.localdate()
-    streak, checked_in = _streak(user, today)
-    if checked_in:
-        return Response({'detail': 'Already checked in today.'}, status=400)
-    day = streak + 1
-    bonus = settings.BONOVELA['CHECKIN_REWARDS'][day - 1]
-    CheckIn.objects.create(user=user, date=today, streak_day=day, bonus=bonus)
-    services.grant_bonus(user, bonus, f'Check-in day {day}')
+    try:
+        day, bonus = _rewards.check_in(request.user)
+    except _Refused as e:
+        return _refused(e)
     return Response({'streak': day, 'bonus': bonus})
 
 
 @api_view(['POST'])
 @permission_classes(Auth)
-@transaction.atomic
 def complete_task(request, key):
-    user, today = request.user, timezone.localdate()
-    if key in DAILY_TASKS:
-        bonus, limit = DAILY_TASKS[key]
-        if TaskClaim.objects.filter(user=user, key=key, date=today).count() >= limit:
-            return Response({'detail': 'Done for today.'}, status=400)
-        TaskClaim.objects.create(user=user, key=key, date=today, bonus=bonus)
-    elif key in ONE_TIME_TASKS:
-        bonus = ONE_TIME_TASKS[key]
-        if TaskClaim.objects.filter(user=user, key=key, date=None).exists():
-            return Response({'detail': 'Already claimed.'}, status=400)
-        why = _task_ready(user, key)
-        if why:
-            return Response({'detail': why, 'code': 'not_ready'}, status=400)
-        TaskClaim.objects.create(user=user, key=key, date=None, bonus=bonus)
-    else:
-        return Response({'detail': 'Unknown task.'}, status=404)
-    names = {'notifications': 'Turn on notifications', 'verify_email': 'Verify your email'}
-    services.grant_bonus(user, bonus, names.get(key, key.replace('_', ' ').title()))
+    try:
+        bonus = _rewards.complete_task(request.user, key)
+    except _Refused as e:
+        return _refused(e)
     return Response({'bonus': bonus})
 
 
@@ -293,33 +249,17 @@ def complete_task(request, key):
 @permission_classes(Auth)
 def reading_time(request):
     """App reports reading minutes (e.g. every minute in the reader)."""
-    minutes = max(0, min(int(request.data.get('minutes', 1)), 30))
-    rt, _ = ReadingTime.objects.get_or_create(user=request.user, date=timezone.localdate())
-    rt.minutes += minutes
-    rt.save(update_fields=['minutes'])
-    return Response({'minutes_today': rt.minutes})
+    return Response({'minutes_today': _rewards.add_reading(request.user, request.data.get('minutes', 1))})
 
 
 @api_view(['POST'])
 @permission_classes(Auth)
-@transaction.atomic
 def claim_reading(request, minutes):
-    if minutes not in READING_MILESTONES:
-        return Response({'detail': 'Unknown milestone.'}, status=404)
-    user, today = request.user, timezone.localdate()
-    read = ReadingTime.objects.filter(user=user, date=today).values_list('minutes', flat=True).first() or 0
-    key = f'read_{minutes}'
-    if read < minutes:
-        return Response({'detail': f'{minutes - read} more minutes to go.'}, status=400)
-    if TaskClaim.objects.filter(user=user, key=key, date=today).exists():
-        return Response({'detail': 'Already claimed today.'}, status=400)
-    bonus, vouchers = READING_MILESTONES[minutes]
-    TaskClaim.objects.create(user=user, key=key, date=today, bonus=bonus)
-    services.grant_bonus(user, bonus, f'Read for {minutes} minutes')
-    if vouchers:
-        services.grant_vouchers(user, vouchers, 'Reading task')
+    try:
+        bonus, vouchers = _rewards.claim_reading(request.user, minutes)
+    except _Refused as e:
+        return _refused(e)
     return Response({'bonus': bonus, 'vouchers': vouchers})
-
 
 
 @api_view(['POST'])

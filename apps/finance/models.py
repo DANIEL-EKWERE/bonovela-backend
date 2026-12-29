@@ -165,7 +165,7 @@ class SubscriptionShare(models.Model):
 
 
 # ── Refunds & Chargebacks ────────────────────────────────────────────────────
-PROCESSORS = [(p, p) for p in ('Google Play', 'Apple', 'Stripe', 'PayPal', 'Bank', 'Other')]
+PROCESSORS = [(p, p) for p in ('Google Play', 'Apple', 'Flutterwave', 'Stripe', 'PayPal', 'Bank', 'Other')]
 
 
 class RefundCase(models.Model):
@@ -177,6 +177,9 @@ class RefundCase(models.Model):
     reader = models.ForeignKey(User, on_delete=models.CASCADE, related_name='+')
     transaction = models.ForeignKey('wallet.Transaction', on_delete=models.SET_NULL, null=True, blank=True,
                                     related_name='+')
+    # Set when the case came from a store / Flutterwave refund or chargeback.
+    purchase = models.ForeignKey('wallet.StorePurchase', on_delete=models.SET_NULL, null=True, blank=True,
+                                 related_name='refund_cases')
     kind = models.CharField(max_length=10, choices=KIND_CHOICES, default=KIND_REFUND)
     reason = models.CharField(max_length=160)
     processor = models.CharField(max_length=12, choices=PROCESSORS, default='Google Play')

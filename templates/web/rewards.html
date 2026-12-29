@@ -1,0 +1,45 @@
+{% extends 'web/_site.html' %}
+{% block title %}Earn Rewards &#xb7; Bonovela{% endblock %}
+{% block style %}
+  .ci { background: linear-gradient(180deg, #F6EEFD, #FFFFFF); color: #1E1A22; border-radius: 14px; padding: 16px; margin-bottom: 10px; }
+  .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 12px 0; }
+  .day { background: #fff; border: 1.5px solid #EFEDF1; border-radius: 10px; text-align: center; padding: 8px 2px; font-size: 12px; color: #6E6A75; }
+  .day b { display: block; font-size: 15px; color: #1E1A22; } .day.done { background: #F6EEFD; border-color: #BB7FEF; } .day.today { border-color: #903FD7; box-shadow: 0 0 0 2px rgba(144,63,215,.15); }
+  .task { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--bd); } .task:last-child { border-bottom: 0; }
+  .task i.ic { font-size: 22px; color: #683B8F; } .task .t { min-width: 0; flex: 1; } .task .t b { display: block; font-size: 15px; } .task .t span { font-size: 12px; color: var(--mu); }
+  .task form { margin: 0; } .pill { border: 0; border-radius: 999px; padding: 6px 16px; font: 600 13px Poppins, sans-serif; cursor: pointer; background: linear-gradient(90deg, #BB7FEF, #903FD7); color: #fff; }
+  .pill.off { background: var(--bd); color: var(--hint); cursor: default; }
+  .prog { height: 6px; background: var(--lp); border-radius: 6px; overflow: hidden; margin-top: 6px; } .prog span { display: block; height: 100%; background: #903FD7; }
+{% endblock %}
+{% block content %}
+<main class="w" style="padding-top:10px;max-width:760px">
+  <div class="ci">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:17px">Daily Check-in</b><div style="font-size:12px;color:#6E6A75">Check in every day for bonus{% if checkin.streak %} &#xb7; {{ checkin.streak }}-day streak{% endif %}</div></div>
+      <form method="post">{% csrf_token %}<button class="pill {% if checkin.checked_in_today %}off{% endif %}" name="action" value="check_in" {% if checkin.checked_in_today %}disabled{% endif %}>{% if checkin.checked_in_today %}Checked in{% else %}Check in{% endif %}</button></form></div>
+    <div class="days">{% for d in days %}<div class="day {% if d.done %}done{% endif %} {% if d.today %}today{% endif %}"><b>+{{ d.bonus }}</b>Day {{ d.day }}</div>{% endfor %}</div>
+  </div>
+
+  <section class="shelf">
+    <div class="head"><h2>Account Rewards</h2></div>
+    <div class="task"><i class="ph ph-envelope-simple ic"></i><div class="t"><b>Verify your email &#xb7; {{ tasks.verify_email.bonus }} Bonus</b><span>Confirm the link we emailed you &#xb7; one-time reward</span></div>
+      <form method="post">{% csrf_token %}{% if tasks.verify_email.done %}<button class="pill off" disabled>Done</button>{% elif verified %}<button class="pill" name="action" value="verify_email">Claim</button>{% else %}<button class="pill" name="action" value="resend">Send link</button>{% endif %}</form></div>
+    <div class="task"><i class="ph ph-bell ic"></i><div class="t"><b>Turn on notifications &#xb7; {{ tasks.notifications.bonus }} Bonus</b><span>{% if tasks.notifications.done %}Claimed{% else %}In the Bonovela app: Profile &#x203a; Earn Rewards{% endif %}</span></div>
+      {% if tasks.notifications.done %}<button class="pill off" disabled>Done</button>{% else %}<a class="pill" href="{{ play }}" style="text-decoration:none">In app</a>{% endif %}</div>
+  </section>
+
+  <section class="shelf">
+    <div class="head"><h2>Follow &amp; Invite</h2></div>
+    <div class="task"><i class="ph ph-instagram-logo ic"></i><div class="t"><b>Follow us on Instagram &#xb7; {{ tasks.instagram.bonus }} Bonus</b><span>One-time reward</span></div>
+      {% if tasks.instagram.done %}<button class="pill off" disabled>Done</button>{% else %}<form method="post" onsubmit="window.open('{{ instagram }}', '_blank', 'noopener')">{% csrf_token %}<button class="pill" name="action" value="instagram">Go</button></form>{% endif %}</div>
+    <div class="task"><i class="ph ph-user-plus ic"></i><div class="t"><b>Invite Friends &amp; Earn &#xb7; {{ referral.reward }} Bonus</b><span>{{ referral.qualified }} / {{ referral.required }} successful referrals</span><div class="prog"><span style="width:{% widthratio referral.qualified referral.required 100 %}%"></span></div></div>
+      <a class="pill" href="{% url 'dashboard:invite' %}" style="text-decoration:none">{% if referral.claimable %}Claim{% elif referral.claimed %}Claimed{% else %}Invite{% endif %}</a></div>
+  </section>
+
+  <section class="shelf">
+    <div class="head"><h2>Daily Reading Rewards</h2><span class="mu">Today: {{ reading.minutes_today }} min</span></div>
+    {% for m in reading.milestones %}<div class="task"><i class="ph ph-book-open ic"></i><div class="t"><b>Read for {{ m.minutes }} minutes &#xb7; {{ m.bonus }} Bonus{% if m.vouchers %} + {{ m.vouchers }} voucher{% endif %}</b><span>{% if reading.minutes_today < m.minutes %}{{ reading.minutes_today }} / {{ m.minutes }} min{% else %}Reached{% endif %}</span><div class="prog"><span style="width:{{ m.pct }}%"></span></div></div>
+      <form method="post">{% csrf_token %}<input type="hidden" name="minutes" value="{{ m.minutes }}">{% if m.claimed %}<button class="pill off" disabled>Done</button>{% elif m.ready %}<button class="pill" name="action" value="reading">Claim</button>{% else %}<button class="pill off" disabled>Read</button>{% endif %}</form></div>{% endfor %}
+    <p class="mu" style="font-size:12px;margin:8px 0 0">Reading minutes count on the website and in the app together.</p>
+  </section>
+</main>
+{% endblock %}

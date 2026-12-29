@@ -12,6 +12,9 @@ class Wallet(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='wallet')
     coins = models.PositiveIntegerField(default=0)
     vouchers = models.PositiveIntegerField(default=0)
+    # Finance can stop an account buying on the website (e.g. repeated chargebacks).
+    purchases_blocked = models.BooleanField(default=False)
+    block_reason = models.CharField(max_length=200, blank=True)
 
     def __str__(self):
         return f'{self.user} · {self.coins} coins'
@@ -63,7 +66,8 @@ class Transaction(models.Model):
         'top_up', 'subscription', 'unlock', 'gift', 'reward',
     )
     PROVIDER_CHOICES = [('google_play', 'Google Play'), ('app_store', 'Apple App Store'), ('paystack', 'Paystack'),
-                        ('stripe', 'Stripe'), ('paypal', 'PayPal'), ('manual', 'Manual / support')]
+                        ('stripe', 'Stripe'), ('paypal', 'PayPal'), ('flutterwave', 'Flutterwave'),
+                        ('manual', 'Manual / support')]
     STATUS_SUCCEEDED, STATUS_PENDING, STATUS_FAILED, STATUS_REVERSED = 'succeeded', 'pending', 'failed', 'reversed'
     STATUS_CHOICES = [(STATUS_SUCCEEDED, 'Succeeded'), (STATUS_PENDING, 'Pending'), (STATUS_FAILED, 'Failed'),
                       (STATUS_REVERSED, 'Reversed')]
@@ -534,11 +538,12 @@ class StorePurchase(models.Model):
     anything is credited. [order_id] is unique, so the same purchase is
     never credited twice."""
 
-    PLATFORM_CHOICES = [('google', 'Google Play'), ('apple', 'App Store')]
+    PLATFORM_CHOICES = [('google', 'Google Play'), ('apple', 'App Store'), ('web', 'Website (Flutterwave)')]
     KIND_COINS, KIND_MEMBERSHIP = 'coins', 'membership'
     KIND_CHOICES = [(KIND_COINS, 'Coins'), (KIND_MEMBERSHIP, 'Short Story Membership')]
-    STATUS_VERIFIED, STATUS_FAILED, STATUS_REFUNDED = 'verified', 'failed', 'refunded'
-    STATUS_CHOICES = [(STATUS_VERIFIED, 'Verified'), (STATUS_FAILED, 'Failed'), (STATUS_REFUNDED, 'Refunded')]
+    STATUS_VERIFIED, STATUS_FAILED, STATUS_REFUNDED, STATUS_DISPUTED = 'verified', 'failed', 'refunded', 'disputed'
+    STATUS_CHOICES = [(STATUS_VERIFIED, 'Verified'), (STATUS_FAILED, 'Failed'), (STATUS_REFUNDED, 'Refunded'),
+                      (STATUS_DISPUTED, 'Disputed (chargeback)')]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='store_purchases')
     platform = models.CharField(max_length=6, choices=PLATFORM_CHOICES)
@@ -559,6 +564,11 @@ class StorePurchase(models.Model):
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_VERIFIED)
     raw = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # Refund / chargeback: what was taken back (see apps.wallet.reversals).
+    reversed_at = models.DateTimeField(null=True, blank=True)
+    coins_taken = models.PositiveIntegerField(default=0)
+    seconds_taken = models.PositiveIntegerField(default=0, help_text='Membership time ended early')
+    reversal_note = models.CharField(max_length=200, blank=True)
 
     class Meta:
         ordering = ['-created_at']
@@ -584,3 +594,37 @@ class MembershipTrial(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='membership_trial')
     starts_at = models.DateTimeField(default=timezone.now)
     ends_at = models.DateTimeField()
+
+
+class WebPayment(models.Model):
+    """A coin or membership purchase on bonovela.com, paid through
+    Flutterwave. Credited once, only after Flutterwave confirms the payment
+    (on the return page or the webhook, whichever comes first)."""
+
+    STATUS_PENDING, STATUS_PAID, STATUS_FAILED = 'pending', 'paid', 'failed'
+    STATUS_CHOICES = [(STATUS_PENDING, 'Waiting for payment'), (STATUS_PAID, 'Paid'), (STATUS_FAILED, 'Failed')]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='web_payments')
+    tx_ref = models.CharField(max_length=40, unique=True)
+    kind = models.CharField(max_length=10, choices=StorePurchase.KIND_CHOICES)
+    package = models.ForeignKey(CoinPackage, on_delete=models.SET_NULL, null=True, blank=True)
+    plan = models.ForeignKey(SubscriptionPlan, on_delete=models.SET_NULL, null=True, blank=True)
+    amount_cents = models.PositiveIntegerField()
+    currency = models.CharField(max_length=3, default='USD')
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+    flw_transaction_id = models.CharField(max_length=40, blank=True)
+    purchase = models.OneToOneField(StorePurchase, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='web_payment')
+    error = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.tx_ref} · {self.get_status_display()}'
+
+    @property
+    def item(self):
+        return self.package if self.kind == StorePurchase.KIND_COINS else self.plan

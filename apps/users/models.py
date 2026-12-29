@@ -135,6 +135,11 @@ class User(AbstractUser):
     def is_platform_admin(self):
         return self.role == self.ROLE_ADMIN or self.is_superuser
 
+    @property
+    def is_staff_member(self):
+        """Bonovela staff (admin, editors, marketing, finance), not readers or authors."""
+        return self.is_platform_admin or self.is_editor or self.is_marketing or self.is_finance
+
 
 class Follow(models.Model):
     """A reader following an author."""

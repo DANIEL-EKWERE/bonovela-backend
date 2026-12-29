@@ -22,6 +22,12 @@
       <div style="display:flex;gap:8px"><button class="f-btn danger" name="action" value="reject">Reject</button><button class="f-btn" name="action" value="refund">Refund</button></div>
     </div></form>
     {% else %}<div class="f-card"><div class="b">{{ case.resolution }}{% if case.refunded_cents %} &#xb7; refunded {{ case.refunded_cents|money }}{% endif %}{% if case.coins_removed %} &#xb7; {{ case.coins_removed }} coins taken back{% endif %}{% if case.decided_by %}<div class="m" style="color:var(--f-muted);font-size:13px">{{ case.decided_by.display_name }} &#xb7; {{ case.decided_at|date:"M j, h:i A" }}</div>{% endif %}</div></div>{% endif %}
+    {% if case.purchase and case.purchase.reversed_at and can_act %}
+    <form class="f-card" method="post">{% csrf_token %}<div class="h"><h2>Dispute won?</h2></div><div class="b">
+      <p class="m" style="margin:0 0 8px">From a {{ case.processor }} {{ case.get_kind_display|lower }}. {% if case.purchase.coins_taken %}{{ case.purchase.coins_taken }} coins were taken back.{% elif case.purchase.seconds_taken %}The membership was ended early.{% endif %} If it was decided in Bonovela&#x2019;s favour, give it back.</p>
+      <label class="f-field"><span>Note (optional)</span><input type="text" name="note" maxlength="120"></label>
+      <button class="f-btn" name="action" value="restore" onclick="return confirm('Give the reader back what was taken?')"><i class="ph ph-arrow-counter-clockwise"></i>Dispute won: restore</button>
+    </div></form>{% endif %}
   </div>
   <div class="f-grid">
     <div class="f-card"><div class="h"><h2>Purchases &amp; coin use</h2></div>

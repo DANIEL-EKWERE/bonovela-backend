@@ -651,7 +651,11 @@ def _reader_by_email(email):
 @finance_area
 def refunds(request):
     from apps.finance.models import PROCESSORS, RefundCase, SupportTicket
+    from apps.wallet import reversals
     member = request.finance_member
+    if request.method == 'POST' and request.POST.get('action') in ('reverse', 'block', 'unblock'):
+        require(member, 'approve_refunds')
+        return _refund_tools(request, member)
     if request.method == 'POST':
         require(member, 'approve_refunds')
         reader = _reader_by_email(request.POST.get('email'))
@@ -685,7 +689,38 @@ def refunds(request):
         'cases': shown[:200], 'tab': tab, 'open_n': open_cases.count(), 'at_risk': _cents(open_cases, 'amount_cents'),
         'issues_n': SupportTicket.objects.filter(status=SupportTicket.STATUS_OPEN).count(),
         'processors': PROCESSORS, 'kinds': RefundCase.KIND_CHOICES, 'can_act': member.can('approve_refunds'),
+        'flagged': reversals.flagged_readers(),
     })
+
+
+def _refund_tools(request, member):
+    """Refunds/disputes that happened outside Bonovela (by order reference),
+    and blocking accounts from buying on the website."""
+    from apps.users.models import User
+    from apps.wallet import reversals
+    action = request.POST.get('action')
+    if action == 'reverse':
+        purchase = reversals.find(request.POST.get('reference'))
+        kind = reversals.DISPUTE if request.POST.get('kind') == 'chargeback' else reversals.REFUND
+        if not purchase:
+            messages.error(request, 'No purchase has that reference. Use the store order ID, the Flutterwave '
+                                    'transaction ID or the website order (BNV-...).')
+        else:
+            case = reversals.reverse(purchase, kind, request.POST.get('note', '').strip(), by=request.user)
+            if case:
+                audit(member, 'Recorded ' + ('refund' if kind == reversals.REFUND else 'chargeback'), 'Refund', case.code,
+                      f'{purchase.user.email} · {money(case.amount_cents)}')
+                messages.success(request, f'{case.code}: what was bought has been taken back and the reader told.')
+                return redirect('dashboard:finance_refund_case', case.pk)
+            messages.error(request, 'That purchase was already refunded or disputed.')
+    else:
+        reader = User.objects.filter(pk=request.POST.get('user') or 0).first()
+        if reader:
+            reversals.set_blocked(reader, action == 'block', request.POST.get('reason', '') or 'Repeated refunds or disputes')
+            audit(member, 'Blocked purchases' if action == 'block' else 'Unblocked purchases', 'Refund', f'R-{reader.pk}',
+                  reader.email)
+            messages.success(request, f'{reader.email} can {"no longer" if action == "block" else "again"} buy on the website.')
+    return redirect('dashboard:finance_refunds')
 
 
 @finance_area
@@ -694,7 +729,19 @@ def refund_case(request, pk):
     from apps.wallet import services as wallet
     from apps.wallet.models import ChapterUnlock
     member = request.finance_member
-    case = get_object_or_404(RefundCase.objects.select_related('reader', 'transaction'), pk=pk)
+    case = get_object_or_404(RefundCase.objects.select_related('reader', 'transaction', 'purchase'), pk=pk)
+    if request.method == 'POST' and request.POST.get('action') == 'restore' and case.purchase_id:
+        require(member, 'approve_refunds')
+        from django.core.exceptions import ValidationError
+
+        from apps.wallet import reversals
+        try:
+            reversals.restore(case.purchase, by=request.user, note=request.POST.get('note', '').strip()[:120])
+            audit(member, 'Restored purchase', 'Refund', case.code, case.reader.email)
+            messages.success(request, f'{case.code}: restored. The reader has their coins or membership back.')
+        except ValidationError as e:
+            messages.error(request, e.messages[0])
+        return redirect('dashboard:finance_refund_case', case.pk)
     if request.method == 'POST' and case.status == RefundCase.STATUS_OPEN:
         require(member, 'approve_refunds')
         note = request.POST.get('note', '').strip()[:200]

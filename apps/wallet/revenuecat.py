@@ -156,7 +156,19 @@ def handle(event):
     if kind in ('CANCELLATION', 'EXPIRATION', 'BILLING_ISSUE'):
         chain.update(auto_renewing=False)
         if kind == 'CANCELLATION' and event.get('cancel_reason') == 'CUSTOMER_SUPPORT':  # store refund
-            StorePurchase.objects.filter(user=user, order_id=event.get('transaction_id')).update(
-                status=StorePurchase.STATUS_REFUNDED)
+            from . import reversals
+            refunded = StorePurchase.objects.filter(user=user, order_id=event.get('transaction_id')).first()
+            if refunded:
+                store = 'Google Play' if refunded.platform == 'google' else 'Apple'
+                reversals.reverse(refunded, reversals.REFUND, f'Refunded by {store}')
+                return 'refunded'
         return 'updated'
+    if kind == 'REFUND_REVERSED':  # the store took its refund back
+        from . import reversals
+        restored = StorePurchase.objects.filter(user=user, order_id=event.get('transaction_id'),
+                                                reversed_at__isnull=False).first()
+        if restored:
+            reversals.restore(restored, note='Refund reversed by the store')
+            return 'restored'
+        return 'ignored'
     return 'ignored'

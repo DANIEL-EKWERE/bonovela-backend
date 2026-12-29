@@ -1,0 +1,24 @@
+{% load bv %}{# One Discover shelf, drawn with the same layout the app uses for it. #}
+<section class="shelf">
+  <div class="head"><h2>{{ s.title }}</h2>{% if s.books|length > 3 and not s.endless %}<a class="more" href="{% url 'dashboard:public_section' %}?tab={{ tab|urlencode }}{% if short_cat %}&amp;cat={{ short_cat|urlencode }}{% endif %}&amp;i={{ s.index }}">More &#x203a;</a>{% endif %}</div>
+  {% if s.endless %}
+    <div class="rows" id="endless" data-tab="{{ s.tab }}" data-offset="{{ s.books|length }}" data-rated="{% if s.layout == 'rated_list' %}1{% endif %}">{% for b in s.books %}{% if s.layout == 'rated_list' %}{% include 'web/_row.html' with rated=True %}{% else %}{% include 'web/_row.html' %}{% endif %}{% endfor %}</div>
+    <div class="endless-more" id="endlessMore"><button type="button" class="btn alt sm" hidden>Show more</button><span class="mu" hidden>You've reached the end.</span></div>
+  {% elif s.layout == 'cover_grid' %}
+    <div class="grid">{% for b in s.books %}{% include 'web/_card.html' %}{% endfor %}</div>
+  {% elif s.layout == 'cover_row' %}
+    <div class="scroller">{% for b in s.books %}{% include 'web/_card.html' %}{% endfor %}</div>
+  {% elif s.layout == 'paged_list' %}
+    <div class="paged">{% for b in s.books %}<a class="prow" href="{% url 'dashboard:public_book' b.slug %}"><div class="cv">{% if b.has_available_cover %}<img src="{{ b.cover.url }}" alt="" loading="lazy">{% else %}{{ b.display_title }}{% endif %}</div><div class="txt"><b>{{ b.display_title }}</b><p>{{ b.synopsis }}</p></div></a>{% endfor %}</div>
+  {% elif s.layout == 'hero' %}
+    {% with h=s.books.0 %}<a class="herob" href="{% url 'dashboard:public_book' h.slug %}"><div class="cv">{% if h.has_available_cover %}<img src="{{ h.cover.url }}" alt="" loading="lazy">{% else %}{{ h.display_title }}{% endif %}</div><div class="blurb">{{ h.synopsis }}</div></a>
+    <div class="hero-meta"><b>{{ h.display_title }}</b><span><span class="star">&#x2605;</span> {{ h.rating }}</span>{% for t in h.tags.all|slice:":2" %}<span class="chip">{{ t.name }}</span>{% endfor %}<a class="btn sm" href="{% url 'dashboard:public_book' h.slug %}">Read Now</a></div>{% endwith %}
+    {% if s.books|length > 1 %}<div class="scroller">{% for b in s.books|slice:"1:" %}{% include 'web/_card.html' %}{% endfor %}</div>{% endif %}
+  {% elif s.layout == 'compact_grid' %}
+    <div class="compact">{% for b in s.books %}<a class="crow" href="{% url 'dashboard:public_book' b.slug %}"><span class="rank r{{ forloop.counter }}">{{ forloop.counter }}</span><div class="cv">{% if b.has_available_cover %}<img src="{{ b.cover.url }}" alt="" loading="lazy">{% else %}{{ b.display_title|truncatechars:20 }}{% endif %}</div><div class="txt"><b>{{ b.display_title }}</b><span class="tags">{% for t in b.tags.all|slice:":2" %}{{ t.name }}{% if not forloop.last %} &#xb7; {% endif %}{% empty %}{{ b.genre.name|default:'' }}{% endfor %}</span><span class="mu">{{ b.views|compact }} views</span></div></a>{% endfor %}</div>
+  {% elif s.layout == 'rated_list' %}
+    <div class="rows">{% for b in s.books %}{% include 'web/_row.html' with rated=True %}{% endfor %}</div>
+  {% else %}
+    <div class="rows">{% for b in s.books %}{% include 'web/_row.html' %}{% endfor %}</div>
+  {% endif %}
+</section>

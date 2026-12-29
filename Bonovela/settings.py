@@ -193,6 +193,11 @@ EMAIL_BACKEND = ('apps.users.mail_backends.RelayBackend' if MAIL_RELAY_URL and M
                  else 'django.core.mail.backends.smtp.EmailBackend' if EMAIL_HOST
                  else 'django.core.mail.backends.console.EmailBackend')
 DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='Bonovela <noreply@bonovela.com>')
+# Website payments (coins and Short Story Membership at USD prices) through
+# Flutterwave: dashboard > Settings > API keys, and the webhook's secret hash
+# (Settings > Webhooks, URL https://bonovela.com/payments/flutterwave/webhook/).
+FLUTTERWAVE_SECRET_KEY = config('FLUTTERWAVE_SECRET_KEY', default='')
+FLUTTERWAVE_WEBHOOK_HASH = config('FLUTTERWAVE_WEBHOOK_HASH', default='')
 # Public address of this site, for links and images in emails.
 SITE_URL = 'https://bonovela.com'
 

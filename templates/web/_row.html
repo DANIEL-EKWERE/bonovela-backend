@@ -1,0 +1,7 @@
+{% load bv %}{# One book as a list row (the app's BookListTile): cover, title, blurb, tags, views. #}
+<a class="brow" href="{% url 'dashboard:public_book' b.slug %}">
+  <div class="cv">{% if b.has_available_cover %}<img src="{{ b.cover.url }}" alt="" loading="lazy">{% else %}{{ b.display_title }}{% endif %}</div>
+  <div class="txt"><b>{{ b.display_title }}</b><p>{{ b.synopsis }}</p>
+    <div class="meta"><span class="tags">{% for t in b.tags.all|slice:":3" %}{{ t.name }}{% if not forloop.last %} &#xb7; {% endif %}{% empty %}{{ b.genre.name|default:'' }}{% endfor %}</span>
+      {% if rated %}<span><span class="star">&#x2605;</span> {{ b.rating }}</span>{% endif %}<span>{{ b.views|compact }} views</span>{% if b.at_chapter %}<span class="pink">Chapter {{ b.at_chapter }}</span>{% endif %}</div></div>
+</a>

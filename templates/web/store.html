@@ -1,0 +1,30 @@
+{% extends 'web/_site.html' %}{% load bv %}
+{% block title %}Top Up &#xb7; Bonovela{% endblock %}
+{% block style %}
+  .pk { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .pk form { margin: 0; } .pk button { width: 100%; border: 1.5px solid var(--bd); background: var(--cd); color: var(--fg); border-radius: 12px; padding: 14px 8px; cursor: pointer; font: inherit; text-align: center; position: relative; }
+  .pk button:hover { border-color: var(--p); } .pk b { display: block; font-size: 20px; } .pk .bonus { color: var(--p); font-size: 12px; } .pk .price { display: block; margin-top: 6px; font-weight: 600; }
+  .pk .tag { position: absolute; top: -8px; right: 8px; background: #E5484D; color: #fff; border-radius: 8px; font-size: 10px; padding: 1px 6px; }
+  .plans { display: grid; gap: 10px; } .plan { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 14px; background: linear-gradient(135deg, #FFF4D2, #FFE7A3, #FFFAE8, #FBE3A0); color: #4A3200; }
+  .plan b { display: block; } .plan .btn { margin-left: auto; background: #4A3200; color: #FFE9A6; }
+  @media (max-width: 520px) { .pk { grid-template-columns: 1fr 1fr; } }
+{% endblock %}
+{% block content %}
+<main class="w" style="padding-top:10px;max-width:760px">
+  <section class="shelf">
+    <div class="head"><h2><a href="{% url 'dashboard:reader_me' %}" aria-label="Back"><i class="ph ph-caret-left"></i></a> Top Up</h2><span class="mu">Balance: <b>{{ wallet.coins }}</b> coins &#xb7; <b>{{ wallet.bonus }}</b> bonus</span></div>
+    {% if not ready %}<div class="mu" style="background:var(--lp);border-radius:10px;padding:10px 12px;margin-bottom:12px">Payments on the website are being switched on. Until then, top up in the Bonovela app.</div>{% endif %}
+    <div class="pk">{% for p in packages %}<form method="post" action="{% url 'dashboard:reader_buy' %}">{% csrf_token %}<input type="hidden" name="kind" value="coins"><input type="hidden" name="item" value="{{ p.pk }}">
+      <button {% if not ready %}disabled{% endif %}>{% if p.tag and 'first' not in p.tag|lower %}<span class="tag">{{ p.tag }}</span>{% endif %}<b><i class="ph-fill ph-coins" style="color:#F5A623"></i> {{ p.coins }}</b>{% if p.bonus %}<span class="bonus">+{{ p.bonus }} bonus</span>{% else %}<span class="bonus">&#xa0;</span>{% endif %}<span class="price">{{ p.price_cents|money }}</span></button></form>{% empty %}<p class="mu">No coin packages yet.</p>{% endfor %}</div>
+    <p class="mu" style="font-size:12px;margin-top:10px">Secure payment by Flutterwave (card, bank transfer and more). Coins appear in your wallet on the website and in the app.</p>
+  </section>
+  <section class="shelf" id="membership">
+    <div class="head"><h2>Short Story Membership</h2>{% if membership.active %}<span class="pink">Active &#xb7; until {{ membership.expires_at|date:"M d, Y H:i" }}</span>{% endif %}</div>
+    <p class="mu" style="margin-top:0">Unlimited reading of all short stories. Buying while active adds the time to the end of your current membership.</p>
+    {% if membership.trial_available %}<form method="post" action="{% url 'dashboard:reader_trial' %}" class="plan" style="margin-bottom:10px">{% csrf_token %}<i class="ph-fill ph-gift" style="font-size:24px;color:#B8860B"></i><span><b>Free 24-hour trial</b><span style="font-size:12px">Once per account &#xb7; no payment</span></span><button class="btn sm">Try free</button></form>{% endif %}
+    <div class="plans">{% for p in plans %}<form method="post" action="{% url 'dashboard:reader_buy' %}" class="plan">{% csrf_token %}<input type="hidden" name="kind" value="membership"><input type="hidden" name="item" value="{{ p.pk }}">
+      <i class="ph-fill ph-diamond" style="font-size:24px;color:#B8860B"></i><span><b>{{ p.name }}{% if p.badge and 'trial' not in p.badge|lower %} &#xb7; {{ p.badge }}{% endif %}</b><span style="font-size:12px">{{ p.days }} day{{ p.days|pluralize }} &#xb7; one-time payment, no auto-renewal</span></span>
+      <button class="btn sm" {% if not ready %}disabled{% endif %}>{{ p.price_cents|money }}</button></form>{% empty %}<p class="mu">No membership plans yet.</p>{% endfor %}</div>
+  </section>
+</main>
+{% endblock %}

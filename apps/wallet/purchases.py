@@ -61,6 +61,13 @@ def credit(user, platform, product_id, info):
         if done.user_id != user.pk:
             raise ValidationError('This purchase belongs to another account.')
         return done
+    return credit_item(user, platform, kind, item, first, info)
+
+
+def credit_item(user, platform, kind, item, first, info):
+    """Credit [item] (a CoinPackage or SubscriptionPlan) for a confirmed
+    payment, once per info['order_id']. Shared by the app stores and the
+    website (Flutterwave)."""
     try:
         with transaction.atomic():
             from apps.users.referrals import purchase_made
@@ -70,6 +77,18 @@ def credit(user, platform, product_id, info):
             return _credit_membership(user, platform, item, info)
     except IntegrityError:  # the same purchase arrived twice at once
         return StorePurchase.objects.get(order_id=info['order_id'])
+
+
+PROVIDERS = {'google': 'google_play', 'apple': 'app_store', 'web': 'flutterwave'}
+
+
+def _money(platform, item, info):
+    """The transaction's money fields: provider, order reference and the USD
+    price (the website's own amount; store prices are local, so the item's USD
+    price stands in), so Finance reports and refunds can find the purchase."""
+    cents = (info['price_micros'] // 10_000 if info.get('currency') == 'USD' and info.get('price_micros') is not None
+             else item.price_cents)
+    return {'provider': PROVIDERS.get(platform, ''), 'reference': info['order_id'], 'price_cents': cents}
 
 
 def _credit_coins(user, platform, package, first, info):
@@ -86,7 +105,7 @@ def _credit_coins(user, platform, package, first, info):
     wallet.coins += package.coins + bonus
     wallet.save(update_fields=['coins'])
     Transaction.objects.create(
-        user=user, kind=Transaction.KIND_TOP_UP, coins=package.coins + bonus,
+        user=user, kind=Transaction.KIND_TOP_UP, coins=package.coins + bonus, **_money(platform, package, info),
         title=f'Top up {package.coins} coins' + (f' + {bonus} bonus' if bonus else '') + (' (first purchase)' if first else ''))
     grant_vouchers(user, 3, 'Top up')
     return purchase
@@ -110,7 +129,7 @@ def _credit_membership(user, platform, plan, info):
     end = max(start + timedelta(days=plan.days), info['expires_at'] or start)
     Subscription.objects.create(user=user, plan=plan, starts_at=start, ends_at=end, source=Subscription.SOURCE_STORE,
                                 purchase=purchase)
-    Transaction.objects.create(user=user, kind=Transaction.KIND_SUBSCRIPTION,
+    Transaction.objects.create(user=user, kind=Transaction.KIND_SUBSCRIPTION, **_money(platform, plan, info),
                                title=f'Short Story Membership · {plan.name}')
     return purchase
 
