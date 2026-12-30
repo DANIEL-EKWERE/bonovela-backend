@@ -103,9 +103,13 @@ class WebTopUpTests(TestCase):
         status = purchases.status(self.reader)
         self.assertTrue(status['active'])
         self.assertNotContains(self.client.get('/me/top-up/'), 'Renews automatically')
-        self.client.post('/me/top-up/trial/')
-        self.client.post('/me/top-up/trial/')
-        self.assertEqual(self.reader.subscriptions.filter(source='trial').count(), 1)
+        # The free trial is gone: no card on the website, and the server won't start one.
+        self.assertNotContains(self.client.get('/me/top-up/'), 'Free 24-hour trial')
+        self.assertFalse(purchases.status(self.reader)['trial_available'])
+        from django.core.exceptions import ValidationError
+        with self.assertRaises(ValidationError):
+            purchases.claim_trial(self.reader)
+        self.assertFalse(self.reader.subscriptions.filter(source='trial').exists())
         subs = list(self.reader.subscriptions.order_by('starts_at'))
         self.assertEqual(subs[1].starts_at, subs[0].ends_at)  # the second purchase starts when the first ends
 
@@ -275,3 +279,22 @@ class RefundDisputeTests(TestCase):
         before = self.coins()
         self.client.post(f'/finance/refunds/{case.pk}/', {'action': 'restore'})
         self.assertEqual(self.coins(), before + b.coins + b.bonus)
+
+
+class SignOutAndExpiredPageTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_bonovela', chapters=1, episodes=1, verbosity=0)
+
+    def test_sign_out_never_blocked_and_expired_forms_explained(self):
+        from django.test import Client
+        browser = Client(enforce_csrf_checks=True)  # like a real browser: form tokens are checked
+        browser.force_login(User.objects.get(email='reader@bonovela.app'))
+        r = browser.post('/logout/')  # a stale page's sign-out button (no valid token)
+        self.assertRedirects(r, '/', fetch_redirect_response=False)
+        self.assertEqual(browser.get('/me/').status_code, 302)  # signed out
+        browser.force_login(User.objects.get(email='reader@bonovela.app'))
+        r = browser.post('/me/settings/', {'pen_name': 'X'})  # any other form without a valid token
+        self.assertEqual(r.status_code, 403)
+        self.assertContains(r, 'This page has expired', status_code=403)
+        self.assertNotContains(r, 'CSRF verification failed', status_code=403)

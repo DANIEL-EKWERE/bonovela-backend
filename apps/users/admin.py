@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from .models import AccountDeletion, Follow, User
+from .models import AccountDeletion, DeviceToken, Follow, User
 
 
 @admin.register(User)
@@ -35,3 +35,11 @@ class AccountDeletionAdmin(admin.ModelAdmin):
             delete_account(rec.user, source=rec.source, reason=rec.reason, handled_by=request.user)
             done += 1
         self.message_user(request, f'Finished {done} deletion(s).')
+
+
+@admin.register(DeviceToken)
+class DeviceTokenAdmin(admin.ModelAdmin):
+    list_display = ('user', 'platform', 'updated_at')
+    list_filter = ('platform',)
+    search_fields = ('user__email',)
+    raw_id_fields = ('user',)

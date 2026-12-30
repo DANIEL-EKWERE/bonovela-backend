@@ -12,7 +12,7 @@ from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.db import transaction
 from django.utils import timezone
 
-from .models import AccountDeletion, Follow, IPLog, User
+from .models import AccountDeletion, DeviceToken, Follow, IPLog, User
 
 log = logging.getLogger(__name__)
 
@@ -75,7 +75,7 @@ def _erase_personal_data(user):
         (LibraryEntry, 'user'), (ReadingProgress, 'user'), (ReadingTime, 'user'), (ReviewReply, 'user'),
         (Review, 'user'), (InboxMessage, 'user'), (CheckIn, 'user'), (TaskClaim, 'user'), (Report, 'reporter'),
         (DramaSave, 'user'), (WatchProgress, 'user'), (AutoUnlock, 'user'), (PayoutMethod, 'author'),
-        (ReaderProfile, 'user'), (ReaderActivity, 'user'), (IPLog, 'user'),
+        (ReaderProfile, 'user'), (ReaderActivity, 'user'), (IPLog, 'user'), (DeviceToken, 'user'),
     ]:
         model.objects.filter(**{field: user}).delete()
     Follow.objects.filter(follower=user).delete()

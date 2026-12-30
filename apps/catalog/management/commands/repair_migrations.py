@@ -43,6 +43,8 @@ DATA_STEPS = {
         lambda: _run_apply('wallet', '0013_final_corrections_store')),
     ('editorial', '0021_final_corrections_shelves'): (
         'Discover tabs and Short Stories shelves', lambda: _run_apply('editorial', '0021_final_corrections_shelves')),
+    ('wallet', '0016_remove_trial_badge'): (
+        'Take the free-trial badge off the plans', lambda: _run_apply('wallet', '0016_remove_trial_badge')),
     ('editorial', '0017_promotion_dates_and_notices'): (
         'Mark old promotions as already announced', _promotions_announced),
 }

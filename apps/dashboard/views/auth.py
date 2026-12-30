@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth import logout, views as auth_views
 from django.shortcuts import redirect
+from django.views.decorators.csrf import csrf_exempt
 
 # Drama Studio is closed for now: drama creators can't sign in to the dashboard.
 DRAMA_CLOSED = 'Drama Studio is closed for now.'
@@ -29,6 +30,14 @@ class LoginView(auth_views.LoginView):
         from apps.users.ip import record
         record(form.get_user(), self.request, 'login')
         return response
+
+    def get_success_url(self):
+        """Back to the page that asked for sign-in; otherwise authors start in
+        their Author dashboard and everyone else on the home page."""
+        if self.get_redirect_url():
+            return self.get_redirect_url()
+        from django.urls import reverse
+        return reverse('dashboard:author_stories') if self.request.user.is_author else super().get_success_url()
 
 
 def signup(request):
@@ -98,10 +107,10 @@ def home(request):
         return redirect('dashboard:marketing_home')
     if user.is_finance:
         return redirect('dashboard:finance_home')
-    if not user.is_author:
-        from .public import landing
-        return landing(request)  # readers: Discover, as when they open the app
-    return redirect('dashboard:author_stories')
+    # Readers and authors get the Discover home page, as when they open the
+    # app; authors reach their dashboard from Author Center.
+    from .public import landing
+    return landing(request)
 
 
 # -- Account confirmation & password reset (links from noreply@bonovela.com) --
@@ -183,3 +192,21 @@ def invite(request):
     info = referrals.status(request.user)
     return render(request, 'dashboard/invite.html', {
         'r': info, 'pct': round(info['qualified'] * 100 / info['required'])})
+
+
+# Signing out needs no form token: the worst a forged sign-out can do is sign
+# someone out, and a stale page (Back button, another tab) must never block it.
+@csrf_exempt
+def sign_out(request):
+    logout(request)
+    return redirect('dashboard:home')
+
+
+def csrf_failure(request, reason=''):
+    """Settings.CSRF_FAILURE_VIEW: a page left open too long (or reopened with
+    Back after signing in or out elsewhere) can't be sent; say so plainly."""
+    from django.shortcuts import render
+    return render(request, 'dashboard/account_message.html', {
+        'title': 'This page has expired',
+        'message': 'Please go back, refresh the page and try again. This happens when a page was left open for a '
+                   'while, or after you signed in or out in another tab.'}, status=403)

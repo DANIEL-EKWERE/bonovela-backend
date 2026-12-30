@@ -691,3 +691,28 @@ def google_sign_in(request):
             user.save(update_fields=['email_verified'])
     record_ip(user, request, 'signup' if created else 'login')
     return Response({**tokens_for(user), 'is_new': created}, status=201 if created else 200)
+
+
+# -- Push notification devices (Firebase Cloud Messaging) ---------------------
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def register_device(request):
+    """POST {token, platform}: this phone's FCM token, linked to the signed-in
+    account (or to nobody when signed out). Safe to repeat."""
+    from apps.users.models import DeviceToken
+    token = str(request.data.get('token', '')).strip()
+    platform = request.data.get('platform') if request.data.get('platform') in ('android', 'ios') else 'android'
+    if not token or len(token) > 512:
+        return Response({'detail': 'token is required.'}, status=400)
+    user = request.user if request.user.is_authenticated else None
+    DeviceToken.objects.update_or_create(token=token, defaults={'user': user, 'platform': platform})
+    return Response({'ok': True})
+
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def remove_device(request):
+    """POST {token}: on sign-out the phone stops getting that account's pushes."""
+    from apps.users.models import DeviceToken
+    DeviceToken.objects.filter(token=str(request.data.get('token', '')).strip()).update(user=None)
+    return Response({'ok': True})

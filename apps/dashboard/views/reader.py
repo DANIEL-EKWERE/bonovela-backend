@@ -135,21 +135,6 @@ def buy(request):
 
 
 @login_required
-@require_POST
-def trial(request):
-    """The one free 24-hour membership, same as in the app."""
-    from django.core.exceptions import ValidationError
-
-    from apps.wallet import purchases
-    try:
-        t = purchases.claim_trial(request.user)
-        messages.success(request, f'Free trial started: unlimited short stories until {t.ends_at:%b %d, %H:%M}.')
-    except ValidationError as e:
-        messages.error(request, e.messages[0])
-    return redirect('dashboard:reader_store')
-
-
-@login_required
 def payment_done(request):
     """Flutterwave sends the reader back here (?status=&tx_ref=&transaction_id=)."""
     from django.core.exceptions import ValidationError

@@ -254,3 +254,22 @@ class AccountDeletion(models.Model):
 
     def __str__(self):
         return f'Deletion #{self.pk} \u00b7 {self.get_status_display()}'
+
+
+class DeviceToken(models.Model):
+    """A phone's Firebase Cloud Messaging token, linked to the account
+    signed in on it (empty for signed-out phones). Used to send pushes."""
+
+    PLATFORM_CHOICES = [('android', 'Android'), ('ios', 'iOS')]
+
+    token = models.CharField(max_length=512, unique=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name='devices')
+    platform = models.CharField(max_length=8, choices=PLATFORM_CHOICES, default='android')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+
+    def __str__(self):
+        return f'{self.get_platform_display()} \u00b7 {self.user or "signed out"}'

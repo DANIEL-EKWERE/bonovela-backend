@@ -17,6 +17,8 @@ SECRET_KEY = config('SECRET_KEY')
 DEBUG = config('DEBUG', default=False, cast=bool)
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
 CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='', cast=Csv())
+# A friendly "page expired" page instead of Django's technical 403.
+CSRF_FAILURE_VIEW = 'apps.dashboard.views.auth.csrf_failure'
 
 # Render sets RENDER_EXTERNAL_HOSTNAME (e.g. bonovela-backend.onrender.com).
 RENDER_HOST = config('RENDER_EXTERNAL_HOSTNAME', default='')

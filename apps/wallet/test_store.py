@@ -98,24 +98,21 @@ class PurchaseTests(TestCase):
         self.assertTrue(purchases.first_offer_open(self.reader, p2000))
         self.assertEqual(StorePurchase.objects.filter(user=self.reader).count(), 2)
 
-    def test_membership_extends_trial_once_and_separate_from_coins(self):
+    def test_no_free_trial_and_membership_separate_from_coins(self):
         coins = wallet_for(self.reader).coins
         api = APIClient()
         api.force_authenticate(self.reader)
-        self.assertTrue(api.get('/api/wallet/membership/').data['trial_available'])
-        r = api.post('/api/wallet/membership/trial/')
-        self.assertEqual((r.status_code, r.data['plan']), (201, 'Free trial'))
-        self.assertTrue(has_plus(self.reader))
-        self.assertEqual(api.post('/api/wallet/membership/trial/').status_code, 400)  # once per account
-        trial_end = r.data['expires_at']
+        # The free trial is switched off: none offered, none started.
+        self.assertFalse(api.get('/api/wallet/membership/').data['trial_available'])
+        self.assertEqual(api.post('/api/wallet/membership/trial/').status_code, 400)
+        self.assertFalse(has_plus(self.reader))
         expires = timezone.now() + timedelta(days=7)
         with mock.patch('apps.wallet.stores.verify',
                         return_value=store_says('GPA.S1', expires=expires, renewing=True, product='membership_weekly')):
             r = api.post('/api/wallet/purchase/', {'platform': 'google', 'product_id': 'membership_weekly', 'token': 't'})
         self.assertEqual(r.status_code, 200)
         status = r.data['membership']
-        # Bought while the trial was active: the week starts when the trial ends.
-        self.assertGreaterEqual(status['expires_at'], trial_end + timedelta(days=7))
+        self.assertTrue(status['active'])
         self.assertTrue(status['auto_renewing'])
         self.assertEqual(wallet_for(self.reader).coins, coins)  # membership adds no coins
 
@@ -198,7 +195,8 @@ class AdminStoreTests(TestCase):
         self.client.post('/admin-panel/store/', {'kind': 'bands', 'bands': '600-999: 20\n1000-2000: 30', 'trial_hours': '48'})
         cfg = StoreSettings.current()
         self.assertEqual((cfg.chapter_price(950), cfg.chapter_price(1500), cfg.trial_hours), (20, 30, 48))
-        purchases.claim_trial(reader)
+        with mock.patch.object(purchases, 'TRIAL_ENABLED', True):  # a trial from before it was switched off
+            purchases.claim_trial(reader)
         found = self.client.get('/admin-panel/store/?q=rd@example.com')
         self.assertContains(found, 'trial used')
         self.assertContains(found, 'Free trial')

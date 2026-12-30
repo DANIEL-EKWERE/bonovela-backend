@@ -17,6 +17,8 @@ urlpatterns = [
     path('auth/password-reset/', v.password_reset),
     path('auth/token/', v.TokenView.as_view()),
     path('auth/google/', v.google_sign_in),
+    path('devices/', v.register_device),
+    path('devices/remove/', v.remove_device),
     path('auth/token/refresh/', TokenRefreshView.as_view()),
     path('auth/me/', v.MeView.as_view()),
     path('auth/me/marketing/', v.marketing_profile),

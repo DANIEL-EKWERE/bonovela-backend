@@ -1,4 +1,3 @@
-from django.contrib.auth.views import LogoutView
 from django.views.decorators.csrf import csrf_exempt
 from django.urls import path
 
@@ -17,7 +16,7 @@ urlpatterns = [
     path('login/', auth.LoginView.as_view(), name='login'),
     path('signup/', auth.signup, name='signup'),
     path('author/invite/', auth.invite, name='invite'),
-    path('logout/', LogoutView.as_view(next_page='dashboard:login'), name='logout'),
+    path('logout/', auth.sign_out, name='logout'),
     path('verify-email/<uidb64>/<token>/', auth.verify_email, name='verify_email'),
     path('password-reset/', auth.password_reset_request, name='password_reset'),
     path('reset/<uidb64>/<token>/', auth.password_reset_confirm, name='password_reset_confirm'),
@@ -144,7 +143,6 @@ urlpatterns = [
     path('me/settings/', reader.settings_view, name='reader_settings'),
     path('me/top-up/', reader.store, name='reader_store'),
     path('me/top-up/buy/', reader.buy, name='reader_buy'),
-    path('me/top-up/trial/', reader.trial, name='reader_trial'),
     path('me/top-up/done/', reader.payment_done, name='reader_payment_done'),
     path('me/rewards/', reader.rewards_view, name='reader_rewards'),
     path('me/rewards/reading/', reader.reading_minute, name='reader_reading_minute'),

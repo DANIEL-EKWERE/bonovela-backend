@@ -131,8 +131,10 @@ class PublicSiteTests(TestCase):
         self.client.force_login(User.objects.get(email='reader@bonovela.app'))
         self.assertTrue(self.client.get(f'/book/{top.slug}/1/').context['watermark'].startswith('RD-'))
         self.client.logout()
-        # Signed-in users still go to their dashboard.
+        # Authors get the home page too; staff still go to their dashboards.
         self.client.force_login(top.author)
+        self.assertEqual(self.client.get('/').status_code, 200)
+        self.client.force_login(User.objects.get(email='ce@bonovela.app'))
         self.assertEqual(self.client.get('/').status_code, 302)
 
 
@@ -182,9 +184,21 @@ class ReaderWebTests(TestCase):
         self.assertContains(self.client.get(f'/book/{story.slug}/{paid.number}/'), 'Get the app')
         ChapterUnlock.objects.create(user=reader, chapter=paid, coins_paid=10)
         self.assertEqual(self.client.get(f'/book/{story.slug}/{paid.number}/').context['locked'], False)
-        # Signed out, the profile asks to sign in; authors still go to their dashboard.
+        # Signed out, the profile asks to sign in.
         self.client.logout()
         self.assertEqual(self.client.get('/me/').status_code, 302)
+        # Authors browse the home page like everyone else, with Author Center in the menu;
+        # signing in (without a page to return to) still takes them to their dashboard.
         author = User.objects.filter(role=User.ROLE_AUTHOR).first()
-        self.client.force_login(author)
-        self.assertRedirects(self.client.get('/'), '/author/', fetch_redirect_response=False)
+        author.set_password('Quill_2026x')
+        author.email_verified = True
+        author.save()
+        r = self.client.post('/login/', {'username': author.email, 'password': 'Quill_2026x'})
+        self.assertRedirects(r, '/author/', fetch_redirect_response=False)
+        home = self.client.get('/')
+        self.assertEqual(home.status_code, 200)
+        self.assertContains(home, 'id="endless"')
+        self.assertContains(home, 'Author Center')
+        self.client.logout()
+        r = self.client.post('/login/?next=/book/x/', {'username': author.email, 'password': 'Quill_2026x'})
+        self.assertRedirects(r, '/book/x/', fetch_redirect_response=False)

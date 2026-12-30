@@ -209,3 +209,25 @@ class AccountDeletionTests(TestCase):
         c.force_authenticate(se)
         self.assertEqual(c.post('/api/auth/delete-account/', {'password': 'pink_reads27'}, format='json').status_code,
                          403)
+
+
+class DeviceTokenTests(TestCase):
+    """Push tokens from the app (Firebase Cloud Messaging)."""
+
+    def test_register_link_unlink(self):
+        from rest_framework.test import APIClient
+
+        from apps.users.models import DeviceToken, User
+        anon = APIClient()
+        self.assertEqual(anon.post('/api/devices/', {'token': 'fcm-1', 'platform': 'android'}, format='json')
+                         .status_code, 200)
+        self.assertIsNone(DeviceToken.objects.get(token='fcm-1').user)
+        user = User.objects.create_user(email='p@x.com', username='p', password='pink_reads27')
+        signed = APIClient()
+        signed.force_authenticate(user)
+        signed.post('/api/devices/', {'token': 'fcm-1', 'platform': 'ios'}, format='json')
+        d = DeviceToken.objects.get(token='fcm-1')
+        self.assertEqual((d.user, d.platform, DeviceToken.objects.count()), (user, 'ios', 1))
+        anon.post('/api/devices/remove/', {'token': 'fcm-1'}, format='json')
+        self.assertIsNone(DeviceToken.objects.get(token='fcm-1').user)
+        self.assertEqual(anon.post('/api/devices/', {}, format='json').status_code, 400)

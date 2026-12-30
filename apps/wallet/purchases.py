@@ -134,9 +134,16 @@ def _credit_membership(user, platform, plan, info):
     return purchase
 
 
+# The free 24-hour trial is switched off (Dec 2026). Trials already running
+# keep their time; no new ones start, from the app or the website.
+TRIAL_ENABLED = False
+
+
 @transaction.atomic
 def claim_trial(user):
     """The one free 24-hour Daily Membership. No payment, never renews."""
+    if not TRIAL_ENABLED:
+        raise ValidationError('The free trial is no longer offered.')
     if MembershipTrial.objects.filter(user=user).exists():
         raise ValidationError('You have already used your free trial.')
     hours = StoreSettings.current().trial_hours
@@ -160,7 +167,8 @@ def status(user):
         'plan': (active.plan.name if active.plan else 'Free trial') if active else '',
         'expires_at': end, 'remaining_seconds': int((end - now).total_seconds()) if end else 0,
         'auto_renewing': renewing,
-        'trial_available': user.is_authenticated and not MembershipTrial.objects.filter(user=user).exists(),
+        'trial_available': TRIAL_ENABLED and user.is_authenticated and
+        not MembershipTrial.objects.filter(user=user).exists(),
         'history': [{'plan': s.plan.name if s.plan else 'Free trial', 'source': s.get_source_display(),
                      'starts_at': s.starts_at, 'ends_at': s.ends_at} for s in subs[:50]],
     }

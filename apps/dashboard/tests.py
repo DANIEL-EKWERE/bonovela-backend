@@ -39,7 +39,7 @@ class DashboardTests(TestCase):
         self.assertEqual(self.client.get('/login/').status_code, 200)
         self.assertRedirects(self.client.get('/author/'), '/login/?next=/author/')
         self.login('author@bonovela.app')
-        self.assertRedirects(self.client.get('/'), '/author/')
+        self.assertEqual(self.client.get('/').status_code, 200)  # authors browse the home page too
         self.client.logout()
         self.login('admin@bonovela.app')
         self.assertRedirects(self.client.get('/'), '/admin-panel/')

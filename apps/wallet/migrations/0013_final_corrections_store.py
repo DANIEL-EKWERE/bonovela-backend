@@ -46,7 +46,7 @@ def apply(apps, schema_editor):
         plan.days, plan.price_cents, plan.product_id, plan.period = days, cents, pid, period
         plan.old_price_cents, plan.local_price_note, plan.order, plan.is_active = None, note, i, True
         plan.billing_note = 'Renews automatically \u00b7 cancel any time in your store account'
-        plan.badge = 'FREE TRIAL' if name == 'Daily' else ''
+        plan.badge = ''
         plan.save()
         kept.append(plan.pk)
     SubscriptionPlan.objects.exclude(pk__in=kept).update(is_active=False)
