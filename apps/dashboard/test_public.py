@@ -188,13 +188,13 @@ class ReaderWebTests(TestCase):
         self.client.logout()
         self.assertEqual(self.client.get('/me/').status_code, 302)
         # Authors browse the home page like everyone else, with Author Center in the menu;
-        # signing in (without a page to return to) still takes them to their dashboard.
+        # signing in takes them back where they were, or to the home page.
         author = User.objects.filter(role=User.ROLE_AUTHOR).first()
         author.set_password('Quill_2026x')
         author.email_verified = True
         author.save()
         r = self.client.post('/login/', {'username': author.email, 'password': 'Quill_2026x'})
-        self.assertRedirects(r, '/author/', fetch_redirect_response=False)
+        self.assertRedirects(r, '/', fetch_redirect_response=False)
         home = self.client.get('/')
         self.assertEqual(home.status_code, 200)
         self.assertContains(home, 'id="endless"')
@@ -202,3 +202,8 @@ class ReaderWebTests(TestCase):
         self.client.logout()
         r = self.client.post('/login/?next=/book/x/', {'username': author.email, 'password': 'Quill_2026x'})
         self.assertRedirects(r, '/book/x/', fetch_redirect_response=False)
+        self.client.logout()
+        # The header's Sign in link remembers the page you were on.
+        page = self.client.get(f'/book/{story.slug}/')
+        self.assertContains(page, '/login/?next=')
+        self.assertContains(self.client.get('/?tab=Romance'), '/login/?next=/%3Ftab%3DRomance')

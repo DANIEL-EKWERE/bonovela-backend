@@ -98,7 +98,7 @@
     <a href="{% url 'dashboard:public_writers' %}">Writer Benefits</a>
     <a href="{% url 'dashboard:author_stories' %}"><i class="ph ph-pencil-simple-line"></i> {% if user.is_author %}Author Center{% else %}Write{% endif %}</a>
     <a href="{% url 'dashboard:reader_library' %}"><i class="ph ph-books"></i> Library</a>
-    {% if user.is_authenticated %}{% if user.is_staff_member %}<a class="btn sm" href="/">My dashboard</a>{% else %}<a class="btn sm" href="{% url 'dashboard:reader_me' %}"><i class="ph-fill ph-user-circle"></i> Me</a>{% endif %}{% else %}<a href="{% url 'dashboard:login' %}">Sign in</a><a class="btn sm" href="{% url 'dashboard:signup' %}">Join free</a>{% endif %}
+    {% if user.is_authenticated %}{% if user.is_staff_member %}<a class="btn sm" href="/">My dashboard</a>{% else %}<a class="btn sm" href="{% url 'dashboard:reader_me' %}"><i class="ph-fill ph-user-circle"></i> Me</a>{% endif %}{% else %}<a href="{% url 'dashboard:login' %}?next={{ request.get_full_path|urlencode }}">Sign in</a><a class="btn sm" href="{% url 'dashboard:signup' %}">Join free</a>{% endif %}
   </div>
   <button class="burger" type="button" aria-label="Menu" onclick="document.getElementById('nav').classList.toggle('open')"><i class="ph ph-list"></i></button>
 </div></nav>
@@ -111,7 +111,7 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><a class="btn store" href="{{ play }}" style="color:#fff"><i class="ph-fill ph-google-play-logo"></i><span><small>GET IT ON</small><br>Google Play</span></a><a class="btn store" href="{{ appstore }}" style="color:#fff"><i class="ph-fill ph-apple-logo"></i><span><small>DOWNLOAD ON THE</small><br>App Store</span></a></div></div>
   <div><h4>Hot Genres</h4>{% for g in genres|slice:":6" %}<a href="{% url 'dashboard:public_browse' %}?genre={{ g.name|urlencode }}">{{ g.name }}</a>{% endfor %}<a href="{% url 'dashboard:public_browse' %}?kind=shorts">Short Stories</a></div>
   <div><h4>Read</h4><a href="{% url 'dashboard:public_rankings' %}">Rankings</a><a href="{% url 'dashboard:public_browse' %}?sort=completed">Completed stories</a><a href="{% url 'dashboard:public_browse' %}">Browse all</a><a href="{{ play }}">Download the app</a></div>
-  <div><h4>Write</h4><a href="{% url 'dashboard:signup' %}">Become an author</a><a href="{% url 'dashboard:public_writers' %}">Writer benefits</a><a href="{% url 'dashboard:author_policy' %}">Content policy</a><a href="{% url 'dashboard:login' %}">Author sign in</a></div>
+  <div><h4>Write</h4><a href="{% url 'dashboard:signup' %}">Become an author</a><a href="{% url 'dashboard:public_writers' %}">Writer benefits</a><a href="{% url 'dashboard:author_policy' %}">Content policy</a><a href="{% url 'dashboard:login' %}?next={{ request.get_full_path|urlencode }}">Author sign in</a></div>
   <div><h4>Bonovela</h4><a href="mailto:support@bonovela.com">Contact &amp; help</a><a href="{% url 'terms' %}">Terms of Service</a><a href="{% url 'privacy' %}">Privacy Policy</a></div>
 </div><div class="w mu" style="margin-top:22px">&#xa9; Bonovela. All rights reserved.</div></footer>
 {% block appbar %}{% with here=request.resolver_match.url_name %}

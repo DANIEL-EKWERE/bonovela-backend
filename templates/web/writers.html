@@ -10,7 +10,7 @@
   <section class="write" id="write">
     <div><h1 style="font:700 30px/1.2 'Playfair Display',serif;margin:0">Write on Bonovela</h1>
       <p class="mu" style="font-size:16px;margin:10px 0 18px">Share your story with readers, work with a dedicated editor and earn from your chapters once your book is signed.</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">{% if user.is_authenticated %}<a class="btn" href="{% url 'dashboard:author_stories' %}">{% if user.is_author %}Open Author Center{% else %}Start writing{% endif %}</a>{% else %}<a class="btn" href="{% url 'dashboard:signup' %}">Start writing</a><a class="btn alt" href="{% url 'dashboard:login' %}">Author sign in</a>{% endif %}</div></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">{% if user.is_authenticated %}<a class="btn" href="{% url 'dashboard:author_stories' %}">{% if user.is_author %}Open Author Center{% else %}Start writing{% endif %}</a>{% else %}<a class="btn" href="{% url 'dashboard:signup' %}">Start writing</a><a class="btn alt" href="{% url 'dashboard:login' %}?next={{ request.get_full_path|urlencode }}">Author sign in</a>{% endif %}</div></div>
     <div class="feat">
       <div><i class="ph-fill ph-user-circle-check"></i><b>Your own editor</b><span class="mu">A Senior Editor reviews your book and guides you to a contract.</span></div>
       <div><i class="ph-fill ph-signature"></i><b>Publishing contracts</b><span class="mu">Signed books are published in the Bonovela app.</span></div>

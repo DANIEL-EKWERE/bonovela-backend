@@ -32,12 +32,10 @@ class LoginView(auth_views.LoginView):
         return response
 
     def get_success_url(self):
-        """Back to the page that asked for sign-in; otherwise authors start in
-        their Author dashboard and everyone else on the home page."""
-        if self.get_redirect_url():
-            return self.get_redirect_url()
-        from django.urls import reverse
-        return reverse('dashboard:author_stories') if self.request.user.is_author else super().get_success_url()
+        """Back to the page the reader or author was on; otherwise the home
+        page (authors reach their dashboard from Author Center). Staff go to
+        their own dashboards through the home view."""
+        return self.get_redirect_url() or super().get_success_url()
 
 
 def signup(request):

@@ -1804,9 +1804,9 @@ class AuthorCorrectionsTests(TestCase):
     def test_author_home_profile_and_unique_ids(self):
         a = self.new_author('home@x.com', 'Dianna')
         b = self.new_author('home2@x.com', 'Reina')
-        r = self.client.post('/login/', {'username': 'home@x.com', 'password': PASSWORD}, follow=True)
-        self.assertEqual(r.redirect_chain[-1][0], '/author/')
-        self.assertContains(r, 'My profile')
+        r = self.client.post('/login/', {'username': 'home@x.com', 'password': PASSWORD})
+        self.assertRedirects(r, '/', fetch_redirect_response=False)  # signing in lands on the home page
+        self.assertContains(self.client.get('/author/'), 'My profile')
         r = self.client.get('/author/home/')
         for text in ('Welcome back, Dianna!', f'ID AUT-{a.public_id}', 'My Stories', 'Create new Story', 'My Income',
                      'Withdrawal History'):

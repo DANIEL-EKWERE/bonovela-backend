@@ -11,7 +11,7 @@
   .legal .top img { height: 34px; }
 </style></head>
 <body style="background:var(--bg)"><div class="legal">
-  <div class="top"><a href="{% url 'dashboard:login' %}"><img src="{% static 'img/logo_wordmark.png' %}" alt="Bonovela"></a>
+  <div class="top"><a href="{% url 'dashboard:login' %}?next={{ request.get_full_path|urlencode }}"><img src="{% static 'img/logo_wordmark.png' %}" alt="Bonovela"></a>
     <span class="small"><a class="pink" href="{% url 'terms' %}">Terms</a> &#xb7; <a class="pink" href="{% url 'privacy' %}">Privacy</a> &#xb7; <a class="pink" href="{% url 'account_delete' %}">Delete account</a></span></div>
   {% block body %}{% endblock %}
   <p class="hint" style="margin-top:36px">Questions? Email <a class="pink" href="mailto:support@bonovela.com">support@bonovela.com</a>.</p>
